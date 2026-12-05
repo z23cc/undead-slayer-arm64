@@ -26,7 +26,7 @@ public class Tutorial_ride : MonoBehaviour
 	private void OnGUI()
 	{
 		// 960x640 基准缩放绘制教学框（文案索引 389/390，按钮 4=确认，47=下一页）
-		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		GUI.skin = basicSkin;
 		GUI.depth = 0;
 		GUI.DrawTexture(Crypto.Rect2(112f, 96f, 256f, 128f), pop_blank);

@@ -314,6 +314,8 @@ public class Cha_Control : MonoBehaviour
 
 	private Transform mytransform;
 
+	private Camera mainCam;
+
 	private Vector3 currentTouchPos;
 
 	private Vector3 prevPoint;
@@ -1266,8 +1268,8 @@ public class Cha_Control : MonoBehaviour
 		}
 		else
 		{
-			base.GetComponent<Animation>().Stop();
-			base.GetComponent<Animation>().CrossFade("idle");
+			myanimation.Stop();
+			myanimation.CrossFade("idle");
 		}
 		target_invincibility = 0f;
 		isinvincibility = false;
@@ -1349,14 +1351,14 @@ public class Cha_Control : MonoBehaviour
 			c_thrustfog[nowthrust].gameObject.SetActive(true);
 			c_thrustfog[nowthrust].position = mytransform.position + mytransform.forward * 0.2f + Vector3.up * 0.15f;
 			c_thrustfog[nowthrust].up = mytransform.forward;
-			c_thrustfog[nowthrust].RotateAround(mytransform.forward, Random.Range(0, 360));
+			c_thrustfog[nowthrust].Rotate(mytransform.forward, Random.Range(0, 360), Space.World);
 			nowthrust = (nowthrust + 1) % 3;
 			break;
 		case 2:
 			c_thrustfog[nowthrust].gameObject.SetActive(true);
 			c_thrustfog[nowthrust].position = bip01.position + bip01.forward * 0.2f + Vector3.up * 0.15f;
 			c_thrustfog[nowthrust].up = bip01.forward;
-			c_thrustfog[nowthrust].RotateAround(bip01.forward, Random.Range(0, 360));
+			c_thrustfog[nowthrust].Rotate(bip01.forward, Random.Range(0, 360), Space.World);
 			nowthrust = (nowthrust + 1) % 3;
 			break;
 		}
@@ -2373,8 +2375,8 @@ public class Cha_Control : MonoBehaviour
 		if (!general)
 		{
 			CancelAtk();
-			base.GetComponent<AudioSource>().clip = skillyell[0];
-			base.GetComponent<AudioSource>().Play();
+			myaudio.clip = skillyell[0];
+			myaudio.Play();
 			exstart = true;
 			myanimation.Play("attackex2");
 			if (directionVector != Vector3.zero)
@@ -2501,22 +2503,30 @@ public class Cha_Control : MonoBehaviour
 		else if (Input.anyKeyDown)
 		{
 			savetouchposition = false;
-			ray = guicam.ScreenPointToRay(Input.mousePosition);
-			if (Physics.Raycast(ray, out casthit, 4f))
+			if (guicam != null && guicam.pixelRect.Contains(Input.mousePosition))
 			{
-				if (chamovestat < 100 && casthit.transform.gameObject.GetComponent<Icon_Skill_p>().SkillColliderOn())
+				ray = guicam.ScreenPointToRay(Input.mousePosition);
+				if (Physics.Raycast(ray, out casthit, 4f))
 				{
-					mycollider.enabled = false;
-					CancelAtk();
+					Icon_Skill_p iconSkill = casthit.transform.gameObject.GetComponent<Icon_Skill_p>();
+					if (chamovestat < 100 && iconSkill != null && iconSkill.SkillColliderOn())
+					{
+						mycollider.enabled = false;
+						CancelAtk();
+					}
+					skillicondown = true;
 				}
-				skillicondown = true;
 			}
 			pressdelay = 0f;
 			keydown = true;
 		}
 		else if (Input.anyKey)
 		{
-			ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+			if (mainCam == null)
+			{
+				mainCam = Camera.main;
+			}
+			ray = mainCam.ScreenPointToRay(Input.mousePosition);
 			if (!skillicondown && mapcollider.Raycast(ray, out casthit, 4f))
 			{
 				currentTouchPos = casthit.point;
@@ -2538,8 +2548,8 @@ public class Cha_Control : MonoBehaviour
 					myrigidbody.mass = 2f;
 					Spcharge((0f - weaponweight) * 2f);
 					CancelAtk();
-					base.GetComponent<AudioSource>().clip = snd_dodge;
-					base.GetComponent<AudioSource>().Play();
+					myaudio.clip = snd_dodge;
+					myaudio.Play();
 					myanimation.Stop();
 					myanimation.Play("dodge");
 					chamovestat = 53;
@@ -2576,7 +2586,7 @@ public class Cha_Control : MonoBehaviour
 				else if (pressdelay < 0.1f && !general && !grabstart && !(sp < 50f) && Vector3.Distance(prevPoint, currentTouchPos) > 0.2f)
 				{
 					myaudio.clip = yell[2];
-					base.GetComponent<AudioSource>().Play();
+					myaudio.Play();
 					grabstart = true;
 					chamovestat = 53;
 					myanimation.Play("grabstart");

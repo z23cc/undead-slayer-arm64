@@ -67,3 +67,20 @@
 4. **Unity 6.6 Android 16 实机全链路验证**：
    - 在 `dcode-pja110`（Android 16 / API 36）实测通过：中/英双语切换弹窗、标题页、大地图 HUD、第一关关卡弹窗、奔马异步叠加加载场景（`Loading` → `Stage`）、第一关 3D 庭院战斗与新手教学弹窗均清晰渲染，Logcat 零字体警告、零 C# 异常、零崩溃。
 
+---
+
+## 6. 全面优化记录（稳定性、全面屏适配、包体瘦身与 0 告警构建）
+在 `v6000.6-stable` 基础上完成一轮工程级全面优化：
+1. **关键 Bug 修复与运行时健壮性**：
+   - **修复离线商城曲玉充值阻断**：`CmBillingAndroid.GetActivateFlag` 原返回 `true` 导致 `UI_cashshop.cs` 逻辑 `!GetActivateFlag(...)` 恒为 `false`（且原代码含字面量 `"itemindex[select_itemidx]"` 笔误），已修复为 `false` 与正确索引传参，实测商城点击曲玉包可直接触发 `DoBilling → OnBillingResult → ItemDelivery` 到账。
+   - **补齐文件/网络/存档容错**：`UI_cashshop.cs` 购买记录增加 `File.Exists` 与 `using` 释放，并给 `Resources.Load("hsp_version")` 与 `Application.OpenURL` 增加空值/异常保护；`UI_skill.cs` 移除已失效的 `http://ozd.dn.hangame.com/...` 明文 HTTP 请求及 `UnityWebRequest` 泄漏，改为离线展示技能 Lv1~Lv5 完整数值预览表；`Crypto.cs` 为 `Decode`/`DecryptRJ256` 补充 `try/catch`；`AI_StoryEnemy.cs` 为 `PlayOneShot` 补充 `AudioClip` 判空。
+   - **清理全部废弃 API 与构建报错**：`BuildAndroid64.cs` 同步 `minSdkVersion = AndroidApiLevel26` 并显式关闭 Swappy（避免模拟器 `EGL_emulation` 首帧死锁），构建前自动清理 `Library/Bee/.../assets/bin/Data/` 防止增量构建残留旧 `.split*` 分片导致包体膨胀或 `Loading.AsyncRead` 死循环；替换全工程残留的 `GetChildCount()`、`Rigidbody.drag`、`Transform.RotateAround`，实现全工程 **0 Error / 0 Warning** 编译。
+2. **现代全面屏与 SafeArea 适配（`ScreenAdapter.cs`）**：
+   - 新增 `Assets/Scripts/Assembly-CSharp/ScreenAdapter.cs`：在满足 `Screen.safeArea` 的前提下将 960×640（3:2）IMGUI 与 3D UI 相机（`Cam_UI`）保持原始比例对称居中，消除 20:9 全面屏横向拉伸；同时让 3D 战斗与过场主相机（`Stage`/`Story`/`Stage_ride`/`Loading`/`Story_2~4`）以真实宽高比全屏渲染，电影上下黑边与转场黑幕自动铺满物理屏幕；同步修正全部 25 个 `OnGUI` 与 9 个拖拽/音量滑条脚本的触控坐标映射。
+3. **高频热路径性能缓存**：
+   - 在 `AI_StoryEnemy.cs`（消除 52 处重复 `GetComponent`）、`Cha_Control_ride_horse.cs`、`Cha_Control.cs`（含 `guicam.pixelRect` 边界过滤与 `Camera.main` 缓存）、`AI_Enemy01.cs`、`AI_Boss01.cs`、`Cam_intro.cs` 中缓存高频组件引用。
+4. **Noto Sans SC 字体子集化与包体瘦身**：
+   - 新增可复现裁剪脚本 `tools/subset_fonts.py`（基于 HarfBuzz `hb-subset`），保留全工程 100% 出现字符 + ASCII/标点 + 全部 3,755 个 GB2312 一级常用汉字（共 4,615 码位），双字体总大小由 **16.09 MB 降至 1.91 MB（-88.1%）**，最终 `Builds/UndeadSlayer-arm64.apk` 由 **57.7 MB 缩减至 44.8 MB（-12.9 MB / -22.4%）**，全部原生 `.so` 仍保持 16KB（`0x4000`）页对齐。
+5. **场景旧组件清理与审计增强**：
+   - 批量移除全部 19 个场景中 Unity 6 已废弃的 `GUILayer`（`!u!92`）组件，并在 `tools/audit_scripts.py` 中新增零 `GUILayer` 校验项。
+

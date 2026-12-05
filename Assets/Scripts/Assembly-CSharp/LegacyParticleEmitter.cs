@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Unity 3.5 旧版粒子系统（EllipsoidParticleEmitter / MeshParticleEmitter / ParticleAnimator / ParticleRenderer）
-/// 到 Unity 2022 Shuriken ParticleSystem 的运行时兼容桥接组件。
+/// 到 Unity 6 Shuriken ParticleSystem 的运行时兼容桥接组件。
 /// </summary>
 public class LegacyParticleEmitter : MonoBehaviour
 {

@@ -66,7 +66,7 @@ public class Cha_Costume : MonoBehaviour
 	public void Costume(int _costume)
 	{
 		// 子节点索引 0 为骨骼根节点，各时装网格从索引 1 开始排列
-		if (_costume + 1 < base.transform.GetChildCount())
+		if (_costume + 1 < base.transform.childCount)
 		{
 			curCostum = base.transform.GetChild(_costume + 1).gameObject;
 			if (prevCostum != null)

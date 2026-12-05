@@ -246,7 +246,7 @@ public class UI_cashshop : MonoBehaviour
 	/// </summary>
 	private void Start()
 	{
-		dragrange = (float)Screen.height * 0.375f;
+		dragrange = ScreenAdapter.GetBottomDragMaxY(0.375f);
 		kind_cash = (short)Crypto.Load_int_key("cashshopkind");
 		accessory = PlayerPrefsX.GetIntArray(SaveKeys.Accessories);
 		language = PlayerPrefs.GetInt("language");
@@ -277,7 +277,7 @@ public class UI_cashshop : MonoBehaviour
 		Time.timeScale = 0f;
 		review = Crypto.Load_int_key(SaveKeys.ReviewPromptFlag);
 		TextAsset hspVersionAsset = Resources.Load("hsp_version") as TextAsset;
-		string hspVersionText = hspVersionAsset.text;
+		string hspVersionText = (hspVersionAsset != null) ? hspVersionAsset.text : "1.0";
 		icon_cashcost = icon_doller;
 		reviewURL = "https://play.google.com/store/apps/details?id=com.nhncorp.skundeadgr";
 		itemindex = new string[6] { "000", "001", "002", "003", "004", "005" };
@@ -291,7 +291,7 @@ public class UI_cashshop : MonoBehaviour
 		selectequip = cur_equip - 6;
 		script_weapon.SetWeapon(selweapon_meshkind, selweapon_kind);
 		// 将背部武器挂点子物体设为 Layer 2（Ignore Raycast）以便预览相机独立渲染
-		for (int childIndex = 0; childIndex < spine_dummy.GetChildCount(); childIndex++)
+		for (int childIndex = 0; childIndex < spine_dummy.childCount; childIndex++)
 		{
 			spine_dummy.GetChild(childIndex).gameObject.layer = 2;
 		}
@@ -418,7 +418,7 @@ public class UI_cashshop : MonoBehaviour
 			{
 				scrollOn = true;
 			}
-			dragposX = (Input.mousePosition.x - prevposX) * (480f / (float)Screen.width) + currentX;
+			dragposX = (Input.mousePosition.x - prevposX) * (480f / ScreenAdapter.ViewportWidth) + currentX;
 			dragposX = Mathf.Min(dragposX, 0f);
 			dragposX = Mathf.Max(dragposX, -300f);
 		}
@@ -430,7 +430,7 @@ public class UI_cashshop : MonoBehaviour
 	/// </summary>
 	private void OnGUI()
 	{
-		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		GUI.skin = basicSkin;
 		GUI.depth = -10;
 		GUI.DrawTexture(Crypto.Rect2(112f, 0f, 256f, 32f), bg_asset);
@@ -492,12 +492,18 @@ public class UI_cashshop : MonoBehaviour
 			{
 				linecount = 0;
 				log_string = string.Empty;
-				StreamReader logReader = new StreamReader(Application.persistentDataPath + "/purchaselog.txt");
-				string logLine;
-				while ((logLine = logReader.ReadLine()) != null)
+				string logPath = Application.persistentDataPath + "/purchaselog.txt";
+				if (File.Exists(logPath))
 				{
-					log_string = log_string + "\r\n" + logLine;
-					linecount++;
+					using (StreamReader logReader = new StreamReader(logPath))
+					{
+						string logLine;
+						while ((logLine = logReader.ReadLine()) != null)
+						{
+							log_string = log_string + "\r\n" + logLine;
+							linecount++;
+						}
+					}
 				}
 				kind_cash = 10;
 			}
@@ -524,7 +530,7 @@ public class UI_cashshop : MonoBehaviour
 					if (GUI.Button(Crypto.Rect2(jadePackIndex * 76 + 18, icon_posY, 64f, 84f), string.Empty, bt_empty))
 					{
 						select_itemidx = jadePackIndex;
-						if (!CmBillingAndroid.Instance.GetActivateFlag("itemindex[select_itemidx]"))
+						if (!CmBillingAndroid.Instance.GetActivateFlag(itemindex[select_itemidx]))
 						{
 							CmBillingAndroid.Instance.DoBilling(true, true, itemindex[select_itemidx], "CashShop(Clone)", "OnBillingResult");
 						}
@@ -568,7 +574,14 @@ public class UI_cashshop : MonoBehaviour
 				{
 					if (GUI.Button(Crypto.Rect2(200f, icon_posY - 70f, 256f, 64f), string.Empty, bt_empty))
 					{
-						Application.OpenURL(reviewURL);
+						try
+						{
+							Application.OpenURL(reviewURL);
+						}
+						catch (System.Exception ex)
+						{
+							Debug.LogWarning("OpenURL skipped in offline mode: " + ex.Message);
+						}
 						review = -1;
 						Crypto.Save_int_key(SaveKeys.ReviewPromptFlag, -1);
 					}
@@ -604,7 +617,7 @@ public class UI_cashshop : MonoBehaviour
 						selectweapon = weaponIndex;
 						SetUpWeapon(weapon_seed[selectweapon + 6]);
 						script_weapon.SetWeapon(selweapon_meshkind, selweapon_kind);
-						for (int childIndex = 0; childIndex < spine_dummy.GetChildCount(); childIndex++)
+						for (int childIndex = 0; childIndex < spine_dummy.childCount; childIndex++)
 						{
 							spine_dummy.GetChild(childIndex).gameObject.layer = 2;
 						}
@@ -830,7 +843,7 @@ public class UI_cashshop : MonoBehaviour
 				if (Input.GetMouseButton(0) && Crypto.Rect2(230f, 70f, 220f, 224f).Contains(Event.current.mousePosition))
 				{
 					curMousePosY = Input.mousePosition.y;
-					scrollPosition = prev_scrollPosition + Vector2.up * (curMousePosY - startMousePosY) * (320f / (float)Screen.height);
+					scrollPosition = prev_scrollPosition + Vector2.up * (curMousePosY - startMousePosY) * (320f / ScreenAdapter.ViewportHeight);
 				}
 				scrollPosition = GUI.BeginScrollView(Crypto.Rect2(230f, 70f, 240f, 224f), scrollPosition, Crypto.Rect2(0f, 0f, 220f, linecount * 14 + 10));
 				if (linecount == 0)

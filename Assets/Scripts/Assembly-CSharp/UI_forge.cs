@@ -327,7 +327,7 @@ public class UI_forge : MonoBehaviour
 		oldweapon_meshkind = selweapon_meshkind;
 		oldweapon_kind = selweapon_kind;
 		script_weapon.SetWeapon(selweapon_meshkind, selweapon_kind);
-		dragrange = (float)Screen.height * 0.375f;
+		dragrange = ScreenAdapter.GetBottomDragMaxY(0.375f);
 		bg_posX_l = -380;
 		bg_posX_r = 480;
 		icon_posY = 320;
@@ -477,7 +477,7 @@ public class UI_forge : MonoBehaviour
 			{
 				scrollOn = true;
 			}
-			dragposX = (Input.mousePosition.x - prevposX) * (480f / (float)Screen.width) + currentX;
+			dragposX = (Input.mousePosition.x - prevposX) * (480f / ScreenAdapter.ViewportWidth) + currentX;
 			dragposX = Mathf.Min(dragposX, 0f);
 			dragposX = Mathf.Max(dragposX, -300f);
 		}
@@ -583,7 +583,7 @@ public class UI_forge : MonoBehaviour
 	/// </summary>
 	private void OnGUI()
 	{
-		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		GUI.skin = basicSkin;
 		GUI.DrawTexture(Crypto.Rect2(bg_posX_l, 0f, 320f, 320f), bg_status);
 		GUI.DrawTexture(Crypto.Rect2(120f, 30f, 100f, 50f), txt_name);

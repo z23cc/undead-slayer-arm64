@@ -1,4 +1,3 @@
-using UnityEngine.Networking;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -121,41 +120,13 @@ public class UI_skill : MonoBehaviour
 
 	private int icon_size;
 
-	private string[] ss_url = new string[20];
-
-	private Texture2D ss_skill;
-
-	private bool imageloading;
-
 	private bool showimg;
 
-	private UnityWebRequest www;
-
 	/// <summary>
-	/// 初始化 20 个技能的远程预览截图地址。
+	/// 离线模式下不发起失效的远端 HTTP 截图请求。
 	/// </summary>
 	private void Awake()
 	{
-		ss_url[0] = "http://ozd.dn.hangame.com/smart/ozd/udi/01_Skill_1.jpg";
-		ss_url[1] = "http://ozd.dn.hangame.com/smart/ozd/udi/02_Skill_2.jpg";
-		ss_url[2] = "http://ozd.dn.hangame.com/smart/ozd/udi/03_Skill_1.jpg";
-		ss_url[3] = "http://ozd.dn.hangame.com/smart/ozd/udi/04_Skill_1.jpg";
-		ss_url[4] = "http://ozd.dn.hangame.com/smart/ozd/udi/05_Skill_1.jpg";
-		ss_url[5] = "http://ozd.dn.hangame.com/smart/ozd/udi/06_Skill_1.jpg";
-		ss_url[6] = "http://ozd.dn.hangame.com/smart/ozd/udi/07_Skill_1.jpg";
-		ss_url[7] = "http://ozd.dn.hangame.com/smart/ozd/udi/08_Skill_1.jpg";
-		ss_url[8] = "http://ozd.dn.hangame.com/smart/ozd/udi/09_Skill_1.jpg";
-		ss_url[9] = "http://ozd.dn.hangame.com/smart/ozd/udi/10_Skill_1.jpg";
-		ss_url[10] = "http://ozd.dn.hangame.com/smart/ozd/udi/11_Skill_2.jpg";
-		ss_url[11] = "http://ozd.dn.hangame.com/smart/ozd/udi/12_Skill_1.jpg";
-		ss_url[12] = "http://ozd.dn.hangame.com/smart/ozd/udi/13_Skill_1.jpg";
-		ss_url[13] = "http://ozd.dn.hangame.com/smart/ozd/udi/14_Skill_1.jpg";
-		ss_url[14] = "http://ozd.dn.hangame.com/smart/ozd/udi/15_Skill_2.jpg";
-		ss_url[15] = "http://ozd.dn.hangame.com/smart/ozd/udi/16_Skill_1.jpg";
-		ss_url[16] = "http://ozd.dn.hangame.com/smart/ozd/udi/17_Skill_2.jpg";
-		ss_url[17] = "http://ozd.dn.hangame.com/smart/ozd/udi/18_Skill_2.jpg";
-		ss_url[18] = "http://ozd.dn.hangame.com/smart/ozd/udi/19_Skill_2.jpg";
-		ss_url[19] = "http://ozd.dn.hangame.com/smart/ozd/udi/20_Skill_2.jpg";
 	}
 
 	/// <summary>
@@ -168,17 +139,11 @@ public class UI_skill : MonoBehaviour
 	}
 
 	/// <summary>
-	/// 异步下载指定索引技能的在线预览截图。
+	/// 离线展示技能全等级（Lv1~Lv5）数值预览，不再请求已停服的明文 HTTP 截图服务器，避免超时与 UnityWebRequest 内存泄漏。
 	/// </summary>
 	private IEnumerator ShotLoading(int _index)
 	{
-		www = UnityWebRequestTexture.GetTexture(ss_url[_index]);
-		yield return www.SendWebRequest();
-		if (www.result == UnityWebRequest.Result.Success)
-		{
-			ss_skill = DownloadHandlerTexture.GetContent(www);
-		}
-		imageloading = true;
+		yield break;
 	}
 
 	/// <summary>
@@ -188,7 +153,7 @@ public class UI_skill : MonoBehaviour
 	{
 		skill_slot = PlayerPrefsX.GetIntArray("skill_slot");
 		chalevel = Crypto.Load_int_key(SaveKeys.HeroLevel);
-		dragrange = (float)Screen.height * 0.375f;
+		dragrange = ScreenAdapter.GetBottomDragMaxY(0.375f);
 		language = PlayerPrefs.GetInt("language");
 		bg_posX_l = -380f;
 		bg_posX_r = 480f;
@@ -373,7 +338,7 @@ public class UI_skill : MonoBehaviour
 			{
 				scrollOn = true;
 			}
-			dragposX = (Input.mousePosition.x - prevposX) * (480f / (float)Screen.width) + currentX;
+			dragposX = (Input.mousePosition.x - prevposX) * (480f / ScreenAdapter.ViewportWidth) + currentX;
 			dragposX = Mathf.Min(dragposX, 0f);
 			dragposX = Mathf.Max(dragposX, -1060f);
 		}
@@ -386,7 +351,7 @@ public class UI_skill : MonoBehaviour
 	{
 		GUI.skin = basicSkin;
 		// 统一按 960x640 基准分辨率缩放（配合 Crypto.Rect2 的 480x320 逻辑坐标）
-		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		if (confirm > 0 || showimg)
 		{
 			GUI.enabled = false;
@@ -528,7 +493,6 @@ public class UI_skill : MonoBehaviour
 				{
 					script_soundUI.SoundOn(0);
 				}
-				imageloading = false;
 				showimg = true;
 				StartCoroutine(ShotLoading(selectskill));
 			}
@@ -569,29 +533,28 @@ public class UI_skill : MonoBehaviour
 			{
 				GUI.enabled = true;
 				GUI.DrawTexture(Crypto.Rect2(97f, 24f, 286f, 286f), bg_black100);
-				if (imageloading)
+				GUI.DrawTexture(Crypto.Rect2(114f, 38f, 52f, 52f), skillicon[selectskill]);
+				GUI.Label(Crypto.Rect2(174f, 40f, 196f, 18f), Language.intxt[language, ss[selectskill, 0]._name], "txt12_w");
+				GUI.Label(Crypto.Rect2(174f, 60f, 196f, 44f), Language.intxt[language, ss[selectskill, 0]._info], "txt12_w");
+				// 离线展示 Lv1~Lv5 完整技能成长数值表（威力/持续、冷却、灵力消耗）
+				string metricHeader = updatestring;
+				if (string.IsNullOrEmpty(metricHeader))
 				{
-					if (www.error == null && ss_skill != null)
-					{
-						GUI.DrawTexture(Crypto.Rect2(112f, 40f, 256f, 256f), ss_skill);
-					}
-					else
-					{
-						GUI.Label(Crypto.Rect2(60f, 40f, 360f, 240f), Language.intxt[language, 304], "txt12_w");
-					}
+					metricHeader = Language.intxt[language, 274];
 				}
-				else
+				GUI.Label(Crypto.Rect2(112f, 112f, 256f, 18f), Language.intxt[language, 95] + " / " + metricHeader + " / " + Language.intxt[language, 200], "txt12_w");
+				for (int lv = 0; lv < 5; lv++)
 				{
-					GUI.Label(Crypto.Rect2(60f, 40f, 360f, 240f), Language.intxt[language, 391], "txt12_w");
+					string row = "Lv." + (lv + 1) + "   " + ss[selectskill, lv]._attackpoint + "   /   " + ss[selectskill, lv]._cooltime + "s";
+					GUI.Label(Crypto.Rect2(112f, 134f + lv * 26f, 256f, 20f), row, "txt12_w");
 				}
-				if (GUI.Button(Crypto.Rect2(208f, 280f, 64f, 32f), Language.intxt[language, 3], bt_yesno))
+				if (GUI.Button(Crypto.Rect2(208f, 276f, 64f, 32f), Language.intxt[language, 3], bt_yesno))
 				{
 					if (sound_UI != null)
 					{
 						script_soundUI.SoundOn(1);
 					}
 					showimg = false;
-					imageloading = false;
 				}
 			}
 		}

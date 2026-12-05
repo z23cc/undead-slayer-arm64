@@ -5,8 +5,23 @@ using UnityEngine;
 /// </summary>
 public class Cam_UI : MonoBehaviour
 {
+	private Camera myCam;
+
+	private void OnEnable()
+	{
+		if (myCam == null)
+		{
+			myCam = base.GetComponent<Camera>();
+		}
+		if (myCam != null)
+		{
+			myCam.projectionMatrix = Matrix4x4.Ortho(-1.5f, 1.5f, -1f, 1f, 0.3f, 5f);
+			ScreenAdapter.ApplyUiCamera(myCam);
+		}
+	}
+
 	private void Start()
 	{
-		base.GetComponent<Camera>().projectionMatrix = Matrix4x4.Ortho(-1.5f, 1.5f, -1f, 1f, 0.3f, 5f);
+		OnEnable();
 	}
 }

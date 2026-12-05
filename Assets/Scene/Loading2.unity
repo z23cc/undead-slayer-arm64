@@ -924,7 +924,6 @@ GameObject:
   m_Component:
   - 4: {fileID: 115}
   - 20: {fileID: 117}
-  - 92: {fileID: 125}
   - 81: {fileID: 124}
   - 114: {fileID: 147}
   m_Layer: 0
@@ -1720,13 +1719,6 @@ MeshFilter:
   m_Mesh: {fileID: 4300000, guid: 4650dd364657b3a4faec96fff1e932a2, type: 2}
 --- !u!81 &124
 AudioListener:
-  m_ObjectHideFlags: 0
-  m_PrefabParentObject: {fileID: 0}
-  m_PrefabInternal: {fileID: 0}
-  m_GameObject: {fileID: 60}
-  m_Enabled: 1
---- !u!92 &125
-GUILayer:
   m_ObjectHideFlags: 0
   m_PrefabParentObject: {fileID: 0}
   m_PrefabInternal: {fileID: 0}

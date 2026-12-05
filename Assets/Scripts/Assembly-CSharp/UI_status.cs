@@ -252,7 +252,7 @@ public class UI_status : MonoBehaviour
 	private void OnGUI()
 	{
 		GUI.skin = basicSkin;
-		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		if (confirm > 0)
 		{
 			GUI.enabled = false;

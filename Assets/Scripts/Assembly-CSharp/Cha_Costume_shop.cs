@@ -44,7 +44,7 @@ public class Cha_Costume_shop : MonoBehaviour
 	/// <summary>切换预览指定编号的时装模型，并隐藏先前激活的时装节点。</summary>
 	public void Costume(int _costume)
 	{
-		if (_costume + 1 < base.transform.GetChildCount())
+		if (_costume + 1 < base.transform.childCount)
 		{
 			curCostum = base.transform.GetChild(_costume + 1).gameObject;
 			if (prevCostum != null)

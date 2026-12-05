@@ -126,7 +126,7 @@ public class UI_result_ride : MonoBehaviour
 	/// </summary>
 	private void OnGUI()
 	{
-		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		GUI.skin = basicSkin;
 		GUI.DrawTexture(Crypto.Rect2(112f, 0f, 256f, 32f), bg_asset);
 		GUI.Label(Crypto.Rect2(146f, 6f, 80f, 14f), string.Empty + coin, "txt12_w");

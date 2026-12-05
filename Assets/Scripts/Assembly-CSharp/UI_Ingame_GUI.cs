@@ -260,7 +260,7 @@ public class UI_Ingame_GUI : MonoBehaviour
 	/// </summary>
 	private void OnGUI()
 	{
-		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		GUI.skin = basicSkin;
 		GUI.depth = 0;
 		if (chance)
@@ -336,12 +336,12 @@ public class UI_Ingame_GUI : MonoBehaviour
 		{
 			if (slideon)
 			{
-				vol_bgm = (Input.mousePosition.x * (480f / (float)Screen.width) - 214f) / 126f;
+				vol_bgm = (ScreenAdapter.ScreenToLogicalX(Input.mousePosition.x) - 214f) / 126f;
 				vol_bgm = Mathf.Clamp(vol_bgm, 0f, 1f);
 			}
 			else if (slideon2)
 			{
-				vol_master = (Input.mousePosition.x * (480f / (float)Screen.width) - 214f) / 126f;
+				vol_master = (ScreenAdapter.ScreenToLogicalX(Input.mousePosition.x) - 214f) / 126f;
 				vol_master = Mathf.Clamp(vol_master, 0f, 1f);
 			}
 			GUI.DrawTexture(Crypto.Rect2(0f, 0f, 480f, 320f), bg_pause);

@@ -1478,7 +1478,6 @@ GameObject:
   m_Component:
   - 4: {fileID: 188}
   - 20: {fileID: 200}
-  - 92: {fileID: 228}
   - 114: {fileID: 254}
   m_Layer: 0
   m_Name: Camera_UI
@@ -3348,13 +3347,6 @@ AudioSource:
       tangentMode: 0
     m_PreInfinity: 2
     m_PostInfinity: 2
---- !u!92 &228
-GUILayer:
-  m_ObjectHideFlags: 0
-  m_PrefabParentObject: {fileID: 0}
-  m_PrefabInternal: {fileID: 0}
-  m_GameObject: {fileID: 95}
-  m_Enabled: 0
 --- !u!108 &229
 Light:
   serializedVersion: 3

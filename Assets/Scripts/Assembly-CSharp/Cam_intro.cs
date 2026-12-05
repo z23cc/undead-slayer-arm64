@@ -14,14 +14,17 @@ public class Cam_intro : MonoBehaviour
 
 	private Transform mytransform;
 
+	private Camera mycamera;
+
 	private void Awake()
 	{
 		mytransform = base.transform;
+		mycamera = base.GetComponent<Camera>();
 	}
 
 	private void Start()
 	{
-		base.GetComponent<Camera>().orthographicSize = dx;
+		mycamera.orthographicSize = dx;
 		mytransform.position = Vector3.right * 1f;
 	}
 
@@ -32,7 +35,7 @@ public class Cam_intro : MonoBehaviour
 	{
 		mytransform.position = Vector3.Lerp(mytransform.position, Vector3.zero, Time.deltaTime * 1f);
 		dx = Mathf.Lerp(dx, 1f, Time.deltaTime);
-		base.GetComponent<Camera>().projectionMatrix = Matrix4x4.Ortho(-1.5f * dx, 1.5f * dx, 0f - dx, dx, 0.3f, 5f);
+		mycamera.projectionMatrix = Matrix4x4.Ortho(-1.5f * dx, 1.5f * dx, 0f - dx, dx, 0.3f, 5f);
 		if (dx > 0.8f && !startui)
 		{
 			UI_intro.GetComponent<UI_intro>().StartGUI();

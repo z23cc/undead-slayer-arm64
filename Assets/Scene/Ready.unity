@@ -83,7 +83,6 @@ GameObject:
   m_Component:
   - 4: {fileID: 26}
   - 20: {fileID: 28}
-  - 92: {fileID: 30}
   - 124: {fileID: 31}
   - 81: {fileID: 29}
   - 114: {fileID: 32}
@@ -162,13 +161,6 @@ Camera:
   m_HDR: 0
 --- !u!81 &29
 AudioListener:
-  m_ObjectHideFlags: 0
-  m_PrefabParentObject: {fileID: 0}
-  m_PrefabInternal: {fileID: 0}
-  m_GameObject: {fileID: 24}
-  m_Enabled: 1
---- !u!92 &30
-GUILayer:
   m_ObjectHideFlags: 0
   m_PrefabParentObject: {fileID: 0}
   m_PrefabInternal: {fileID: 0}

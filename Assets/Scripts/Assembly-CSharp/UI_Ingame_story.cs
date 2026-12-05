@@ -198,7 +198,7 @@ public class UI_Ingame_story : MonoBehaviour
 			return;
 		}
 		GUI.skin = basicSkin;
-		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		GUI.depth = 0;
 		if (guide < 0)
 		{

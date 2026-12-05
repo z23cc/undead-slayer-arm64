@@ -139,6 +139,8 @@ public class AI_Boss01 : MonoBehaviour
 
 	private AudioSource myaudio;
 
+	private Rigidbody myrigidbody;
+
 	private Renderer monrender;
 
 	private Cha_Control script_cha;
@@ -163,6 +165,7 @@ public class AI_Boss01 : MonoBehaviour
 		mytransform = base.transform;
 		myanimation = base.GetComponent<Animation>();
 		myaudio = base.GetComponent<AudioSource>();
+		myrigidbody = base.GetComponent<Rigidbody>();
 	}
 
 	/// <summary>
@@ -304,7 +307,7 @@ public class AI_Boss01 : MonoBehaviour
 			blockrate = Random.Range(0, 100);
 			if (blockrate < block - accuracy && monmovestat >= 0)
 			{
-				base.GetComponent<Rigidbody>().AddForce(attackdir * 10f);
+				myrigidbody.AddForce(attackdir * 10f);
 				script_cha.Blocked(mytransform.position);
 				return;
 			}
@@ -448,7 +451,7 @@ public class AI_Boss01 : MonoBehaviour
 		{
 			attackforce = 100f;
 		}
-		base.GetComponent<Rigidbody>().AddForce(attackdir * attackforce);
+		myrigidbody.AddForce(attackdir * attackforce);
 	}
 
 	/// <summary>
@@ -756,7 +759,7 @@ public class AI_Boss01 : MonoBehaviour
 					mycollider.enabled = true;
 					jump = false;
 				}
-				base.GetComponent<Rigidbody>().AddForce(mytransform.forward * dash[currentAtk]);
+				myrigidbody.AddForce(mytransform.forward * dash[currentAtk]);
 				impact = true;
 				Vector3 weaponEffectPosition = mytransform.position + Vector3.up * ef_weapon[currentAtk].localPosition.y + mytransform.forward * ef_weapon[currentAtk].localPosition.z + mytransform.right * ef_weapon[currentAtk].localPosition.x;
 				Quaternion weaponEffectRotation = Quaternion.Euler(ef_weapon[currentAtk].eulerAngles.x, ef_weapon[currentAtk].eulerAngles.y + mytransform.eulerAngles.y, ef_weapon[currentAtk].eulerAngles.z);

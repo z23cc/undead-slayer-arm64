@@ -65,7 +65,7 @@ public class UI_Ready : MonoBehaviour
 	private void OnGUI()
 	{
 		GUI.skin = basicSkin;
-		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		// step 状态机：0=展示厂商 CI，1=触发跳转 Intro 并置为 2，>=1=右下角显示 Loading 图
 		if (step == 1)
 		{

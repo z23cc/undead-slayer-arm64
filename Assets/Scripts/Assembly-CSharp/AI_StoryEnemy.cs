@@ -86,12 +86,21 @@ public class AI_StoryEnemy : MonoBehaviour
 
 	private monster enemy;
 
+	private Animation myanimation;
+
+	private AudioSource myaudio;
+
+	private Rigidbody myrigidbody;
+
 	/// <summary>
-	/// 缓存自身 Transform 引用。
+	/// 缓存自身 Transform、Animation、AudioSource 与 Rigidbody 引用。
 	/// </summary>
 	private void Awake()
 	{
 		mytransform = base.transform;
+		myanimation = base.GetComponent<Animation>();
+		myaudio = base.GetComponent<AudioSource>();
+		myrigidbody = base.GetComponent<Rigidbody>();
 	}
 
 	/// <summary>
@@ -105,28 +114,28 @@ public class AI_StoryEnemy : MonoBehaviour
 		block = enemy._block;
 		runspeed = enemy._runspeed;
 		firerange = 0.22f;
-		base.GetComponent<Animation>()["move"].speed = enemy._speed_move;
-		base.GetComponent<Animation>()["down"].speed = 0.24f;
-		base.GetComponent<Animation>()["down_high"].speed = 0.28f;
-		base.GetComponent<Animation>()["stop"].speed = 0.1f;
-		base.GetComponent<Animation>()["story_attack1"].speed = 0.3f;
-		base.GetComponent<Animation>()["story_attack1_i"].speed = 0.3f;
-		base.GetComponent<Animation>()["story_attack2"].speed = 0.3f;
-		base.GetComponent<Animation>()["story_attack2_i"].speed = 0.3f;
-		base.GetComponent<Animation>()["story_attack3"].speed = 0.3f;
-		base.GetComponent<Animation>()["story_attack3_i"].speed = 0.3f;
-		base.GetComponent<Animation>()["idle"].speed = enemy._speed_idle;
-		base.GetComponent<Animation>()["down"].layer = 2;
-		base.GetComponent<Animation>()["down_high"].layer = 2;
-		base.GetComponent<Animation>()["move"].layer = 0;
-		base.GetComponent<Animation>()["stop"].layer = 0;
-		base.GetComponent<Animation>()["story_attack1"].layer = 1;
-		base.GetComponent<Animation>()["story_attack1_i"].layer = 1;
-		base.GetComponent<Animation>()["story_attack2"].layer = 1;
-		base.GetComponent<Animation>()["story_attack2_i"].layer = 1;
-		base.GetComponent<Animation>()["story_attack3"].layer = 1;
-		base.GetComponent<Animation>()["story_attack3_i"].layer = 1;
-		base.GetComponent<Animation>()["idle"].layer = 0;
+		myanimation["move"].speed = enemy._speed_move;
+		myanimation["down"].speed = 0.24f;
+		myanimation["down_high"].speed = 0.28f;
+		myanimation["stop"].speed = 0.1f;
+		myanimation["story_attack1"].speed = 0.3f;
+		myanimation["story_attack1_i"].speed = 0.3f;
+		myanimation["story_attack2"].speed = 0.3f;
+		myanimation["story_attack2_i"].speed = 0.3f;
+		myanimation["story_attack3"].speed = 0.3f;
+		myanimation["story_attack3_i"].speed = 0.3f;
+		myanimation["idle"].speed = enemy._speed_idle;
+		myanimation["down"].layer = 2;
+		myanimation["down_high"].layer = 2;
+		myanimation["move"].layer = 0;
+		myanimation["stop"].layer = 0;
+		myanimation["story_attack1"].layer = 1;
+		myanimation["story_attack1_i"].layer = 1;
+		myanimation["story_attack2"].layer = 1;
+		myanimation["story_attack2_i"].layer = 1;
+		myanimation["story_attack3"].layer = 1;
+		myanimation["story_attack3_i"].layer = 1;
+		myanimation["idle"].layer = 0;
 		monmovestat = 0;
 		originTex = mytransform.Find("mon").GetComponent<Renderer>().material.mainTexture;
 		cha1 = GameObject.FindWithTag("Player").transform;
@@ -142,7 +151,7 @@ public class AI_StoryEnemy : MonoBehaviour
 		script_hpbar.Damaged(maxhp, hp, mytransform, 0.15f, 0);
 		script_monEf.CreatShadow(mytransform.Find("Bone_pelvis"), 1f);
 		hpbar.GetComponent<Renderer>().enabled = false;
-		base.GetComponent<Animation>().Play("move");
+		myanimation.Play("move");
 	}
 
 	/// <summary>
@@ -199,26 +208,29 @@ public class AI_StoryEnemy : MonoBehaviour
 		if (blockRoll < block - accuracy && monmovestat >= 0)
 		{
 			script_cha.Blocked(mytransform.position);
-			base.GetComponent<Rigidbody>().AddForce(knockbackDir * 10f);
+			myrigidbody.AddForce(knockbackDir * 10f);
 		}
 		else
 		{
 			script_sound.SoundOn(1);
-			base.GetComponent<Animation>().Stop();
+			myanimation.Stop();
 			if (downhigh || downhigh2)
 			{
 				mytransform.Rotate(0f, Random.Range(0, 360), 0f);
-				base.GetComponent<Animation>().Play("down_high");
+				myanimation.Play("down_high");
 			}
 			else
 			{
-				base.GetComponent<Animation>().Play("down");
+				myanimation.Play("down");
 			}
-			base.GetComponent<Rigidbody>().AddForce(knockbackDir * knockbackForce);
+			myrigidbody.AddForce(knockbackDir * knockbackForce);
 			script_monEf.CreatBlood(mytransform.position, directionVector);
 			hp -= (int)damage;
 			script_hpbar.Damaged(maxhp, hp, mytransform, 0.15f, 0);
-			base.GetComponent<AudioSource>().PlayOneShot(scream);
+			if (scream != null)
+			{
+				myaudio.PlayOneShot(scream);
+			}
 		}
 		if (hp <= 0 && life)
 		{
@@ -243,23 +255,23 @@ public class AI_StoryEnemy : MonoBehaviour
 		{
 		case 0:
 		{
-			base.GetComponent<Animation>().Play("story_attack1");
-			AnimationState attack1ImpactState = base.GetComponent<Animation>().PlayQueued("story_attack1_i", QueueMode.CompleteOthers);
-			attack1ImpactState.speed = base.GetComponent<Animation>()["story_attack1_i"].speed;
+			myanimation.Play("story_attack1");
+			AnimationState attack1ImpactState = myanimation.PlayQueued("story_attack1_i", QueueMode.CompleteOthers);
+			attack1ImpactState.speed = myanimation["story_attack1_i"].speed;
 			break;
 		}
 		case 1:
 		{
-			base.GetComponent<Animation>().Play("story_attack2");
-			AnimationState attack2ImpactState = base.GetComponent<Animation>().PlayQueued("story_attack2_i", QueueMode.CompleteOthers);
-			attack2ImpactState.speed = base.GetComponent<Animation>()["story_attack2_i"].speed;
+			myanimation.Play("story_attack2");
+			AnimationState attack2ImpactState = myanimation.PlayQueued("story_attack2_i", QueueMode.CompleteOthers);
+			attack2ImpactState.speed = myanimation["story_attack2_i"].speed;
 			break;
 		}
 		case 2:
 		{
-			base.GetComponent<Animation>().Play("story_attack3");
-			AnimationState attack3ImpactState = base.GetComponent<Animation>().PlayQueued("story_attack3_i", QueueMode.CompleteOthers);
-			attack3ImpactState.speed = base.GetComponent<Animation>()["story_attack3_i"].speed;
+			myanimation.Play("story_attack3");
+			AnimationState attack3ImpactState = myanimation.PlayQueued("story_attack3_i", QueueMode.CompleteOthers);
+			attack3ImpactState.speed = myanimation["story_attack3_i"].speed;
 			break;
 		}
 		}
@@ -278,17 +290,17 @@ public class AI_StoryEnemy : MonoBehaviour
 		chapos = cha1.position;
 		attackrange = Vector3.Distance(mytransform.position, targetpos);
 		// monmovestat 状态值：-4 死亡，-1 受击倒地，1 移动/停驻，11 攻击前摇，12 攻击命中帧（触发 NPC1 受击）
-		if (base.GetComponent<Animation>().IsPlaying("down_high"))
+		if (myanimation.IsPlaying("down_high"))
 		{
 			directionVector = Vector3.Normalize(targetpos - mytransform.position);
 			monmovestat = -1;
 		}
-		else if (base.GetComponent<Animation>().IsPlaying("down"))
+		else if (myanimation.IsPlaying("down"))
 		{
 			directionVector = Vector3.Normalize(targetpos - mytransform.position);
 			monmovestat = -1;
 		}
-		else if (base.GetComponent<Animation>().IsPlaying("story_attack1") || base.GetComponent<Animation>().IsPlaying("story_attack2") || base.GetComponent<Animation>().IsPlaying("story_attack3"))
+		else if (myanimation.IsPlaying("story_attack1") || myanimation.IsPlaying("story_attack2") || myanimation.IsPlaying("story_attack3"))
 		{
 			directionVector = Vector3.Normalize(targetpos - mytransform.position);
 			impact = false;
@@ -308,7 +320,7 @@ public class AI_StoryEnemy : MonoBehaviour
 				mytransform.position = Vector3.Lerp(mytransform.position, target.position, Time.deltaTime * 5f);
 			}
 		}
-		else if (base.GetComponent<Animation>().IsPlaying("story_attack1_i") || base.GetComponent<Animation>().IsPlaying("story_attack2_i") || base.GetComponent<Animation>().IsPlaying("story_attack3_i"))
+		else if (myanimation.IsPlaying("story_attack1_i") || myanimation.IsPlaying("story_attack2_i") || myanimation.IsPlaying("story_attack3_i"))
 		{
 			dash = true;
 			monmovestat = 12;
@@ -316,7 +328,10 @@ public class AI_StoryEnemy : MonoBehaviour
 			{
 				script_npc.Behit();
 				impact = true;
-				base.GetComponent<AudioSource>().PlayOneShot(stab);
+				if (stab != null)
+				{
+					myaudio.PlayOneShot(stab);
+				}
 			}
 			directionVector = Vector3.Normalize(targetpos - mytransform.position);
 			if (directionVector != Vector3.zero)
@@ -325,7 +340,7 @@ public class AI_StoryEnemy : MonoBehaviour
 				mytransform.rotation = Quaternion.Slerp(mytransform.rotation, lookrotation, Time.deltaTime * 6f);
 			}
 		}
-		else if (base.GetComponent<Animation>().IsPlaying("move") || base.GetComponent<Animation>().IsPlaying("stop") || !base.GetComponent<Animation>().isPlaying)
+		else if (myanimation.IsPlaying("move") || myanimation.IsPlaying("stop") || !myanimation.isPlaying)
 		{
 			directionVector = Vector3.Normalize(targetpos - mytransform.position);
 			attackstart = false;
@@ -359,13 +374,13 @@ public class AI_StoryEnemy : MonoBehaviour
 			}
 			else
 			{
-				base.GetComponent<Animation>().CrossFade("stop");
+				myanimation.CrossFade("stop");
 			}
 		}
 		else
 		{
 			movespeed = runspeed;
-			base.GetComponent<Animation>().CrossFade("move");
+			myanimation.CrossFade("move");
 		}
 	}
 }

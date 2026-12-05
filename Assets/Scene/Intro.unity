@@ -236,7 +236,6 @@ GameObject:
   m_Component:
   - 4: {fileID: 25}
   - 20: {fileID: 28}
-  - 92: {fileID: 44}
   - 124: {fileID: 46}
   - 81: {fileID: 42}
   - 114: {fileID: 49}
@@ -649,13 +648,6 @@ AudioSource:
       tangentMode: 0
     m_PreInfinity: 2
     m_PostInfinity: 2
---- !u!92 &44
-GUILayer:
-  m_ObjectHideFlags: 0
-  m_PrefabParentObject: {fileID: 0}
-  m_PrefabInternal: {fileID: 0}
-  m_GameObject: {fileID: 15}
-  m_Enabled: 1
 --- !u!108 &45
 Light:
   serializedVersion: 3

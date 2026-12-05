@@ -39,7 +39,8 @@ public class CmBillingAndroid
 
 	public bool GetActivateFlag(string index)
 	{
-		return true;
+		// 返回 false 以允许商城重复购买消耗型曲玉包，进入 DoBilling 离线发货回调
+		return false;
 	}
 
 	public void SetActivateFlag(string index, bool flag)

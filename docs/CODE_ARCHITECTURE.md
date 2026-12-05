@@ -10,12 +10,13 @@
 | 文件 | 职责说明 |
 | :--- | :--- |
 | `Assets/Scripts/Assembly-CSharp/SaveKeys.cs` | 45 个 `n03`～`n47` 存档混淆键的语义常量集中定义表 |
+| `Assets/Scripts/Assembly-CSharp/ScreenAdapter.cs` | 现代全面屏与 SafeArea 适配工具（3:2 UI 安全视口、全屏 3D 战斗与过场宽高比自适应、跨场景清屏与黑边遮幅） |
 | `Assets/Scripts/Assembly-CSharp/LegacyParticleEmitter.cs` | Unity 3.5 旧版粒子组件到 Shuriken `ParticleSystem` 的运行时兼容桥接 |
 | `Assets/Scripts/Assembly-CSharp/ScenarioData.cs` | 剧情对话数据结构 `struct scenario`（从 `Scenario.cs` 拆分以消除 macOS 大小写冲突） |
 | `Assets/Plugins/Assembly-CSharp-firstpass/CmBillingAndroid.cs` | 纯 C# 离线计费桩（屏蔽原移动咪咕/乐固/广告 Java SDK） |
 | `Assets/Plugins/Assembly-CSharp-firstpass/CmBillingAndroidDemo.cs` | 原移动计费 SDK 示例脚本（游戏主流程未挂载，仅保留接口兼容） |
 | `Assets/Plugins/Assembly-CSharp-firstpass/Properties/AssemblyInfo.cs` | `Assembly-CSharp-firstpass` 程序集元信息声明 |
-| `Assets/Editor/BuildAndroid64.cs` | Unity 2022.3 无头构建 Android `arm64-v8a` IL2CPP APK 脚本 |
+| `Assets/Editor/BuildAndroid64.cs` | Unity 6 无头构建 Android `arm64-v8a` IL2CPP APK 脚本（minSdk 26 / targetSdk 自动对齐 / Swappy 帧节奏优化） |
 | `Assets/Scripts/Assembly-CSharp/DB_Scenario.cs` | 全 90 关大地图剧情对话编排表（4,877 行纯数据） |
 | `Assets/Scripts/Assembly-CSharp/DB_Stage.cs` | 关卡波次、怪物配置与地图地形数据表（1,003 行纯数据） |
 | `Assets/Scripts/Assembly-CSharp/Language.cs` | 中/英双语主界面与系统提示文本表（817 行纯数据） |
@@ -59,7 +60,7 @@
 | `UI_loading.cs` | 负责在加载过渡场景启动时读取存档 BGM 音量并应用到当前 AudioSource 的简易音频脚本。 |
 | `UI_pet.cs` | 负责绝影马与铜雀鹰两只宠物的选择、3D 模型展示、喂食恢复精力及被动/主动技能升级的 OnGUI 养成界面控制器。 |
 | `UI_Ready.cs` | 负责游戏启动首屏初始化加密存档、中国移动计费 SDK 与音乐开关，并在展示厂商 Logo 后切换至 Intro 场景的控制器。 |
-| `UI_skill.cs` | 负责技能学习、等级强化、远程预览图加载、5 个战斗快捷槽配置与新手技能引导的 OnGUI 界面控制器。 |
+| `UI_skill.cs` | 负责技能学习、等级强化、离线 Lv1~Lv5 技能数值预览、5 个战斗快捷槽配置与新手技能引导的 OnGUI 界面控制器。 |
 | `UI_status.cs` | 负责展示角色等级、经验、饰品槽与衍生战斗属性，并提供 6 项基础修炼金币升级的 OnGUI 属性界面控制器。 |
 
 ## 6. 结算、标题与流程菜单（Results & Intro UI - Part 2）

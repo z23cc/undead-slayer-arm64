@@ -502,7 +502,7 @@ public class UI_map : MonoBehaviour
 	private void Start()
 	{
 		stage_clear_grade = PlayerPrefsX.GetIntArray(SaveKeys.StageClearGrades);
-		dragrange = (float)Screen.height * 0.375f;
+		dragrange = ScreenAdapter.GetBottomDragMaxY(0.375f);
 		script_name = GetComponent<Language_Name>();
 		script_generalstat = GetComponent<General_Stat>();
 		language = PlayerPrefs.GetInt("language");
@@ -1149,7 +1149,7 @@ public class UI_map : MonoBehaviour
 					{
 						scrollOn = true;
 					}
-					dragposX = (Input.mousePosition.x - prevposX) * (480f / (float)Screen.width) + currentX;
+					dragposX = (Input.mousePosition.x - prevposX) * (480f / ScreenAdapter.ViewportWidth) + currentX;
 					dragposX = Mathf.Min(dragposX, 0f);
 					dragposX = Mathf.Max(dragposX, -452f);
 				}
@@ -1367,7 +1367,7 @@ public class UI_map : MonoBehaviour
 			return;
 		}
 		GUI.skin = basicSkin;
-		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		if (zoom_total > 0)
 		{
 			return;
@@ -1429,12 +1429,12 @@ public class UI_map : MonoBehaviour
 		{
 			if (slideon)
 			{
-				vol_bgm = (Input.mousePosition.x * (480f / (float)Screen.width) - 214f) / 126f;
+				vol_bgm = (ScreenAdapter.ScreenToLogicalX(Input.mousePosition.x) - 214f) / 126f;
 				vol_bgm = Mathf.Clamp(vol_bgm, 0f, 1f);
 			}
 			else if (slideon2)
 			{
-				vol_master = (Input.mousePosition.x * (480f / (float)Screen.width) - 214f) / 126f;
+				vol_master = (ScreenAdapter.ScreenToLogicalX(Input.mousePosition.x) - 214f) / 126f;
 				vol_master = Mathf.Clamp(vol_master, 0f, 1f);
 			}
 			GUI.DrawTexture(Crypto.Rect2(0f, 0f, 480f, 320f), black);

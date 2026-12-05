@@ -61,7 +61,7 @@ public class Cam_Move_story : MonoBehaviour
 		}
 		else
 		{
-			mytransform.GetChild(0).GetComponent<Camera>().projectionMatrix = Matrix4x4.Perspective(60f, 1.5f, 0.01f, 5f);
+			mytransform.GetChild(0).GetComponent<Camera>().projectionMatrix = Matrix4x4.Perspective(60f, ScreenAdapter.ScreenAspect, 0.01f, 5f);
 		}
 	}
 
@@ -115,7 +115,7 @@ public class Cam_Move_story : MonoBehaviour
 	/// </summary>
 	private void OnGUI()
 	{
-		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		GUI.skin = basic;
 		if (story_final)
 		{

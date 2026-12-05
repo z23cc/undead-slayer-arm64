@@ -58,24 +58,39 @@ public class Cha_Control_ride_horse : MonoBehaviour
 
 	private Cha_Control_ride_cha script_cha;
 
-	/// <summary>保持战马跨场景存活以衔接结算场景演出，并缓存 Transform。</summary>
+	private Animation myanimation;
+
+	private AudioSource myaudio;
+
+	private Rigidbody myrigidbody;
+
+	private Collider mapCollider;
+
+	private Camera mainCam;
+
+	/// <summary>保持战马跨场景存活以衔接结算场景演出，并缓存常用组件引用。</summary>
 	private void Awake()
 	{
 		Object.DontDestroyOnLoad(base.gameObject);
 		mytransform = base.transform;
+		myanimation = base.GetComponent<Animation>();
+		myaudio = base.GetComponent<AudioSource>();
+		myrigidbody = base.GetComponent<Rigidbody>();
 	}
 
 	/// <summary>绑定骑手组件、初始化战马动画层级，并按当前地形类型切换马蹄扬尘贴图。</summary>
 	private void Start()
 	{
 		script_cha = cha1.GetComponent<Cha_Control_ride_cha>();
+		mapCollider = (map != null) ? map.GetComponent<Collider>() : null;
+		mainCam = Camera.main;
 		mytransform.position = new Vector3(0f, 0f, -0.5f);
-		base.GetComponent<Animation>()["horse_run"].speed = 0.7f;
-		base.GetComponent<Animation>()["horse_jump"].speed = 0.34f;
-		base.GetComponent<Animation>()["horse_cry"].speed = 0.5f;
-		base.GetComponent<Animation>()["horse_jump"].layer = 1;
-		base.GetComponent<Animation>()["horse_cry"].layer = 2;
-		base.GetComponent<Animation>().Play("horse_run");
+		myanimation["horse_run"].speed = 0.7f;
+		myanimation["horse_jump"].speed = 0.34f;
+		myanimation["horse_cry"].speed = 0.5f;
+		myanimation["horse_jump"].layer = 1;
+		myanimation["horse_cry"].layer = 2;
+		myanimation.Play("horse_run");
 		int stageKind = Crypto.Load_int_key("cur_stage_kind");
 		pt_stepfog.GetComponent<Renderer>().sharedMaterial.mainTexture = tex_stepfog[stageKind - 1];
 	}
@@ -83,8 +98,8 @@ public class Cha_Control_ride_horse : MonoBehaviour
 	/// <summary>骑乘到达终点时进入过场冲线状态并通知骑手结束战斗。</summary>
 	public void RidingFinish()
 	{
-		base.GetComponent<AudioSource>().clip = run;
-		base.GetComponent<AudioSource>().Play();
+		myaudio.clip = run;
+		myaudio.Play();
 		isintro = true;
 		startdelay = 0f;
 		finish = true;
@@ -96,17 +111,17 @@ public class Cha_Control_ride_horse : MonoBehaviour
 	{
 		if (!finish)
 		{
-			base.GetComponent<Rigidbody>().AddForce(Vector3.forward * -130f);
-			base.GetComponent<Animation>().Play("horse_cry");
+			myrigidbody.AddForce(Vector3.forward * -130f);
+			myanimation.Play("horse_cry");
 		}
 	}
 
 	/// <summary>播放跳跃音效与战马跳跃动画。</summary>
 	public void HorseJump()
 	{
-		base.GetComponent<AudioSource>().clip = jump;
-		base.GetComponent<AudioSource>().Play();
-		base.GetComponent<Animation>().Play("horse_jump");
+		myaudio.clip = jump;
+		myaudio.Play();
+		myanimation.Play("horse_jump");
 	}
 
 	/// <summary>驱动入场/冲线结算过场、触屏射线寻路、上滑与双击跳跃，以及战马状态机（monmovestat）。</summary>
@@ -121,14 +136,17 @@ public class Cha_Control_ride_horse : MonoBehaviour
 				{
 					if (changeScene == 1)
 					{
-						base.transform.position = Vector3.zero;
-						base.GetComponent<Animation>().Play("horse_stand");
-						base.GetComponent<AudioSource>().Stop();
-						base.GetComponent<Animation>().Stop();
-						base.GetComponent<Animation>()["horse_cry"].speed = 0.25f;
-						base.GetComponent<Animation>().Play("horse_cry");
-						base.GetComponent<AudioSource>().PlayOneShot(behit);
-						AnimationState standAnimState = base.GetComponent<Animation>().PlayQueued("horse_stand");
+						mytransform.position = Vector3.zero;
+						myanimation.Play("horse_stand");
+						myaudio.Stop();
+						myanimation.Stop();
+						myanimation["horse_cry"].speed = 0.25f;
+						myanimation.Play("horse_cry");
+						if (behit != null)
+						{
+							myaudio.PlayOneShot(behit);
+						}
+						AnimationState standAnimState = myanimation.PlayQueued("horse_stand");
 						standAnimState.layer = 2;
 						standAnimState.speed = 0.1f;
 						changeScene = 2;
@@ -185,7 +203,11 @@ public class Cha_Control_ride_horse : MonoBehaviour
 				dragSumposY = 0f;
 			}
 			dragStartpos = Input.mousePosition;
-			Ray inputRay = Camera.main.ScreenPointToRay(Input.mousePosition);
+			if (mainCam == null)
+			{
+				mainCam = Camera.main;
+			}
+			Ray inputRay = mainCam.ScreenPointToRay(Input.mousePosition);
 			// 仅在正常奔跑状态（monmovestat == 1）下响应上滑或短距离双击跳跃
 			if (dragSumposY > 0.003f * (float)Screen.height && monmovestat == 1)
 			{
@@ -200,10 +222,10 @@ public class Cha_Control_ride_horse : MonoBehaviour
 					HorseJump();
 				}
 			}
-			if (map.GetComponent<Collider>().Raycast(inputRay, out casthit, 4f))
+			if (mapCollider != null && mapCollider.Raycast(inputRay, out casthit, 4f))
 			{
 				pickPoint = casthit.point;
-				base.GetComponent<Animation>().CrossFade("horse_run");
+				myanimation.CrossFade("horse_run");
 			}
 			movespeed = 0.5f;
 			if (pickPoint.x - mytransform.position.x > 0.01f)
@@ -241,11 +263,14 @@ public class Cha_Control_ride_horse : MonoBehaviour
 		}
 		mytransform.position = Vector3.MoveTowards(mytransform.position, pickPoint, Time.deltaTime * movespeed);
 		// 同步动作状态机：1=奔跑，2=跳跃，3=受击嘶鸣，4=动作硬直
-		if (base.GetComponent<Animation>().IsPlaying("horse_cry"))
+		if (myanimation.IsPlaying("horse_cry"))
 		{
 			if (monmovestat != 3)
 			{
-				base.GetComponent<AudioSource>().PlayOneShot(behit);
+				if (behit != null)
+				{
+					myaudio.PlayOneShot(behit);
+				}
 				monmovestat = 3;
 			}
 		}
@@ -254,14 +279,14 @@ public class Cha_Control_ride_horse : MonoBehaviour
 			action_delay -= Time.deltaTime;
 			monmovestat = 4;
 		}
-		else if (base.GetComponent<Animation>().IsPlaying("horse_jump"))
+		else if (myanimation.IsPlaying("horse_jump"))
 		{
 			monmovestat = 2;
 		}
-		else if (base.GetComponent<Animation>().IsPlaying("horse_run") && monmovestat != 1)
+		else if (myanimation.IsPlaying("horse_run") && monmovestat != 1)
 		{
-			base.GetComponent<AudioSource>().clip = run;
-			base.GetComponent<AudioSource>().Play();
+			myaudio.clip = run;
+			myaudio.Play();
 			monmovestat = 1;
 		}
 	}

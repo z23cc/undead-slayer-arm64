@@ -12,7 +12,7 @@ public class Cam_Loading_Story : MonoBehaviour
 
 	private void Start()
 	{
-		base.GetComponent<Camera>().projectionMatrix = Matrix4x4.Perspective(50f, 1.5f, 0.01f, 20f);
+		base.GetComponent<Camera>().projectionMatrix = Matrix4x4.Perspective(50f, ScreenAdapter.ScreenAspect, 0.01f, 20f);
 		horse = GameObject.Find("pet_horse_riding").transform;
 	}
 

@@ -275,7 +275,7 @@ public class Scenario : MonoBehaviour
 	{
 		GUI.depth = -1;
 		GUI.skin = basicSkin;
-		GUI.matrix = Matrix4x4.Scale(new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		GUI.DrawTexture(Crypto.Rect2(0f, 0f, 480f, 64f), black);
 		GUI.DrawTexture(Crypto.Rect2(0f, 256f, 480f, 74f), black);
 		for (short slotIndex = 0; slotIndex < 2; slotIndex++)

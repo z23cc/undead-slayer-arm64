@@ -1,5 +1,5 @@
 # ==============================================================================
-# Complete Unity 2022.3 project (clone & build directly)
+# Complete Unity 6 (6000.6) project (clone & build directly)
 # Excludes compiled build artifacts, native binaries, Unity caches & IDE files
 # ==============================================================================
 
@@ -7,6 +7,7 @@
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/
+/.utmp/
 /[Bb]uild/
 /[Bb]uilds/
 /[Ll]ogs/

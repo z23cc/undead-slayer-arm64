@@ -2336,7 +2336,6 @@ GameObject:
   m_Component:
   - 4: {fileID: 251}
   - 20: {fileID: 260}
-  - 92: {fileID: 486}
   - 124: {fileID: 489}
   - 81: {fileID: 485}
   - 114: {fileID: 702}
@@ -6802,13 +6801,6 @@ AudioListener:
   m_PrefabInternal: {fileID: 0}
   m_GameObject: {fileID: 128}
   m_Enabled: 1
---- !u!92 &486
-GUILayer:
-  m_ObjectHideFlags: 0
-  m_PrefabParentObject: {fileID: 0}
-  m_PrefabInternal: {fileID: 0}
-  m_GameObject: {fileID: 128}
-  m_Enabled: 0
 --- !u!111 &487
 Animation:
   serializedVersion: 3

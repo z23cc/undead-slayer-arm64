@@ -625,7 +625,7 @@ public class UI_archive : MonoBehaviour
 	private void OnGUI()
 	{
 		GUI.skin = basicSkin;
-		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		if (confirm > 0)
 		{
 			GUI.enabled = false;
@@ -740,7 +740,7 @@ public class UI_archive : MonoBehaviour
 			if (Input.GetMouseButton(0) && Crypto.Rect2(200f, 80f, 256f, 224f).Contains(Event.current.mousePosition))
 			{
 				curMousePosY = Input.mousePosition.y;
-				scrollPosition = prev_scrollPosition + Vector2.up * (curMousePosY - startMousePosY) * (640f / (float)Screen.height);
+				scrollPosition = prev_scrollPosition + Vector2.up * (curMousePosY - startMousePosY) * (640f / ScreenAdapter.ViewportHeight);
 			}
 			// step == 1：宝物图鉴（24 件宝物分为 6 组，集齐每组 4 件可消耗各 1 件兑换固定奖励）
 			if (step == 1)
@@ -871,7 +871,7 @@ public class UI_archive : MonoBehaviour
 						{
 							script_soundUI.SoundOn(1);
 						}
-						if (Mathf.Abs(curMousePosY - startMousePosY) < 10f * (640f / (float)Screen.height))
+						if (Mathf.Abs(curMousePosY - startMousePosY) < 10f * (640f / ScreenAdapter.ViewportHeight))
 						{
 							if (gift_archive[archiveIndex])
 							{

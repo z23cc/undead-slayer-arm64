@@ -239,7 +239,7 @@ public class Cha_Skill : MonoBehaviour
 	{
 		script_cha1.SkillStart();
 		pt_ki.GetComponent<LegacyParticleEmitter>().emit = true;
-		base.GetComponent<Rigidbody>().drag = 20f;
+		base.GetComponent<Rigidbody>().linearDamping = 20f;
 		skill_index = _index;
 		ef_rotfog.position = mytransform.position;
 		script_rotfog.RotfogOn(1.5f, 40f, 800, 150, 0.5f);
@@ -1115,7 +1115,7 @@ public class Cha_Skill : MonoBehaviour
 			castingdelay += Time.deltaTime;
 			if (castingdelay > 0.18f)
 			{
-				base.GetComponent<Rigidbody>().drag = 5f;
+				base.GetComponent<Rigidbody>().linearDamping = 5f;
 				Time.timeScale = 1f;
 				myanimation.Stop();
 				LaunchSkill(skill_index);

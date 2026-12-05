@@ -155,6 +155,10 @@ public class AI_Enemy01 : MonoBehaviour
 
 	private AudioSource myaudio;
 
+	private Rigidbody myrigidbody;
+
+	private Collider mycollider;
+
 	private Renderer monrender;
 
 	private short att_status;
@@ -169,6 +173,8 @@ public class AI_Enemy01 : MonoBehaviour
 		mytransform = base.transform;
 		myanimation = base.GetComponent<Animation>();
 		myaudio = base.GetComponent<AudioSource>();
+		myrigidbody = base.GetComponent<Rigidbody>();
+		mycollider = base.GetComponent<Collider>();
 		script_monEf = GameObject.FindWithTag("efs_mon").GetComponent<Monster_efs>();
 	}
 
@@ -267,7 +273,7 @@ public class AI_Enemy01 : MonoBehaviour
 			if (blockRoll < block - accuracy && monmovestat >= 0)
 			{
 				script_cha.Blocked(mytransform.position);
-				base.GetComponent<Rigidbody>().AddForce(attackdir * 10f);
+				myrigidbody.AddForce(attackdir * 10f);
 				return;
 			}
 			damage = script_cha.atk;
@@ -334,7 +340,10 @@ public class AI_Enemy01 : MonoBehaviour
 			attackforce = 0f;
 			pierce = true;
 			life = false;
-			base.GetComponent<Collider>().enabled = false;
+			if (mycollider != null)
+			{
+				mycollider.enabled = false;
+			}
 			damage = other.GetComponent<Rigidbody>().mass;
 			hp -= (short)damage;
 			target = cha1;
@@ -463,7 +472,7 @@ public class AI_Enemy01 : MonoBehaviour
 			{
 				myanimation.Play("down");
 			}
-			base.GetComponent<Rigidbody>().AddForce(attackdir * attackforce);
+			myrigidbody.AddForce(attackdir * attackforce);
 			if (directionVector == Vector3.zero)
 			{
 				directionVector = -Vector3.forward;
@@ -668,7 +677,10 @@ public class AI_Enemy01 : MonoBehaviour
 		script_monEf.CreatBlood_Only(mytransform.position, attackdir);
 		movespeed = 0f;
 		script_sound.SoundOn(1);
-		base.GetComponent<Collider>().enabled = true;
+		if (mycollider != null)
+		{
+			mycollider.enabled = true;
+		}
 		life = true;
 	}
 
@@ -746,7 +758,11 @@ public class AI_Enemy01 : MonoBehaviour
 			{
 				grabstyle = 6;
 			}
-			Object.Destroy(base.GetComponent<Collider>());
+			if (mycollider != null)
+			{
+				Object.Destroy(mycollider);
+				mycollider = null;
+			}
 			if (grabstyle != 6)
 			{
 				myanimation.AddClip(script_monEf.begrab[grabstyle], "downforever");
@@ -763,7 +779,7 @@ public class AI_Enemy01 : MonoBehaviour
 			bekicked = myanimation.PlayQueued("bekicked");
 			bekicked.speed = script_monEf.speed_bekicked[grabstyle];
 			bekicked.layer = 3;
-			base.GetComponent<Rigidbody>().AddForce(attackdir * script_monEf.force_grab[grabstyle]);
+			myrigidbody.AddForce(attackdir * script_monEf.force_grab[grabstyle]);
 			script_cha.Grab(grabstyle, mytransform.position);
 			grabed = true;
 			poison_delay = -1f;
@@ -969,7 +985,7 @@ public class AI_Enemy01 : MonoBehaviour
 			{
 				if (monmovestat != -4)
 				{
-					base.GetComponent<Rigidbody>().AddForce(mytransform.forward * script_monEf.force_kick[grabstyle]);
+					myrigidbody.AddForce(mytransform.forward * script_monEf.force_kick[grabstyle]);
 					script_cam.Hitcam2(1f);
 					script_sound.SoundOn(2);
 					if (hp <= 0)
@@ -1017,7 +1033,7 @@ public class AI_Enemy01 : MonoBehaviour
 			{
 				impact = true;
 				Vector3 weaponEffectPos = mytransform.position + Vector3.up * ef_weapon.localPosition.y;
-				base.GetComponent<Rigidbody>().AddForce(mytransform.forward * dash);
+				myrigidbody.AddForce(mytransform.forward * dash);
 				if (clone_weapon == null)
 				{
 					clone_weapon = (Transform)Object.Instantiate(ef_weapon, weaponEffectPos, mytransform.rotation);
@@ -1033,7 +1049,7 @@ public class AI_Enemy01 : MonoBehaviour
 					clone_weapon.rotation = mytransform.rotation;
 					clone_weapon.gameObject.SetActive(true);
 				}
-				base.GetComponent<AudioSource>().clip = snd_attack;
+				myaudio.clip = snd_attack;
 				myaudio.Play();
 				mytransform.position = Vector3.right * mytransform.position.x + Vector3.forward * mytransform.position.z;
 			}

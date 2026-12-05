@@ -39,8 +39,10 @@ public static class BuildAndroid64
         PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Minimal);
         PlayerSettings.stripEngineCode = false;
 
-        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+        // 关闭 Swappy（optimizedFramePacing），避免在部分模拟器/GLES 驱动上等待 presentation timestamps 导致首帧死锁
+        PlayerSettings.Android.optimizedFramePacing = false;
 
         PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
         PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new GraphicsDeviceType[] { GraphicsDeviceType.OpenGLES3 });
@@ -61,6 +63,14 @@ public static class BuildAndroid64
             Debug.LogError("[BuildAndroid64] No enabled scenes found in EditorBuildSettings!");
             EditorApplication.Exit(1);
             return;
+        }
+
+        // 清理增量构建遗留的 Gradle assets/bin/Data 分片目录，防止资产瘦身（如字体子集化）后残留旧 .split* 文件导致包体膨胀或 AsyncRead 死循环
+        string gradleAssetsDataDir = Path.Combine(projectRoot, "Library", "Bee", "Android", "Prj", "IL2CPP", "Gradle", "unityLibrary", "src", "main", "assets", "bin", "Data");
+        if (Directory.Exists(gradleAssetsDataDir))
+        {
+            Debug.Log("[BuildAndroid64] Cleaning stale Gradle staged assets: " + gradleAssetsDataDir);
+            Directory.Delete(gradleAssetsDataDir, true);
         }
 
         Debug.Log("[BuildAndroid64] Building " + scenes.Length + " scenes (Unity " + Application.unityVersion + ") to " + apkPath);

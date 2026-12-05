@@ -39,7 +39,7 @@ public class Cam_island : MonoBehaviour
 
 	private void OnGUI()
 	{
-		GUI.matrix = Matrix4x4.Scale(new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		if (next)
 		{
 			GUI.DrawTexture(Crypto.Rect2(370f, 286f, 100f, 25f), txt_loading);

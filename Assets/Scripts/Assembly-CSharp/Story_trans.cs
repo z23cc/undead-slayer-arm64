@@ -176,12 +176,11 @@ public class Story_trans : MonoBehaviour
 	private void OnGUI()
 	{
 		GUI.skin = basicSkin;
-		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		GUI.depth = -1;
 		if (cinema_window)
 		{
-			GUI.DrawTexture(Crypto.Rect2(0f, 0f, 480f, 64f), black2);
-			GUI.DrawTexture(Crypto.Rect2(0f, 256f, 480f, 74f), black2);
+			ScreenAdapter.DrawFullScreenCinemaBars(black2, 64f, 64f);
 		}
 		if (color_alpha == 0f)
 		{
@@ -198,7 +197,7 @@ public class Story_trans : MonoBehaviour
 		{
 			GUI.depth = -8;
 			GUI.color = new Color(0f, 0f, 0f, color_alpha);
-			GUI.DrawTexture(Crypto.Rect2(0f, 0f, 490f, 330f), black2);
+			ScreenAdapter.DrawFullScreenTexture(black2);
 			GUI.color = Color.white;
 			GUI.Label(Crypto.Rect2(0f, 0f, 480f, 320f), string.Empty + storytxt[story_index], "txt12_w");
 			if (story_index >= 7)
@@ -209,7 +208,7 @@ public class Story_trans : MonoBehaviour
 		else if (!b_delay)
 		{
 			GUI.color = new Color(0f, 0f, 0f, color_alpha);
-			GUI.DrawTexture(Crypto.Rect2(0f, 0f, 490f, 330f), black2);
+			ScreenAdapter.DrawFullScreenTexture(black2);
 		}
 	}
 }

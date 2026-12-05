@@ -240,7 +240,7 @@ public class UI_intro : MonoBehaviour
 	private void OnGUI()
 	{
 		GUI.skin = basicSkin;
-		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
+		GUI.matrix = ScreenAdapter.GuiMatrix;
 		if (classmark)
 		{
 			GUI.DrawTexture(Crypto.Rect2(330f, 0f, 64f, 64f), cl_over15);
@@ -302,12 +302,12 @@ public class UI_intro : MonoBehaviour
 			// 将屏幕鼠标 X 坐标映射到 480 逻辑宽度的滑条区间 [214, 340]（跨度 126）
 			if (slideon)
 			{
-				vol_bgm = (Input.mousePosition.x * (480f / (float)Screen.width) - 214f) / 126f;
+				vol_bgm = (ScreenAdapter.ScreenToLogicalX(Input.mousePosition.x) - 214f) / 126f;
 				vol_bgm = Mathf.Clamp(vol_bgm, 0f, 1f);
 			}
 			else if (slideon2)
 			{
-				vol_master = (Input.mousePosition.x * (480f / (float)Screen.width) - 214f) / 126f;
+				vol_master = (ScreenAdapter.ScreenToLogicalX(Input.mousePosition.x) - 214f) / 126f;
 				vol_master = Mathf.Clamp(vol_master, 0f, 1f);
 			}
 			GUI.DrawTexture(Crypto.Rect2(0f, 0f, 480f, 320f), bg_pause);

@@ -24,7 +24,7 @@ public static class Crypto
 	/// </summary>
 	public static void Init()
 	{
-		deviceid = SystemInfo.deviceUniqueIdentifier;
+		deviceid = SystemInfo.deviceUniqueIdentifier ?? string.Empty;
 		deviceid += "somissu2";
 		KEY = deviceid.Substring(0, 8);
 	}
@@ -119,31 +119,55 @@ public static class Crypto
 	}
 
 	/// <summary>
-	/// 将 Base64 密文字符串解码为字节数组。
+	/// 将 Base64 密文字符串解码为字节数组；输入非法时返回 null。
 	/// </summary>
 	public static byte[] Decode(string str)
 	{
-		return Convert.FromBase64String(str);
+		if (string.IsNullOrEmpty(str))
+		{
+			return null;
+		}
+		try
+		{
+			return Convert.FromBase64String(str);
+		}
+		catch (Exception ex)
+		{
+			Debug.LogWarning("Crypto.Decode error: " + ex.Message);
+			return null;
+		}
 	}
 
 	/// <summary>
-	/// 使用 AES-CBC 模式解密密文字节数组并返回明文首行。
+	/// 使用 AES-CBC 模式解密密文字节数组并返回明文首行；密文损坏或密钥不匹配时安全返回空字符串。
 	/// </summary>
 	public static string DecryptRJ256(byte[] cypher, string KeyString, string IVString)
 	{
-		byte[] keyBytes = Encoding.UTF8.GetBytes(KeyString);
-		byte[] ivBytes = Encoding.UTF8.GetBytes(IVString.Substring(0, 16));
-		using (Aes aes = Aes.Create())
+		if (cypher == null || cypher.Length == 0)
 		{
-			aes.Mode = CipherMode.CBC;
-			aes.Key = keyBytes;
-			aes.IV = ivBytes;
-			using (MemoryStream stream = new MemoryStream(cypher))
-			using (CryptoStream cryptoStream = new CryptoStream(stream, aes.CreateDecryptor(keyBytes, ivBytes), CryptoStreamMode.Read))
-			using (StreamReader streamReader = new StreamReader(cryptoStream))
+			return string.Empty;
+		}
+		try
+		{
+			byte[] keyBytes = Encoding.UTF8.GetBytes(KeyString);
+			byte[] ivBytes = Encoding.UTF8.GetBytes(IVString.Substring(0, 16));
+			using (Aes aes = Aes.Create())
 			{
-				return streamReader.ReadLine();
+				aes.Mode = CipherMode.CBC;
+				aes.Key = keyBytes;
+				aes.IV = ivBytes;
+				using (MemoryStream stream = new MemoryStream(cypher))
+				using (CryptoStream cryptoStream = new CryptoStream(stream, aes.CreateDecryptor(keyBytes, ivBytes), CryptoStreamMode.Read))
+				using (StreamReader streamReader = new StreamReader(cryptoStream))
+				{
+					return streamReader.ReadLine() ?? string.Empty;
+				}
 			}
+		}
+		catch (Exception ex)
+		{
+			Debug.LogWarning("Crypto.DecryptRJ256 error: " + ex.Message);
+			return string.Empty;
 		}
 	}
 

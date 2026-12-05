@@ -163,8 +163,8 @@ public class CamScroll : MonoBehaviour
 		if (scrollOn)
 		{
 			// 以 480x320 为基准分辨率换算拖拽偏移，超过阈值 0.06 判定为有效拖拽
-			tempx = 0.006f * (Input.mousePosition.x - prevMposX) * (480f / (float)Screen.width);
-			tempy = -0.006f * (Input.mousePosition.y - prevMposY) * (320f / (float)Screen.height);
+			tempx = 0.006f * (Input.mousePosition.x - prevMposX) * (480f / ScreenAdapter.ViewportWidth);
+			tempy = -0.006f * (Input.mousePosition.y - prevMposY) * (320f / ScreenAdapter.ViewportHeight);
 			if (Mathf.Abs(tempx) > 0.06f || Mathf.Abs(tempy) > 0.06f)
 			{
 				drag = true;
