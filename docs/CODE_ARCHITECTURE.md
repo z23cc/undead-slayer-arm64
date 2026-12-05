@@ -13,6 +13,8 @@
 | `Assets/Scripts/Assembly-CSharp/LegacyParticleEmitter.cs` | Unity 3.5 旧版粒子组件到 Shuriken `ParticleSystem` 的运行时兼容桥接 |
 | `Assets/Scripts/Assembly-CSharp/ScenarioData.cs` | 剧情对话数据结构 `struct scenario`（从 `Scenario.cs` 拆分以消除 macOS 大小写冲突） |
 | `Assets/Plugins/Assembly-CSharp-firstpass/CmBillingAndroid.cs` | 纯 C# 离线计费桩（屏蔽原移动咪咕/乐固/广告 Java SDK） |
+| `Assets/Plugins/Assembly-CSharp-firstpass/CmBillingAndroidDemo.cs` | 原移动计费 SDK 示例脚本（游戏主流程未挂载，仅保留接口兼容） |
+| `Assets/Plugins/Assembly-CSharp-firstpass/Properties/AssemblyInfo.cs` | `Assembly-CSharp-firstpass` 程序集元信息声明 |
 | `Assets/Editor/BuildAndroid64.cs` | Unity 2022.3 无头构建 Android `arm64-v8a` IL2CPP APK 脚本 |
 | `Assets/Scripts/Assembly-CSharp/DB_Scenario.cs` | 全 90 关大地图剧情对话编排表（4,877 行纯数据） |
 | `Assets/Scripts/Assembly-CSharp/DB_Stage.cs` | 关卡波次、怪物配置与地图地形数据表（1,003 行纯数据） |

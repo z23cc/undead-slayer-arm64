@@ -7,8 +7,12 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 using UnityEngine.Rendering;
 
+/// <summary>
+/// Android 原生 64 位（arm64-v8a / IL2CPP）无头构建脚本，供命令行 `-executeMethod BuildAndroid64.PerformBuild` 调用。
+/// </summary>
 public static class BuildAndroid64
 {
+    /// <summary>配置 Android 64 位构建参数并输出 Builds/UndeadSlayer-arm64.apk。</summary>
     public static void PerformBuild()
     {
         string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));

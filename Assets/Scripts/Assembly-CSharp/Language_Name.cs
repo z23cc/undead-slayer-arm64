@@ -1,7 +1,11 @@
 using UnityEngine;
 
+/// <summary>
+/// 技能、武器、武将与关卡模式名称双语表（语言索引：0=英文，1=中文；共 106 条）。
+/// </summary>
 public class Language_Name : MonoBehaviour
 {
+	/// <summary>名称文本二维数组：[语言索引(0=英/1=中), 名称编号(0~105)]。</summary>
 	public string[,] txt_name = new string[2, 106]
 	{
 		{

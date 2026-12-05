@@ -1,7 +1,12 @@
 using UnityEngine;
 
+/// <summary>
+/// 原移动咪咕计费（CmBilling）Android SDK 的纯 C# 离线桩实现。
+/// 屏蔽第三方 Java 计费与壳依赖，默认开启音乐并直接返回计费成功回调。
+/// </summary>
 public class CmBillingAndroid
 {
+	/// <summary>计费回调结果状态码常量。</summary>
 	public class BillingResult
 	{
 		public const string NONE = "0";

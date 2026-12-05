@@ -1,9 +1,14 @@
 using UnityEngine;
 
+/// <summary>
+/// 全 91 章大地图剧情对话编排数据表（每章最多 14 条 scenario 节点，供 Scenario.cs 驱动立绘与对白演出）。
+/// </summary>
 public class DB_Scenario : MonoBehaviour
 {
+	/// <summary>剧情二维表：[关卡剧情编号(0~90), 对话步骤索引(0~13)]。</summary>
 	public scenario[,] sn = new scenario[91, 14];
 
+	/// <summary>初始化全量剧情立绘、站位、特效与文本索引配置。</summary>
 	private void Awake()
 	{
 		sn[0, 0]._chaimg = "cc_bro0";

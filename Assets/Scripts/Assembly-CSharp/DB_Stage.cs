@@ -1,11 +1,16 @@
 using UnityEngine;
 
+/// <summary>
+/// 全 90 关主线关卡配置数据表（定义每关的杂兵组合、Boss 阵容、地图场景编号与通关奖励类型）。
+/// </summary>
 public class DB_Stage : MonoBehaviour
 {
 	private const int MAXSTAGE = 90;
 
+	/// <summary>90 关配置数组（索引 0~89）。</summary>
 	public stagestat[] st = new stagestat[90];
 
+	/// <summary>初始化全部 90 个关卡的刷怪与奖励参数。</summary>
 	private void Awake()
 	{
 		st[0]._index = 0;

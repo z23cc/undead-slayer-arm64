@@ -1,7 +1,11 @@
 using UnityEngine;
 
+/// <summary>
+/// 大地图剧情对白双语静态文本表（语言索引：0=英文，1=中文；共 812 条，配合 DB_Scenario._txtidx 使用）。
+/// </summary>
 public class Language_Scenario : MonoBehaviour
 {
+	/// <summary>剧情对白二维数组：[语言索引(0=英/1=中), 对白编号(0~811)]。</summary>
 	public string[,] txt_scene = new string[2, 812]
 	{
 		{

@@ -1,5 +1,9 @@
+/// <summary>
+/// 游戏界面与系统提示双语静态文本表（语言索引：0=英文，1=中文；共 403 条）。
+/// </summary>
 public static class Language
 {
+	/// <summary>界面文本二维数组：[语言索引(0=英/1=中), 文本编号(0~402)]。</summary>
 	public static string[,] intxt = new string[2, 403]
 	{
 		{
