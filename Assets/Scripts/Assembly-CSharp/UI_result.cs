@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 关卡结算界面控制器：解析通关结果与三星任务评定、播放奖励面板与星级动画、
@@ -516,7 +517,7 @@ public class UI_result : MonoBehaviour
 		GUI.DrawTexture(Crypto.Rect2(400f, 250f, 64f, 64f), img_bts[0]);
 		if (GUI.Button(Crypto.Rect2(400f, 250f, 64f, 64f), Language.intxt[language, 202], bt_empty))
 		{
-			Application.LoadLevel("Map");
+			SceneManager.LoadScene("Map");
 		}
 		if (isclear == 0)
 		{
@@ -525,7 +526,7 @@ public class UI_result : MonoBehaviour
 			GUI.DrawTexture(Crypto.Rect2(324f, 250f, 64f, 64f), img_bts[1]);
 			if (GUI.Button(Crypto.Rect2(324f, 250f, 64f, 64f), Language.intxt[language, 201], bt_empty))
 			{
-				Application.LoadLevel("Stage");
+				SceneManager.LoadScene("Stage");
 			}
 		}
 		else if ((isclear == 2 || b_getgem) && max_stage_index >= 3)
@@ -535,7 +536,7 @@ public class UI_result : MonoBehaviour
 			GUI.DrawTexture(Crypto.Rect2(324f, 250f, 64f, 64f), img_bts[3]);
 			if (GUI.Button(Crypto.Rect2(324f, 250f, 64f, 64f), Language.intxt[language, 398], bt_empty))
 			{
-				Application.LoadLevel("Forge");
+				SceneManager.LoadScene("Forge");
 			}
 		}
 		if (changelevel == 1)
@@ -544,7 +545,7 @@ public class UI_result : MonoBehaviour
 			GUI.DrawTexture(Crypto.Rect2(324 - icon_pluspos, 250f, 64f, 64f), img_bts[2]);
 			if (GUI.Button(Crypto.Rect2(324 - icon_pluspos, 250f, 64f, 64f), Language.intxt[language, 395], bt_empty))
 			{
-				Application.LoadLevel("Skill");
+				SceneManager.LoadScene("Skill");
 			}
 			GUI.DrawTexture(Crypto.Rect2(198 - icon_pluspos, 256f, 128f, 64f), bg_speech2);
 			GUI.Label(Crypto.Rect2(206 - icon_pluspos, 264f, 112f, 32f), Language.intxt[language, 261], "txt12_0");
@@ -555,7 +556,7 @@ public class UI_result : MonoBehaviour
 			GUI.DrawTexture(Crypto.Rect2(324 - icon_pluspos, 250f, 64f, 64f), img_bts[4]);
 			if (GUI.Button(Crypto.Rect2(324 - icon_pluspos, 250f, 64f, 64f), Language.intxt[language, 397], bt_empty))
 			{
-				Application.LoadLevel("Status");
+				SceneManager.LoadScene("Status");
 			}
 			GUI.DrawTexture(Crypto.Rect2(198 - icon_pluspos, 256f, 128f, 64f), bg_speech2);
 			GUI.Label(Crypto.Rect2(206 - icon_pluspos, 264f, 112f, 32f), Language.intxt[language, 301], "txt12_0");

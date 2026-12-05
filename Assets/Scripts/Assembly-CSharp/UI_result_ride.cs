@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 骑马收集金币奖励关结算界面控制器：统计拾取金币、击杀收益、受击损失与坐骑被动加成，
@@ -156,7 +157,7 @@ public class UI_result_ride : MonoBehaviour
 			if (GUI.Button(Crypto.Rect2(400f, 250f, 64f, 64f), Language.intxt[language, 202], bt_empty))
 			{
 				// 返回大地图并销毁从骑乘关卡 DontDestroyOnLoad 携带过来的主角与副将实例
-				Application.LoadLevel("Map");
+				SceneManager.LoadScene("Map");
 				Object.Destroy(GameObject.FindWithTag("Player"));
 				Object.Destroy(GameObject.FindWithTag("general"));
 			}

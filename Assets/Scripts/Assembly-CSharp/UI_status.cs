@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 角色属性面板与修炼（训练）升级界面控制器（基于 OnGUI 绘制）。
@@ -403,7 +404,7 @@ public class UI_status : MonoBehaviour
 				{
 					script_soundUI.SoundOn(1);
 				}
-				Application.LoadLevel("Map");
+				SceneManager.LoadScene("Map");
 			}
 		}
 		else if (popup_equip_select)

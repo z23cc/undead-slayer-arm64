@@ -88,7 +88,7 @@ MonoBehaviour:
       m_Right: 0
       m_Top: 0
       m_Bottom: 0
-    m_Font: {fileID: 12800000, guid: bfbf80eea512a47449f7faeebfc6b03a, type: 2}
+    m_Font: {fileID: 12800000, guid: bfbf80eea512a47449f7faeebfc6b03a, type: 3}
     m_ImagePosition: 0
     m_Alignment: 4
     m_WordWrap: 0
@@ -147,7 +147,7 @@ MonoBehaviour:
       m_Right: 0
       m_Top: 0
       m_Bottom: 0
-    m_Font: {fileID: 12800000, guid: bfbf80eea512a47449f7faeebfc6b03a, type: 2}
+    m_Font: {fileID: 12800000, guid: bfbf80eea512a47449f7faeebfc6b03a, type: 3}
     m_ImagePosition: 0
     m_Alignment: 4
     m_WordWrap: 0

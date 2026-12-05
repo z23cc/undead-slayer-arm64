@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 战斗场景主角与出战副将的核心控制器。
@@ -412,7 +413,7 @@ public class Cha_Control : MonoBehaviour
 		cur_weapon = Crypto.Load_int_key(SaveKeys.EquippedWeaponSlotIndex);
 		// play_kind：7=攻城战，6=护送马车（均使用窄长纵深地图），<=5=常规方形战场
 		int playMode = Crypto.Load_int_key("play_kind");
-		if (Application.loadedLevelName == "Story")
+		if (SceneManager.GetActiveScene().name == "Story")
 		{
 			story_scene = true;
 		}

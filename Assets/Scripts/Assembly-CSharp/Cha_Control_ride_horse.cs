@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 骑乘奖励关（马战）战马控制器，负责入场/终点过场演出、触屏拖拽转向、上滑或双击跳跃及动作状态同步。
@@ -138,7 +139,7 @@ public class Cha_Control_ride_horse : MonoBehaviour
 						{
 							script_cha.CrynStop();
 							Object.Destroy(pt_stepfog.gameObject);
-							Application.LoadLevel("Result_ride");
+							SceneManager.LoadScene("Result_ride");
 							changeScene = 1;
 						}
 						else

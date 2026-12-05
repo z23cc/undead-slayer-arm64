@@ -3,12 +3,13 @@ using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// Android 原生 64 位（arm64-v8a / IL2CPP）无头构建脚本，供命令行 `-executeMethod BuildAndroid64.PerformBuild` 调用。
+/// Android 原生 64 位（arm64-v8a / IL2CPP）无头构建脚本（兼容 Unity 6+），供命令行 `-executeMethod BuildAndroid64.PerformBuild` 调用。
 /// </summary>
 public static class BuildAndroid64
 {
@@ -22,9 +23,9 @@ public static class BuildAndroid64
 
         PlayerSettings.companyName = "hidea";
         PlayerSettings.productName = "亡灵杀手64";
-        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.nhncorp.skundeadgr.arm64");
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.nhncorp.skundeadgr.arm64");
         PlayerSettings.bundleVersion = "3.1.7-arm64";
-        PlayerSettings.Android.bundleVersionCode = 20261205;
+        PlayerSettings.Android.bundleVersionCode = 20261206;
 
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
         PlayerSettings.allowedAutorotateToPortrait = false;
@@ -32,14 +33,14 @@ public static class BuildAndroid64
         PlayerSettings.allowedAutorotateToLandscapeLeft = true;
         PlayerSettings.allowedAutorotateToLandscapeRight = true;
 
-        PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-        PlayerSettings.SetApiCompatibilityLevel(BuildTargetGroup.Android, ApiCompatibilityLevel.NET_Unity_4_8);
-        PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android, ManagedStrippingLevel.Minimal);
+        PlayerSettings.SetApiCompatibilityLevel(NamedBuildTarget.Android, ApiCompatibilityLevel.NET_Unity_4_8);
+        PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Minimal);
         PlayerSettings.stripEngineCode = false;
 
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
-        PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel34;
+        PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
 
         PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
         PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new GraphicsDeviceType[] { GraphicsDeviceType.OpenGLES3 });
@@ -62,7 +63,7 @@ public static class BuildAndroid64
             return;
         }
 
-        Debug.Log("[BuildAndroid64] Building " + scenes.Length + " scenes to " + apkPath);
+        Debug.Log("[BuildAndroid64] Building " + scenes.Length + " scenes (Unity " + Application.unityVersion + ") to " + apkPath);
         BuildPlayerOptions opts = new BuildPlayerOptions
         {
             scenes = scenes,

@@ -51,3 +51,19 @@
   - `AI_StoryEnemy:OnTriggerEnter` 会打印 `PlayOneShot was called with a null AudioClip` 警告（原游戏工程未配置音效槽，不影响运行）。
   - 英文系统环境的模拟器默认显示英文文本，可在标题右上角暂停/设置图标中一键切换中文；中文系统真机默认直接显示中文。
   - **切勿删除根目录 `.argb4444_fixed` 后重复运行 `tools/fix_argb4444_pngs.py`**，否则贴图通道会被二次旋转。
+
+---
+
+## 5. Unity 2022.3.62f3 → Unity 6（`6000.6.12f1`）升级记录
+稳定版 2022.3 已打标签 `v2022.3-stable`，随后完整升级至 **Unity `6000.6.12f1`（Apple Silicon）**，主要改动如下：
+1. **场景管理 API 现代迁移**：将 23 个脚本中的全部 45 处 `Application.LoadLevel*` / `Application.loadedLevel*` 替换为 `UnityEngine.SceneManagement.SceneManager`（含 `Loading_horse.cs` 的 `LoadSceneAsync(..., LoadSceneMode.Additive)` 与 `Login_again.cs` 的 `GetActiveScene().buildIndex`）。
+2. **构建脚本与包清单升级**：
+   - `Assets/Editor/BuildAndroid64.cs` 切换为 `UnityEditor.Build.NamedBuildTarget.Android`、`AndroidSdkVersions.AndroidApiLevelAuto`（自动对齐 SDK 36）。
+   - 清理 `Packages/manifest.json` 中 2022.3 遗留的无用包及 Unity 6.6 已移除的 `com.unity.modules.vr`。
+   - 安装 Unity 6.6 Android 工具链（NDK r27c、OpenJDK 17、SDK Build Tools 36、Platforms 34/36/37），实测 `libil2cpp.so`（15.5 MB）、`libunity.so`、`libmain.so` 的所有 `PT_LOAD` 段均原生满足 **16KB（`0x4000`）页对齐**。
+3. **修复 Unity 6 IMGUI TextCore 位图字体失效问题**：
+   - Unity 6.6 的 IMGUI 切至 TextCore 渲染，加载 Unity 3.5 无 `m_FontData` 的静态位图字体 `KE_12.asset` / `KE_bold_14.asset` 时报错导致 UI 文本空白。
+   - 替换为开源 SIL OFL 1.1 协议的 **Noto Sans SC** 动态矢量字体（`Assets/Font/KE_12.otf` `fontSize=24`、`Assets/Font/KE_bold_14.otf` `fontSize=28`，保留原 GUID 并启用 `includeFontData: 1`），同步更新 17 个 `.guiskin`/`.prefab`/`.unity` 引用为 `type: 3` 及 `ingame_txt.prefab` 的字体材质。
+4. **Unity 6.6 Android 16 实机全链路验证**：
+   - 在 `dcode-pja110`（Android 16 / API 36）实测通过：中/英双语切换弹窗、标题页、大地图 HUD、第一关关卡弹窗、奔马异步叠加加载场景（`Loading` → `Stage`）、第一关 3D 庭院战斗与新手教学弹窗均清晰渲染，Logcat 零字体警告、零 C# 异常、零崩溃。
+

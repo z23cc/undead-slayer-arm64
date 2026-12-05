@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 战斗内 HUD 与关卡流程核心控制器。
@@ -741,7 +742,7 @@ public class UI_Ingame : MonoBehaviour
 			}
 			else
 			{
-				Application.LoadLevel("Result");
+				SceneManager.LoadScene("Result");
 			}
 		}
 		if (cur_difficulty == 1)

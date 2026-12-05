@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 跨场景持久化的序章/尾声过场剧情总控脚本（DontDestroyOnLoad）。
@@ -109,12 +110,12 @@ public class Story_trans : MonoBehaviour
 			break;
 		}
 		case 3:
-			Application.LoadLevel("Story_2");
+			SceneManager.LoadScene("Story_2");
 			break;
 		case 4:
 			GameObject.Find("cha1_riding").GetComponent<Cha_Control_ride_cha_story1>().CrynStop();
 			GameObject.Find("pet_horse_riding").GetComponent<Cha_Control_ride_horse_story>().Scene_third();
-			Application.LoadLevel("Story_3");
+			SceneManager.LoadScene("Story_3");
 			break;
 		case 5:
 		{
@@ -122,13 +123,13 @@ public class Story_trans : MonoBehaviour
 			GameObject ridingHeroObj = GameObject.Find("cha1_riding");
 			Object.Destroy(ridingHeroObj.GetComponent<Cha_Control_ride_cha_story1>());
 			ridingHeroObj.AddComponent<Cha_Control_ride_cha_story2>();
-			Application.LoadLevel("Story_4");
+			SceneManager.LoadScene("Story_4");
 			break;
 		}
 		case 6:
 			GameObject.Find("Main_Camera").GetComponent<Cam_Move_story2>().ShowOff();
 			Object.Destroy(GameObject.Find("cha1_riding"));
-			Application.LoadLevel("Story_5");
+			SceneManager.LoadScene("Story_5");
 			break;
 		case 7:
 			GameObject.Find("Main_Camera").GetComponent<Cam_Move_story>().ShowOff();
@@ -138,7 +139,7 @@ public class Story_trans : MonoBehaviour
 				int[] initialPetGrades = new int[2] { 1, 1 };
 				PlayerPrefsX.SetIntArray("petgrade", initialPetGrades);
 			}
-			Application.LoadLevel("Map");
+			SceneManager.LoadScene("Map");
 			cinema_window = false;
 			break;
 		}

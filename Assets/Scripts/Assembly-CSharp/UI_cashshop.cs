@@ -1,5 +1,6 @@
 using System.IO;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 商城界面控制器（IMGUI）：负责曲玉充值、金币兑换、道具/武器/防具/饰品购买、3D 装备预览、购买记录查看及免费曲玉评价引导。
@@ -256,7 +257,7 @@ public class UI_cashshop : MonoBehaviour
 			ui = GameObject.Find("UI_Ingame_GUI");
 			scene_kind = 2;
 		}
-		else if (Application.loadedLevelName == "Result")
+		else if (SceneManager.GetActiveScene().name == "Result")
 		{
 			ui = GameObject.FindWithTag("ui");
 			ui2 = GameObject.FindWithTag("dummy");

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 剧情过场（Story_2~Story_3）中跨场景保留的战马控制器，负责控制战马疾驰、触发转场遮罩、销毁马蹄烟尘以及进入 Story_3 后的勒马长嘶演出。
@@ -49,7 +50,7 @@ public class Cha_Control_ride_horse_story : MonoBehaviour
 		{
 			base.transform.position = Vector3.zero;
 			base.GetComponent<Animation>().Play("horse_stand");
-			if (Application.loadedLevelName == "Story_3")
+			if (SceneManager.GetActiveScene().name == "Story_3")
 			{
 				base.GetComponent<AudioSource>().Stop();
 				base.GetComponent<Animation>().Stop();

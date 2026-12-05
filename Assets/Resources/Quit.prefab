@@ -85,7 +85,7 @@ MonoBehaviour:
       m_Right: 0
       m_Top: 0
       m_Bottom: 0
-    m_Font: {fileID: 12800000, guid: 6c4cec530675c0e4fbfa5068a14a57a8, type: 2}
+    m_Font: {fileID: 12800000, guid: 6c4cec530675c0e4fbfa5068a14a57a8, type: 3}
     m_ImagePosition: 0
     m_Alignment: 4
     m_WordWrap: 0

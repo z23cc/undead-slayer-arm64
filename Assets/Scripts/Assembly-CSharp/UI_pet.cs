@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 宠物养成界面控制器（基于 OnGUI 绘制）。
@@ -263,7 +264,7 @@ public class UI_pet : MonoBehaviour
 				{
 					script_soundUI.SoundOn(1);
 				}
-				Application.LoadLevel("Map");
+				SceneManager.LoadScene("Map");
 			}
 		}
 		else if (menu_kind == 1)

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 角色外观/时装切换与展示动画控制器，负责按索引激活对应防具模型并在铁匠铺、结算和加载场景中播放待机、失败或开箱动作。
@@ -24,11 +25,11 @@ public class Cha_Costume : MonoBehaviour
 	/// </summary>
 	private void Start()
 	{
-		if (Application.loadedLevelName == "Forge")
+		if (SceneManager.GetActiveScene().name == "Forge")
 		{
 			base.GetComponent<Animation>()["costume"].speed = 0.24f;
 		}
-		else if (Application.loadedLevelName == "Result")
+		else if (SceneManager.GetActiveScene().name == "Result")
 		{
 			int stageClearState = GameObject.Find("ui_result").GetComponent<UI_result>().isclear;
 			if (stageClearState > 0)
@@ -44,7 +45,7 @@ public class Cha_Costume : MonoBehaviour
 				failLoopAnimState.speed = 0.2f;
 			}
 		}
-		else if (Application.loadedLevelName == "Loading2")
+		else if (SceneManager.GetActiveScene().name == "Loading2")
 		{
 			base.GetComponent<Animation>()["costume"].speed = 0.24f;
 		}

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 剧情过场镜头垂直推进控制器（用于 Story_5 终幕及其他纵向推镜场景）。
@@ -40,7 +41,7 @@ public class Cam_Move_story : MonoBehaviour
 	/// </summary>
 	private void Start()
 	{
-		if (Application.loadedLevelName == "Story_5")
+		if (SceneManager.GetActiveScene().name == "Story_5")
 		{
 			base.GetComponent<Camera>().projectionMatrix = Matrix4x4.Ortho(-1.5f, 1.5f, -1f, 1f, 0.01f, 10f);
 			story_final = true;

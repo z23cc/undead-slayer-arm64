@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 关卡切换加载画面的奔马控制器：按当前地形设置马蹄烟尘贴图，异步叠加加载 Stage 或 Stage_ride 场景，跑过终点且加载完成后销毁过渡场景并通知 UI。
@@ -33,11 +34,11 @@ public class Loading_horse : MonoBehaviour
 	{
 		if (playkind == 4)
 		{
-			async = Application.LoadLevelAdditiveAsync("Stage_ride");
+			async = SceneManager.LoadSceneAsync("Stage_ride", LoadSceneMode.Additive);
 		}
 		else
 		{
-			async = Application.LoadLevelAdditiveAsync("Stage");
+			async = SceneManager.LoadSceneAsync("Stage", LoadSceneMode.Additive);
 		}
 		yield return async;
 	}

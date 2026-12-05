@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 标题/开场主界面控制器：负责帧率与音频/语言初始化、新游戏全量存档重置、
@@ -222,7 +223,7 @@ public class UI_intro : MonoBehaviour
 		TimeControl.EraseAll();
 		PurchaseLog.FileCreat();
 		warning = false;
-		Application.LoadLevel("Story");
+		SceneManager.LoadScene("Story");
 	}
 
 	/// <summary>
@@ -291,7 +292,7 @@ public class UI_intro : MonoBehaviour
 					Crypto.Save_int_key(SaveKeys.HeroLevel, migratedHeroLevel);
 				}
 				TimeControl.InitStart();
-				Application.LoadLevel("Map");
+				SceneManager.LoadScene("Map");
 			}
 			GUI.Label(Crypto.Rect2(14f, 286f, 128f, 32f), Language.intxt[language, 57], "txt12_r");
 		}

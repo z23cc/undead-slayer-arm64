@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 功绩与图鉴界面控制器（IMGUI，曹丕界面）：管理宝物图鉴收集与成套兑换、武将图鉴展示以及 76 项成就的进度统计与领奖。
@@ -712,7 +713,7 @@ public class UI_archive : MonoBehaviour
 				{
 					script_soundUI.SoundOn(1);
 				}
-				Application.LoadLevel("Map");
+				SceneManager.LoadScene("Map");
 			}
 		}
 		else if (step > 0)

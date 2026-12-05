@@ -1,6 +1,7 @@
 using UnityEngine.Networking;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 技能学习、强化与战斗快捷槽配置界面控制器（基于 OnGUI 绘制）。
@@ -605,7 +606,7 @@ public class UI_skill : MonoBehaviour
 					script_soundUI.SoundOn(1);
 				}
 				popupOn = false;
-				Application.LoadLevel("Map");
+				SceneManager.LoadScene("Map");
 			}
 		}
 		// confirm 弹窗状态机：1=学习/升级确认，2=金币不足，3=玉不足，4=未学习不可装备，5=询问装备空槽，6=引导限制，7=引导完成

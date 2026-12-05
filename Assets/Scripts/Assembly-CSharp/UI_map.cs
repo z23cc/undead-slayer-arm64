@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 世界地图主界面与交互控制器。
@@ -1094,7 +1095,7 @@ public class UI_map : MonoBehaviour
 					{
 						transmode = 0;
 						Object.Destroy(sound_UI.gameObject);
-						Application.LoadLevel("Ending");
+						SceneManager.LoadScene("Ending");
 						return;
 					}
 					script_cam.MoveTarget(icon_folder.GetChild(max_stage_index), false);
@@ -1510,7 +1511,7 @@ public class UI_map : MonoBehaviour
 					script_soundUI.SoundOn(0);
 				}
 				pause = false;
-				Application.LoadLevel("intro");
+				SceneManager.LoadScene("Intro");
 				PlayerPrefsX.SetVector3("uiCampos", uicam.position);
 				iconactive = false;
 				Object.Destroy(sound_UI.gameObject);
@@ -2525,19 +2526,19 @@ public class UI_map : MonoBehaviour
 					switch (menuarray[menuIndex])
 					{
 					case 0:
-						Application.LoadLevel("Skill");
+						SceneManager.LoadScene("Skill");
 						break;
 					case 1:
-						Application.LoadLevel("Archive");
+						SceneManager.LoadScene("Archive");
 						break;
 					case 2:
-						Application.LoadLevel("Status");
+						SceneManager.LoadScene("Status");
 						break;
 					case 3:
-						Application.LoadLevel("Forge");
+						SceneManager.LoadScene("Forge");
 						break;
 					case 4:
-						Application.LoadLevel("Pet");
+						SceneManager.LoadScene("Pet");
 						break;
 					}
 				}
@@ -3055,7 +3056,7 @@ public class UI_map : MonoBehaviour
 				{
 					Crypto.Save_int_key(SaveKeys.CurrentDifficulty, cur_difficulty);
 					BattleStart();
-					Application.LoadLevel("Loading");
+					SceneManager.LoadScene("Loading");
 				}
 				GUI.DrawTexture(Crypto.Rect2(312f, 256f, 32f, 32f), icon_mission[cur_difficulty]);
 				GUI.DrawTexture(Crypto.Rect2(296f, 234f, 64f, 32f), txt_start);
@@ -3069,7 +3070,7 @@ public class UI_map : MonoBehaviour
 				if (GUI.Button(Crypto.Rect2(296f, 234f, 64f, 64f), string.Empty, bt_stagestart))
 				{
 					BattleStart();
-					Application.LoadLevel("Loading");
+					SceneManager.LoadScene("Loading");
 				}
 				GUI.DrawTexture(Crypto.Rect2(296f, 250f, 64f, 32f), txt_start);
 				if (tutorial == 5)
@@ -3092,7 +3093,7 @@ public class UI_map : MonoBehaviour
 						BattleStart();
 						key_cave--;
 						Crypto.Save_int_key(SaveKeys.CaveKeyCount, key_cave);
-						Application.LoadLevel("Loading2");
+						SceneManager.LoadScene("Loading2");
 					}
 					GUI.DrawTexture(Crypto.Rect2(296f, 234f, 64f, 32f), txt_start);
 					GUI.DrawTexture(Crypto.Rect2(180f, 264f, 24f, 24f), icon_key);

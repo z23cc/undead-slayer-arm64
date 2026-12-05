@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 关卡切入过渡场景（岛屿/据点远景）摄像机控制器。
@@ -30,7 +31,7 @@ public class Cam_island : MonoBehaviour
 			if (mytransform.position.z < -0.7f)
 			{
 				next = true;
-				Application.LoadLevel("Stage");
+				SceneManager.LoadScene("Stage");
 			}
 			bg.position = Vector3.Lerp(bg.position, Vector3.up * 0.5f, Time.deltaTime * 0.5f);
 		}

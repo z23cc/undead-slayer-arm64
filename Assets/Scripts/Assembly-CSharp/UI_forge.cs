@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 铁匠铺（铁铺）主界面控制器，负责武器与防具/时装的浏览、穿戴、出售、曲玉购买解锁、
@@ -656,7 +657,7 @@ public class UI_forge : MonoBehaviour
 				{
 					script_soundUI.SoundOn(1);
 				}
-				Application.LoadLevel("Map");
+				SceneManager.LoadScene("Map");
 			}
 			if (tutorial == 3)
 			{

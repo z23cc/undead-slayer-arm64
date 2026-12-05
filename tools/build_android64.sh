@@ -9,7 +9,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-UNITY_BIN="${UNITY_BIN:-/Applications/Unity/Hub/Editor/2022.3.62f3/Unity.app/Contents/MacOS/Unity}"
+UNITY_BIN="${UNITY_BIN:-/Applications/Unity/Hub/Editor/6000.6.12f1/Unity.app/Contents/MacOS/Unity}"
 APK_PATH="$PROJECT_ROOT/Builds/UndeadSlayer-arm64.apk"
 LOG_PATH="$PROJECT_ROOT/Logs/build-android64.log"
 PKG_NAME="com.nhncorp.skundeadgr.arm64"
@@ -45,7 +45,7 @@ echo "==> Running pre-flight script & asset audit..."
 python3 "$SCRIPT_DIR/audit_scripts.py"
 
 mkdir -p "$PROJECT_ROOT/Logs" "$PROJECT_ROOT/Builds"
-echo "==> Building arm64-v8a IL2CPP APK with Unity 2022.3..."
+echo "==> Building arm64-v8a IL2CPP APK with Unity 6 (6000.6.12f1)..."
 "$UNITY_BIN" \
   -batchmode -nographics -quit \
   -projectPath "$PROJECT_ROOT" \

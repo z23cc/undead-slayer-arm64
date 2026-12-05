@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 封印之洞（无尽模式）排行榜界面控制器：展示前 30 名榜单与个人成绩、支持拖拽滚动和全体/好友页签切换，
@@ -59,7 +60,7 @@ public class RankingUI : MonoBehaviour
 	{
 		language = PlayerPrefs.GetInt("language");
 		script_ranking = GameObject.FindWithTag("ranking").GetComponent<RankingManager>();
-		if (Application.loadedLevelName == "Map")
+		if (SceneManager.GetActiveScene().name == "Map")
 		{
 			// 大地图入口打开时启用返回与入场按钮，暂时隐藏大地图主 UI
 			startbtOn = true;
@@ -195,7 +196,7 @@ public class RankingUI : MonoBehaviour
 				ui.GetComponent<UI_map>().BattleStart();
 				key_cave--;
 				Crypto.Save_int_key(SaveKeys.CaveKeyCount, key_cave);
-				Application.LoadLevel("Loading2");
+				SceneManager.LoadScene("Loading2");
 			}
 			GUI.DrawTexture(Crypto.Rect2(posX + 30, posY + 234, 24f, 24f), icon_key);
 		}

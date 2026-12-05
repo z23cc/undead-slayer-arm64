@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 战宠战马行为控制器：负责剧情演出与常规战斗中的战马召唤奔袭、骑乘挂载、
@@ -47,7 +48,7 @@ public class Pet_horse : MonoBehaviour
 		base.GetComponent<Animation>()["horse_jump"].speed = 0.3f;
 		cha1 = GameObject.FindWithTag("Player").transform;
 		script_cha1 = cha1.GetComponent<Cha_Control>();
-		if (Application.loadedLevelName == "Story")
+		if (SceneManager.GetActiveScene().name == "Story")
 		{
 			story_scene = true;
 		}
