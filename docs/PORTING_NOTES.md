@@ -1,0 +1,53 @@
+# 亡灵杀手 64 位移植技术说明（Unity 3.5.6f4 → Unity 2022.3.62f3）
+
+## 1. 移植背景与目标
+原包 `com.nhncorp.skundeadgr`（v3.1.7）基于 2012 年的 **Unity 3.5.6f4 (Mono)** 构建，仅提供 32 位 `armeabi-v7a`，并叠套了腾讯乐固壳、移动咪咕计费与多家广告 SDK：
+- 在现代纯 64 位 Android 设备 / Apple Silicon ARM64 模拟器（无 `abilist32`）上无法安装或运行。
+- 在 Android 16 真机（OnePlus Ace 2 Pro）上，旧版 Unity 3.5 自定义动态链接代理（`libunity_proxy.so` / `libmono_proxy.so`）不支持现代 Bionic `STT_GNU_IFUNC` 符号解析，启动即触发 `SIGSEGV`。
+
+由于原游戏托管代码 `Assembly-CSharp.dll`（263 类 / 1,399 方法）无混淆且零原生 P/Invoke（`ImplMap = 0`），采用 **AssetRipper 导出 + Unity 2022.3 LTS 重建原生 `arm64-v8a` IL2CPP** 方案完成彻底 64 位化，同时剥离壳、计费与广告层。
+
+---
+
+## 2. 资产导出与批量迁移
+1. **AssetRipper 2.0.0（macOS ARM64）导出**：
+   - 共导出 2,084 项资产：20 个场景（`Ready` ~ `Ending`）、241 个 C# 脚本、11 个 Shader、596 张 `Texture2D`、58 段音频、421 段动画、231 个网格。
+2. **自动化迁移脚本（`tools/migrate_project.py`）**：
+   - 清理 5 个 AssetRipper 占位程序集与冲突 `AssemblyInfo.cs`。
+   - 新增运行时粒子桥接组件 `Assets/Scripts/Assembly-CSharp/LegacyParticleEmitter.cs`（固定 GUID `a1b2c3d4e5f64789a0b1c2d3e4f56789`），用 Shuriken `ParticleSystem` + `ParticleSystemRenderer` 完整承接旧版参数，并暴露 `.emit`、`.ClearParticles()`、`.minEnergy`、`.maxEnergy`、`.rndVelocity`。
+   - 将 64 个 `.prefab`/`.unity` 中的全部 **93 个旧版粒子组件**（`!u!15` / `!u!87` / `!u!12` / `!u!26`）无损转换为 `LegacyParticleEmitter`（残留旧粒子数 = 0）。
+   - 批量升级 **169 个 C# 脚本**：`.particleEmitter` / `.audio` / `.animation` / `.renderer` / `.rigidbody` / `.collider` / `.camera` → `GetComponent<T>()`，`.active` → `.SetActive()` / `.activeSelf`，`.castShadows` → `.shadowCastingMode`，`UI_skill.cs` 中 `WWW` → `UnityWebRequestTexture`。
+   - 升级 `Assets/Shader/Mobile-BumpSpec.shader` 为标准 `MobileBlinnPhong` 法线高光 Surface Shader。
+
+---
+
+## 3. 关键手工适配与 Bug 修复记录
+
+| 文件 | 修改内容 | 解决的问题 |
+| :--- | :--- | :--- |
+| `Assets/Plugins/Assembly-CSharp-firstpass/CmBillingAndroid.cs` | 替换为纯 C# 离线桩（`IsMusicEnabled=true`、`GetActivateFlag=true`、`DoBilling` 直接成功回调） | 彻底移除移动计费 / 乐固 / 广告 Java SDK 依赖 |
+| `Assets/Scripts/Assembly-CSharp/PaymentManager.cs` | 替换为安全离线空实现 | 避免缺失第三方 Java 类崩溃 |
+| `Assets/Scripts/Assembly-CSharp/UI_Ready.cs` | `SceneManager.LoadScene("Intro")` + 防重入保护 | 避免首场景跳转异常或双加载 |
+| `Assets/Scripts/Assembly-CSharp/UI_intro.cs` | 语言判断兼容 `ChineseSimplified` / `ChineseTraditional`；`Resources.Load("hsp_version")` 判空 | 修复新版本 Unity 简体中文设备默认落入英文的问题 |
+| `Assets/Scripts/Assembly-CSharp/Crypto.cs` | `RijndaelManaged` (256-bit BlockSize) 改为标准 `Aes.Create()` (128-bit) + 空字符串保护 | 避免 IL2CPP 环境下存档加解密异常 |
+| `Assets/Scripts/Assembly-CSharp/FPS.cs` | 移除已废弃的 `GUIText` | 修复 Unity 2022 编译错误 |
+| `Assets/Scripts/Assembly-CSharp/MakeUI.cs`、`Monster_efs.cs` | 6 处 `GameObject.AddComponent(string)` 改为泛型 `AddComponent<T>()` / 反射 `Type` | 修复 6 处 `CS0619` 编译报错 |
+| `Assets/link.xml` | 保留 `System.Security.Cryptography`、`Assembly-CSharp`、`Assembly-CSharp-firstpass` | 防止 IL2CPP 裁剪加密与反射类型 |
+| `Assets/Editor/BuildAndroid64.cs` | 无头构建脚本（`arm64-v8a` IL2CPP、`OpenGLES3`、`minSdk 24`、`targetSdk 34`、横屏） | 自动化一键出包 |
+| **523 张 `ARGB4444` 贴图**（`tools/fix_argb4444_pngs.py`） | 对全部 `textureFormat: 2` PNG 做 `(R,G,B,A) → (A,R,G,B)` 通道复原（由 `.argb4444_fixed` 防重入） | 修复 AssetRipper 2.0.0 导出 `ARGB4444` 通道循环右移导致的黄块透明底、蓝白马、阴影黑框问题 |
+| `Assets/Scripts/Assembly-CSharp/Scenario.cs` + `ScenarioData.cs` | 拆分 `struct scenario` 至 `ScenarioData.cs`，并将 `scenario.cs` 重命名为精确大小写 `Scenario.cs`（保留 GUID `056bcbda138332462acfc746825bd8ce`） | 修复 macOS APFS 大小写不敏感导致 Unity 误将 `Scenario` 识别为非 `MonoBehaviour`、进入大地图后 `UI_map.SceneStart_Delay` 报 `NullReferenceException` 卡死无 UI 的问题 |
+
+---
+
+## 4. 验证记录与已知说明
+- **构建产物**：`Builds/UndeadSlayer-arm64.apk`（43 MB，仅包含 `lib/arm64-v8a/{libil2cpp.so, libmain.so, libunity.so}`）。
+- **验证环境**：Android 16（API 36）ARM64 模拟器 `dcode-pja110`（`emulator-5554`，OpenGL ES 3.1）。
+- **已验证路径**：
+  - `Ready` → `Intro` 主界面（火焰粒子、角色披风头发透明贴图、按钮交互）
+  - `Story` 序章过场与 3D 实时战斗（白马、血迹、刀光、阴影、灵魂粒子、血条/蓝条 HUD）
+  - `Story` → `Map` 大地图剧情对话（`Scenario`）、大地图 HUD、金币/玉佩/钥匙栏、技能新手引导
+  - 运行日志零 `Exception`、零 `NullReferenceException`、零缺失脚本告警。
+- **已知无害项**：
+  - `AI_StoryEnemy:OnTriggerEnter` 会打印 `PlayOneShot was called with a null AudioClip` 警告（原游戏工程未配置音效槽，不影响运行）。
+  - 英文系统环境的模拟器默认显示英文文本，可在标题右上角暂停/设置图标中一键切换中文；中文系统真机默认直接显示中文。
+  - **切勿删除根目录 `.argb4444_fixed` 后重复运行 `tools/fix_argb4444_pngs.py`**，否则贴图通道会被二次旋转。
