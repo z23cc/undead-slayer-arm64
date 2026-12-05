@@ -47,11 +47,19 @@ public static class GraphicsRemaster
 		Enabled = !Enabled;
 	}
 
-	public static string GetToggleLabel(int language)
+	public static string GetToggleLabel(int language, bool compact = false)
 	{
 		if (language == 1)
 		{
+			if (compact)
+			{
+				return Enabled ? "高清：开" : "高清：关";
+			}
 			return Enabled ? "高清画质：开" : "高清画质：关";
+		}
+		if (compact)
+		{
+			return Enabled ? "HD: ON" : "HD: OFF";
 		}
 		return Enabled ? "HD Mode: ON" : "HD Mode: OFF";
 	}

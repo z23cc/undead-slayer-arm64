@@ -366,7 +366,185 @@ public class Cha_Control : MonoBehaviour
 
 	private bool skillicondown;
 
+	private bool gamepadChargeTriggered;
+
 	public bool life = true;
+
+	public bool IsGamepadControllable
+	{
+		get { return isplaycha && life && chamovestat != 500; }
+	}
+
+	public bool IsGeneralActive
+	{
+		get { return general; }
+	}
+
+	public bool CanGamepadDodge
+	{
+		get { return chamovestat < 50 && chamovestat >= 0 && sp >= weaponweight * 2f; }
+	}
+
+	public bool CanGamepadCharge
+	{
+		get { return !general && chamovestat < 19; }
+	}
+
+	public bool CanGamepadGrab
+	{
+		get { return !general && !grabstart && chamovestat < 19 && sp >= 50f; }
+	}
+
+	public bool IsExQteActive
+	{
+		get
+		{
+			if (general || myanimation == null)
+			{
+				return false;
+			}
+			return (myanimation.IsPlaying("attackex2_impact") || myanimation.IsPlaying("attackex1_impact"))
+				&& commendDelay > 0.3f && commendDelay < 0.7f;
+		}
+	}
+
+	private void OnEnable()
+	{
+		VirtualGamepad.RegisterHero(this);
+	}
+
+	private void OnDisable()
+	{
+		VirtualGamepad.UnregisterHero(this);
+	}
+
+	/// <summary>
+	/// 供多点触控虚拟手柄透传检测 3D HUD 图标点击（技能槽、副将切换、副将技、宠物技、暂停键）。
+	/// 命中任意 HUD 图标即返回 true，避免在图标下方误触浮动摇杆。
+	/// </summary>
+	public bool TryTriggerHudIconAt(Vector2 screenPos)
+	{
+		if (guicam == null || !guicam.pixelRect.Contains(screenPos))
+		{
+			return false;
+		}
+		Ray uiRay = guicam.ScreenPointToRay(screenPos);
+		if (Physics.Raycast(uiRay, out RaycastHit uiHit, 4f))
+		{
+			Icon_Skill_p iconSkill = uiHit.transform.gameObject.GetComponent<Icon_Skill_p>();
+			if (iconSkill != null)
+			{
+				if (iconSkill.IsPauseIcon)
+				{
+					iconSkill.SkillColliderOn();
+				}
+				else if (chamovestat < 100 && iconSkill.SkillColliderOn())
+				{
+					mycollider.enabled = false;
+					CancelAtk();
+				}
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/// <summary>
+	/// 虚拟手柄与实体手柄输入解析：浮动摇杆 360° 走/跑 + 独立闪避/EX 蓄力/擒拿按键。
+	/// </summary>
+	private void HandleGamepadInput()
+	{
+		Vector2 joy = VirtualGamepad.MoveVector;
+		float joyMag = joy.magnitude;
+		Vector3 joyWorldDir = (joyMag >= 0.12f) ? new Vector3(joy.x, 0f, joy.y).normalized : Vector3.zero;
+
+		if (VirtualGamepad.ConsumeDodge() && chamovestat < 50 && chamovestat >= 0 && !(sp < weaponweight * 2f))
+		{
+			Vector3 dodgeDir = (joyWorldDir != Vector3.zero) ? joyWorldDir : mytransform.forward;
+			dodgeDir.y = 0f;
+			if (dodgeDir.sqrMagnitude < 0.0001f)
+			{
+				dodgeDir = Vector3.forward;
+			}
+			dodgeDir.Normalize();
+			directionVector = dodgeDir;
+			mytransform.rotation = Quaternion.LookRotation(directionVector);
+			speedfactor = 6.5f;
+			myrigidbody.mass = 2f;
+			Spcharge((0f - weaponweight) * 2f);
+			CancelAtk();
+			ResetPower();
+			myaudio.clip = snd_dodge;
+			myaudio.Play();
+			myanimation.Stop();
+			myanimation.Play("dodge");
+			chamovestat = 53;
+			myrigidbody.AddForce(directionVector * 220f);
+			mycollider.enabled = false;
+			pressdelay = 1f;
+			return;
+		}
+
+		if (VirtualGamepad.ConsumeGrab() && chamovestat < 19 && !general && !grabstart && !(sp < 50f))
+		{
+			Vector3 grabDir = (joyWorldDir != Vector3.zero) ? joyWorldDir : mytransform.forward;
+			grabDir.y = 0f;
+			if (grabDir.sqrMagnitude < 0.0001f)
+			{
+				grabDir = Vector3.forward;
+			}
+			grabDir.Normalize();
+			ResetPower();
+			myaudio.clip = yell[2];
+			myaudio.Play();
+			grabstart = true;
+			chamovestat = 53;
+			myanimation.Play("grabstart");
+			myaudio.PlayOneShot(snd_skillstart);
+			mytransform.rotation = Quaternion.LookRotation(grabDir);
+			myrigidbody.AddForce(grabDir * 300f);
+			mycollider.radius = 0.1f;
+			mycollider.center = collider_dodge;
+			mycollider.enabled = false;
+			mycollider.enabled = true;
+			CancelAtk();
+			pressdelay = 1f;
+			return;
+		}
+
+		if (joyWorldDir != Vector3.zero)
+		{
+			directionVector = joyWorldDir;
+			speedfactor = (joyMag >= 0.42f) ? 6.5f : 2.8f;
+		}
+		else
+		{
+			directionVector = Vector3.zero;
+			speedfactor = 0f;
+			if (rideon)
+			{
+				script_horse.RunStart(false);
+				if (clone_ride != null)
+				{
+					clone_ride.speed = 0.1f;
+				}
+			}
+		}
+
+		if (!VirtualGamepad.ChargeHeld)
+		{
+			gamepadChargeTriggered = false;
+		}
+		if (VirtualGamepad.ChargeJustReleased && exstart)
+		{
+			ResetPower();
+		}
+		else if (VirtualGamepad.ChargeHeld && !gamepadChargeTriggered && !general && !exstart && chamovestat < 19)
+		{
+			gamepadChargeTriggered = true;
+			Exstart();
+		}
+	}
 
 	private bool noeagle;
 
@@ -2500,6 +2678,10 @@ public class Cha_Control : MonoBehaviour
 			}
 			longdash = 0f;
 		}
+		else if (VirtualGamepad.GamepadModeEnabled)
+		{
+			HandleGamepadInput();
+		}
 		else if (Input.anyKeyDown)
 		{
 			savetouchposition = false;
@@ -2885,7 +3067,7 @@ public class Cha_Control : MonoBehaviour
 					guide_circle.gameObject.SetActive(true);
 					helper = true;
 				}
-				if (Input.anyKeyDown)
+				if (VirtualGamepad.GamepadModeEnabled ? VirtualGamepad.ConsumeExQteTap() : Input.anyKeyDown)
 				{
 					if (commendDelay < 0.7f && commendDelay > 0.5f)
 					{
@@ -2941,7 +3123,7 @@ public class Cha_Control : MonoBehaviour
 				guide_circle.gameObject.SetActive(true);
 				helper = true;
 			}
-			if (Input.anyKeyDown)
+			if (VirtualGamepad.GamepadModeEnabled ? VirtualGamepad.ConsumeExQteTap() : Input.anyKeyDown)
 			{
 				if (commendDelay < 0.7f && commendDelay > 0.5f)
 				{

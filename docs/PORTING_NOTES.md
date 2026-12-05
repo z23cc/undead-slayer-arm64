@@ -113,4 +113,15 @@
    - 升级 `Assets/Editor/OptimizeAndroidAssets.cs`，自动识别全部 114 张 3D 材质贴图（严格不碰 UI/2D）启用 **Kaiser Mipmap + Trilinear 三线性过滤 + Aniso 8**，并将 102 张 `≤256×256` 角色/武器/Boss 贴图提升为近无损 **ASTC 4×4**。
    - 最终 `Builds/UndeadSlayer-arm64.apk` 为 **41.75 MiB（43,779,598 B）**，全工程 0 Error / 0 Warning（C# 与 Shader 全零警告），全部 `.so` 原生保持 16KB（`0x4000`）页对齐，真机实测通过。
 
+---
+
+## 9. 现代双指浮动虚拟手柄与国风勋章按键（默认开启）
+1. **左半屏浮动 360° 虚拟摇杆 + 右手国风金属勋章按键（`VirtualGamepad.cs`）**：
+   - 新增可复现的 4× 超采样国风美术生成脚本 `tools/generate_gamepad_art.py`，输出 8 张 256×256 青铜金纹金属勋章与罗盘摇杆贴图至 `Assets/Resources/Gamepad/`（ASTC 4×4、Clamp、关闭 Mipmap）：含「闪避」疾风双刃、「蓄力」鎏金光翼剑、「擒拿」赤焰铁爪、「跳跃」翠影双翼、青铜四向罗盘底盘、锻铁凹面摇杆帽及随推杆角度动态旋转的金色方向光弧。
+   - 依据 `Camera_UI`（`y=2, orthoSize=1`）与 `ScreenAdapter` 精确计算 5 个技能槽的物理像素通道，在宽屏与刘海/挖孔安全区下自动保证右侧 3 枚勋章按键与 5 号最底技能槽**零重叠**。
+2. **战斗多点触控与全模式无缝接入**：
+   - 接入 `Cha_Control.cs`、`Cha_Control_ride_horse.cs` 与 `Icon_Skill_p.cs`：战斗内自动解锁多点触控并按 `fingerId` 独立追踪，左手拉摇杆走位的同时右手可无缝点击技能/副将/宠物/暂停或触发翻滚闪避、EX 蓄力（含 QTE 窗口「追击!」脉冲高亮）、SP≥50 擒拿突进；马战关自动切换左摇杆控马 + 「跳跃」键；顺带支持蓝牙/USB 实体手柄与键盘输入。
+   - 在标题设置（`UI_intro.cs`）、战斗暂停与战斗设置（`UI_Ingame_GUI.cs`）加入一键切换「虚拟手柄：开 / 关」，默认开启虚拟手柄，随时可切回原版单指触屏。
+
+
 

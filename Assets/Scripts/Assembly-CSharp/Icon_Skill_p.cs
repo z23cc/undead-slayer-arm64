@@ -52,6 +52,11 @@ public class Icon_Skill_p : MonoBehaviour
 		soulcost = _soulcost;
 	}
 
+	public bool IsPauseIcon
+	{
+		get { return pause; }
+	}
+
 	/// <summary>
 	/// 将当前图标标记为战斗暂停按钮。
 	/// </summary>

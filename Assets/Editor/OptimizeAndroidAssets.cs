@@ -151,9 +151,11 @@ public static class OptimizeAndroidAssets
                         needUpdate = true;
                     }
                 }
-                else if (isAppIcon && importer.mipmapEnabled)
+                else if ((isAppIcon || path.StartsWith("Assets/Resources/Gamepad/", StringComparison.OrdinalIgnoreCase))
+                    && (importer.mipmapEnabled || importer.wrapMode != TextureWrapMode.Clamp))
                 {
                     importer.mipmapEnabled = false;
+                    importer.wrapMode = TextureWrapMode.Clamp;
                     needUpdate = true;
                 }
 

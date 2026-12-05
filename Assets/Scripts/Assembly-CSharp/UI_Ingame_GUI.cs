@@ -102,7 +102,11 @@ public class UI_Ingame_GUI : MonoBehaviour
 	/// </summary>
 	private void Start()
 	{
-		Input.multiTouchEnabled = false;
+		Input.multiTouchEnabled = VirtualGamepad.GamepadModeEnabled;
+		if (basicSkin != null && basicSkin.font != null)
+		{
+			VirtualGamepad.RegisterFont(basicSkin.font);
+		}
 		language = PlayerPrefs.GetInt("language");
 		script_UI = GameObject.FindWithTag("ui").GetComponent<UI_Ingame>();
 		base.useGUILayout = false;
@@ -375,11 +379,15 @@ public class UI_Ingame_GUI : MonoBehaviour
 				slideon = false;
 			}
 			GUI.DrawTexture(Crypto.Rect2(vol_bgm * 126f + 206f, 119f, 16f, 16f), ico_slide);
-			if (GUI.Button(Crypto.Rect2(126f, 224f, 116f, 28f), GraphicsRemaster.GetToggleLabel(language), bt_yesno))
+			if (GUI.Button(Crypto.Rect2(124f, 224f, 76f, 28f), GraphicsRemaster.GetToggleLabel(language, true), bt_yesno))
 			{
 				GraphicsRemaster.Toggle();
 			}
-			if (GUI.Button(Crypto.Rect2(256f, 224f, 88f, 28f), Language.intxt[language, 0], bt_yesno))
+			if (GUI.Button(Crypto.Rect2(204f, 224f, 76f, 28f), VirtualGamepad.GetToggleLabel(language, true), bt_yesno))
+			{
+				VirtualGamepad.Toggle();
+			}
+			if (GUI.Button(Crypto.Rect2(284f, 224f, 70f, 28f), Language.intxt[language, 0], bt_yesno))
 			{
 				option = false;
 				PlayerPrefs.SetFloat("vol_bgm", vol_bgm);
@@ -423,9 +431,13 @@ public class UI_Ingame_GUI : MonoBehaviour
 				pause = false;
 				script_UI.WaveSet(-1);
 			}
-			if (GUI.Button(Crypto.Rect2(172f, 248f, 136f, 30f), GraphicsRemaster.GetToggleLabel(language), bt_yesno))
+			if (GUI.Button(Crypto.Rect2(114f, 248f, 122f, 30f), GraphicsRemaster.GetToggleLabel(language), bt_yesno))
 			{
 				GraphicsRemaster.Toggle();
+			}
+			if (GUI.Button(Crypto.Rect2(244f, 248f, 122f, 30f), VirtualGamepad.GetToggleLabel(language), bt_yesno))
+			{
+				VirtualGamepad.Toggle();
 			}
 		}
 		if (!guidestart)

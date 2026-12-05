@@ -68,6 +68,21 @@ public class Cha_Control_ride_horse : MonoBehaviour
 
 	private Camera mainCam;
 
+	public bool IsGamepadControllable
+	{
+		get { return !isintro && !finish && SceneManager.GetActiveScene().name == "Stage_ride"; }
+	}
+
+	private void OnEnable()
+	{
+		VirtualGamepad.RegisterHorse(this);
+	}
+
+	private void OnDisable()
+	{
+		VirtualGamepad.UnregisterHorse(this);
+	}
+
 	/// <summary>保持战马跨场景存活以衔接结算场景演出，并缓存常用组件引用。</summary>
 	private void Awake()
 	{
@@ -184,6 +199,42 @@ public class Cha_Control_ride_horse : MonoBehaviour
 		{
 			mytransform.position = Vector3.Lerp(mytransform.position, Vector3.zero, Time.deltaTime * 1f);
 			pickPoint = Vector3.zero;
+		}
+		else if (VirtualGamepad.GamepadModeEnabled)
+		{
+			if (VirtualGamepad.ConsumeJump() && monmovestat == 1)
+			{
+				HorseJump();
+			}
+			Vector2 joy = VirtualGamepad.MoveVector;
+			if (joy.sqrMagnitude > 0.01f)
+			{
+				Vector3 pos = mytransform.position;
+				pos.x = Mathf.Clamp(pos.x + joy.x * 0.62f * Time.deltaTime, -0.66f, 0.66f);
+				pos.z = Mathf.Clamp(pos.z + joy.y * 0.55f * Time.deltaTime, -0.36f, 0.92f);
+				mytransform.position = pos;
+				pickPoint = pos;
+				movespeed = 0f;
+				myanimation.CrossFade("horse_run");
+				if (joy.x > 0.12f)
+				{
+					mytransform.rotation = Quaternion.Lerp(mytransform.rotation, Quaternion.LookRotation(rightlean), Time.deltaTime * 4f);
+				}
+				else if (joy.x < -0.12f)
+				{
+					mytransform.rotation = Quaternion.Lerp(mytransform.rotation, Quaternion.LookRotation(leftlean), Time.deltaTime * 4f);
+				}
+				else
+				{
+					mytransform.rotation = Quaternion.Lerp(mytransform.rotation, Quaternion.LookRotation(Vector3.forward), Time.deltaTime * 4f);
+				}
+			}
+			else
+			{
+				pickPoint = mytransform.position;
+				movespeed = 0f;
+				mytransform.rotation = Quaternion.Lerp(mytransform.rotation, Quaternion.LookRotation(Vector3.forward), Time.deltaTime * 4f);
+			}
 		}
 		else if (Input.anyKeyDown)
 		{
