@@ -85,6 +85,10 @@ public class RankingUI : MonoBehaviour
 	/// </summary>
 	public void RankingOn()
 	{
+		if (script_ranking != null)
+		{
+			script_ranking.RefreshLocalRanking();
+		}
 		key_cave = Crypto.Load_int_key(SaveKeys.CaveKeyCount);
 		if (startbtOn)
 		{

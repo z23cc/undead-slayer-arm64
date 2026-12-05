@@ -44,20 +44,20 @@ QualitySettings:
     excludedTargetPlatforms: []
   - serializedVersion: 2
     name: Simple
-    pixelLightCount: 1
+    pixelLightCount: 2
     shadows: 1
     shadowResolution: 0
     shadowProjection: 0
     shadowCascades: 1
     shadowDistance: 30
-    blendWeights: 2
+    blendWeights: 4
     textureQuality: 0
-    anisotropicTextures: 1
-    antiAliasing: 0
+    anisotropicTextures: 2
+    antiAliasing: 4
     softParticles: 0
     softVegetation: 0
     vSyncCount: 0
-    lodBias: 0.7
+    lodBias: 1.5
     maximumLODLevel: 0
     excludedTargetPlatforms: []
   - serializedVersion: 2

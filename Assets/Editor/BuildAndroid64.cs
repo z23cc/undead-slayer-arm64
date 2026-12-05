@@ -37,7 +37,7 @@ public static class BuildAndroid64
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.SetApiCompatibilityLevel(NamedBuildTarget.Android, ApiCompatibilityLevel.NET_Unity_4_8);
         PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Minimal);
-        PlayerSettings.stripEngineCode = false;
+        PlayerSettings.stripEngineCode = true;
 
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
@@ -52,6 +52,9 @@ public static class BuildAndroid64
         {
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
         }
+
+        // 应用高清应用图标、自适应前景/背景图标与纯黑启动背景
+        OptimizeAndroidAssets.ApplyAppIconsAndSplash();
 
         string[] scenes = EditorBuildSettings.scenes
             .Where(s => s.enabled && File.Exists(Path.Combine(projectRoot, s.path)))

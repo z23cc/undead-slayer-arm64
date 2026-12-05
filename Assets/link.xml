@@ -7,4 +7,9 @@
   </assembly>
   <assembly fullname="Assembly-CSharp" preserve="all"/>
   <assembly fullname="Assembly-CSharp-firstpass" preserve="all"/>
+  <assembly fullname="UnityEngine.ParticleSystemModule" preserve="all"/>
+  <assembly fullname="UnityEngine.AnimationModule" preserve="all"/>
+  <assembly fullname="UnityEngine.IMGUIModule" preserve="all"/>
+  <assembly fullname="UnityEngine.TextRenderingModule" preserve="all"/>
+  <assembly fullname="UnityEngine.JSONSerializeModule" preserve="all"/>
 </linker>

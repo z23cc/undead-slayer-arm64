@@ -16,7 +16,7 @@
 | CPU 架构与页对齐 | 仅 `armeabi-v7a`（32 位） | 仅 `arm64-v8a`（**原生 16KB / `0x4000` 页对齐**） |
 | Android SDK | `minSdk 7` / `targetSdk 17` | `minSdk 26` / `targetSdk 36`（已实测 Android 16 / API 36） |
 | 壳 / 广告 / 计费 | 腾讯乐固 + 移动咪咕计费 + 广告 SDK | 已剥离，纯本地 C# 离线桩 |
-| 渲染、字体与场景 | 20 场景 / 旧粒子 / 静态位图字体 / 3:2 拉伸 | 20 场景完整迁移（已清 `GUILayer`）/ Shuriken 粒子桥接 / 523 张 ARGB4444 贴图修复 / **Noto Sans SC 子集化矢量字体（1.91 MB）** / **全面屏与 SafeArea 无拉伸适配** |
+| 渲染、字体与场景 | 20 场景 / 旧粒子 / 静态位图字体 / 3:2 拉伸 | 20 场景（0 `GUILayer`）/ Shuriken 粒子桥接 / **4× MSAA + ASTC 硬件压缩（显存 -71%）** / **Noto Sans SC 子集化字体（1.91 MB）** / **全面屏与 SafeArea 无拉伸适配** / **7 模块精简引擎裁剪（APK 39.8 MB）** |
 
 ---
 
@@ -25,10 +25,13 @@
 ```text
 undead-slayer-arm64/
 ├── Assets/
-│   ├── Editor/BuildAndroid64.cs             # Unity 6 无头 Android arm64-v8a IL2CPP 构建脚本
+│   ├── Editor/
+│   │   ├── BuildAndroid64.cs                # Unity 6 无头 Android arm64-v8a IL2CPP 构建脚本
+│   │   └── OptimizeAndroidAssets.cs         # Android ASTC 贴图/Vorbis 音频/高清自适应图标一键配置脚本
 │   ├── Plugins/Assembly-CSharp-firstpass/   # 离线计费桩 (CmBillingAndroid.cs)
-│   ├── Scripts/Assembly-CSharp/             # 100% 可读性重构与中文注释的 C# 脚本 (241 个)
+│   ├── Scripts/Assembly-CSharp/             # 100% 可读性重构与中文注释的 C# 脚本 (242 个)
 │   │   ├── SaveKeys.cs                      # 45 个 n03~n47 存档键语义常量表
+│   │   ├── SaveBackup.cs                    # 跨设备 JSON 存档备份/恢复（剪贴板 + 本地文件）
 │   │   ├── ScreenAdapter.cs                 # 全面屏 3:2 安全区 UI 适配与 3D 宽屏渲染工具
 │   │   ├── LegacyParticleEmitter.cs         # Unity 3.5 -> Shuriken 粒子运行时桥接
 │   │   ├── Scenario.cs / ScenarioData.cs    # 已修复大小写冲突的大地图剧情组件

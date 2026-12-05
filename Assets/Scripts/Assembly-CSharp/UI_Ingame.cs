@@ -350,6 +350,10 @@ public class UI_Ingame : MonoBehaviour
 		if (infinitymode)
 		{
 			Crypto.Save_int_key("score_cave", totalkillcount);
+			if (totalkillcount > Crypto.Load_int_key("score_cave_best"))
+			{
+				Crypto.Save_int_key("score_cave_best", totalkillcount);
+			}
 			stage_progress = 0;
 			killcount = 0;
 			gauge_stage.UvMove(Vector2.zero);

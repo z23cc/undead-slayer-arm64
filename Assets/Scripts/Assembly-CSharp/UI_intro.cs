@@ -87,6 +87,8 @@ public class UI_intro : MonoBehaviour
 
 	private string userdata;
 
+	private string backupStatus = string.Empty;
+
 	/// <summary>
 	/// 初始化输入与目标帧率，读取或自动检测系统语言及音频设置，并加载版本配置文本。
 	/// </summary>
@@ -340,11 +342,32 @@ public class UI_intro : MonoBehaviour
 				slideon = false;
 			}
 			GUI.DrawTexture(Crypto.Rect2(vol_bgm * 126f + 206f, 144f, 16f, 16f), ico_slide);
-			if (GUI.Button(Crypto.Rect2(208f, 210f, 64f, 32f), Language.intxt[language, 0], bt_yesno))
+			if (!string.IsNullOrEmpty(backupStatus))
+			{
+				GUI.Box(Crypto.Rect2(112f, 58f, 256f, 22f), backupStatus);
+			}
+			if (GUI.Button(Crypto.Rect2(124f, 208f, 74f, 28f), (language == 1) ? "备份存档" : "Backup", bt_yesno))
+			{
+				SaveBackup.Export(out backupStatus, language);
+			}
+			if (GUI.Button(Crypto.Rect2(208f, 208f, 64f, 28f), Language.intxt[language, 0], bt_yesno))
 			{
 				option = false;
+				backupStatus = string.Empty;
 				PlayerPrefs.SetFloat("vol_bgm", vol_bgm);
 				PlayerPrefs.SetFloat("vol_master", vol_master);
+			}
+			if (GUI.Button(Crypto.Rect2(282f, 208f, 74f, 28f), (language == 1) ? "恢复存档" : "Restore", bt_yesno))
+			{
+				if (SaveBackup.Import(out backupStatus, language))
+				{
+					iscontinue = PlayerPrefs.GetInt("IsContinue");
+					language = PlayerPrefs.GetInt("language");
+					vol_bgm = PlayerPrefs.GetFloat("vol_bgm", 1f);
+					vol_master = PlayerPrefs.GetFloat("vol_master", 1f);
+					AudioListener.volume = vol_master;
+					base.GetComponent<AudioSource>().volume = vol_bgm;
+				}
 			}
 			GUI.enabled = false;
 		}

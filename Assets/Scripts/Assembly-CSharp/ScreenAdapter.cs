@@ -221,6 +221,10 @@ public static class ScreenAdapter
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void AutoInitialize()
 	{
+		// 防止游玩与过场期间自动熄屏，并启用 4x MSAA 抗锯齿与强制各向异性过滤
+		Screen.sleepTimeout = SleepTimeout.NeverSleep;
+		QualitySettings.antiAliasing = 4;
+		QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
 		EnsureRunner();
 	}
 

@@ -10,13 +10,15 @@
 | 文件 | 职责说明 |
 | :--- | :--- |
 | `Assets/Scripts/Assembly-CSharp/SaveKeys.cs` | 45 个 `n03`～`n47` 存档混淆键的语义常量集中定义表 |
-| `Assets/Scripts/Assembly-CSharp/ScreenAdapter.cs` | 现代全面屏与 SafeArea 适配工具（3:2 UI 安全视口、全屏 3D 战斗与过场宽高比自适应、跨场景清屏与黑边遮幅） |
+| `Assets/Scripts/Assembly-CSharp/SaveBackup.cs` | 跨设备明文 JSON 存档一键备份与恢复工具（支持剪贴板与 `save_backup.json` 双通道，恢复时按新设备密钥重加密） |
+| `Assets/Scripts/Assembly-CSharp/ScreenAdapter.cs` | 现代全面屏与 SafeArea 适配工具（3:2 UI 安全视口、全屏 3D 战斗与过场宽高比自适应、4× MSAA / 防熄屏初始化） |
 | `Assets/Scripts/Assembly-CSharp/LegacyParticleEmitter.cs` | Unity 3.5 旧版粒子组件到 Shuriken `ParticleSystem` 的运行时兼容桥接 |
 | `Assets/Scripts/Assembly-CSharp/ScenarioData.cs` | 剧情对话数据结构 `struct scenario`（从 `Scenario.cs` 拆分以消除 macOS 大小写冲突） |
 | `Assets/Plugins/Assembly-CSharp-firstpass/CmBillingAndroid.cs` | 纯 C# 离线计费桩（屏蔽原移动咪咕/乐固/广告 Java SDK） |
 | `Assets/Plugins/Assembly-CSharp-firstpass/CmBillingAndroidDemo.cs` | 原移动计费 SDK 示例脚本（游戏主流程未挂载，仅保留接口兼容） |
 | `Assets/Plugins/Assembly-CSharp-firstpass/Properties/AssemblyInfo.cs` | `Assembly-CSharp-firstpass` 程序集元信息声明 |
-| `Assets/Editor/BuildAndroid64.cs` | Unity 6 无头构建 Android `arm64-v8a` IL2CPP APK 脚本（minSdk 26 / targetSdk 自动对齐 / Swappy 帧节奏优化） |
+| `Assets/Editor/BuildAndroid64.cs` | Unity 6 无头构建 Android `arm64-v8a` IL2CPP APK 脚本（minSdk 26 / `stripEngineCode` / 自动清旧分片 / 图标绑定） |
+| `Assets/Editor/OptimizeAndroidAssets.cs` | Android 资产一键优化脚本（ASTC 4×4/6×6 硬件贴图压缩、BGM Streaming / 音效 Mono Vorbis、高清自适应图标） |
 | `Assets/Scripts/Assembly-CSharp/DB_Scenario.cs` | 全 90 关大地图剧情对话编排表（4,877 行纯数据） |
 | `Assets/Scripts/Assembly-CSharp/DB_Stage.cs` | 关卡波次、怪物配置与地图地形数据表（1,003 行纯数据） |
 | `Assets/Scripts/Assembly-CSharp/Language.cs` | 中/英双语主界面与系统提示文本表（817 行纯数据） |

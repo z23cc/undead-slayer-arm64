@@ -425,6 +425,43 @@ public class UI_cashshop : MonoBehaviour
 	}
 
 	/// <summary>
+	/// 响应 Android 返回键：弹窗打开时关闭弹窗，子页返回商城主菜单，主菜单关闭商城并恢复原界面与时间流速。
+	/// </summary>
+	public void HandleBackKey()
+	{
+		if (confirm > 0)
+		{
+			confirm = 0;
+			return;
+		}
+		if (popupOn)
+		{
+			popupOn = false;
+			return;
+		}
+		if (kind_cash != 0)
+		{
+			kind_cash = 0;
+			if (base.transform.childCount > 0 && base.transform.GetChild(0).childCount > 1)
+			{
+				base.transform.GetChild(0).GetChild(0).position = new Vector3(0f, 2f, 2f);
+				base.transform.GetChild(0).GetChild(1).position = new Vector3(0f, 2f, 2f);
+			}
+			return;
+		}
+		if (ui != null)
+		{
+			ui.SetActive(true);
+		}
+		if (ui2 != null)
+		{
+			ui2.SetActive(true);
+		}
+		Time.timeScale = 1f;
+		Object.Destroy(base.gameObject);
+	}
+
+	/// <summary>
 	/// 绘制商城各子页面（kind_cash：0=主菜单，1=曲玉，2=金币，3=道具，4=武器，5=防具，6=饰品，10=购买记录，11=免费曲玉）
 	/// 以及二次确认/结果弹窗（confirm：2=换金币，3=曲玉不足，4=饰品，5=武器，6=强化石，7=洞穴钥匙，8=防具，9=强化石抽取结果）。
 	/// </summary>

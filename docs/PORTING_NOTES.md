@@ -84,3 +84,18 @@
 5. **场景旧组件清理与审计增强**：
    - 批量移除全部 19 个场景中 Unity 6 已废弃的 `GUILayer`（`!u!92`）组件，并在 `tools/audit_scripts.py` 中新增零 `GUILayer` 校验项。
 
+---
+
+## 7. 深度体验与极致瘦身优化记录（第二轮）
+1. **防误触返回键、画质解放与防熄屏**：
+   - 重构 `Login_again.cs` + `QuitGUI.cs` + `UI_cashshop.cs`：战斗内按 Android 返回键呼出暂停菜单，养成子界面返回大地图，商城逐级关闭，大地图与标题页呼出原版原生二次确认退出弹窗（`Resources/Quit.prefab`），杜绝全面屏侧滑返回直接杀进程。
+   - `QualitySettings.asset`（Android 默认档）与 `ScreenAdapter.cs` 启用 **4× MSAA 抗锯齿**、强制各向异性过滤与 `SleepTimeout.NeverSleep` 防熄屏。
+2. **封印之洞本地排行榜 & 跨设备 JSON 存档备份**：
+   - `RankingManager.cs` 改造为纯离线 30 人三国名将排行榜（双语名称），自动整合 `score_cave` / `score_cave_best` 并高亮当前玩家排名，彻底盘活封印之洞无尽模式。
+   - 新增 `SaveBackup.cs`，在标题设置页（`UI_intro.cs`）提供一键**“备份存档 / 恢复存档”**，以明文 JSON 同步读写系统剪贴板与 `save_backup.json`，并在恢复时按新设备密钥重新加密写回 `PlayerPrefs`，彻底解决换机/重装丢档问题。
+3. **ASTC 贴图硬件压缩、音频流式化与引擎模块裁剪**：
+   - 新增 `Assets/Editor/OptimizeAndroidAssets.cs`：保留 `.png` 原像素不变，为全工程 756 张贴图配置 Android ASTC 压缩（UI/立绘/法线 `ASTC 4×4`，3D/特效 `ASTC 6×6`，应用图标保持 `RGBA32`），**纹理显存由 110.5 MB 降至 31.7 MB（-71.3%）**；为 83 段音频配置 Android Vorbis（长 BGM 使用 `Streaming`，短音效使用 `DecompressOnLoad + ForceToMono`）。
+   - `Packages/manifest.json` 从 37 个模块精简至 7 个核心模块并启用 `stripEngineCode = true`（配 `Assets/link.xml` 保底），`libunity.so` 从 **30.0 MB 缩减至 20.37 MB（-32.2%）**。
+   - 合成 512×512 高清桌面图标及 Android 自适应前景/背景图标（`app_icon_512.png` / `app_icon_bg.png` / `app_icon_fg.png`），启动背景设为纯黑。
+   - 最终 `Builds/UndeadSlayer-arm64.apk` 由最初 Unity 6 版本的 **57.7 MB 压至 39.85 MB（38.0 MiB，累计瘦身 17.9 MB / -31.0%）**，全工程 0 Error / 0 Warning，全部 `.so` 原生保持 16KB（`0x4000`）页对齐，并在 OnePlus Ace 2 Pro（Android 16）真机实测通过。
+
