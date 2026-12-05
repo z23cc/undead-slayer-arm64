@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// 封印之洞（无尽模式）排行榜界面控制器：展示前 30 名榜单与个人成绩、支持拖拽滚动和全体/好友页签切换，
+/// 并在世界地图场景中提供消耗洞穴钥匙进入封印之洞的入口。
+/// </summary>
 public class RankingUI : MonoBehaviour
 {
 	private const int MAXRANKING = 30;
@@ -48,12 +52,16 @@ public class RankingUI : MonoBehaviour
 
 	private int key_cave;
 
+	/// <summary>
+	/// 初始化语言与排行榜数据引用，并按当前场景（世界地图或结算界面）设置面板位置与返回/开战按钮状态。
+	/// </summary>
 	private void Awake()
 	{
 		language = PlayerPrefs.GetInt("language");
 		script_ranking = GameObject.FindWithTag("ranking").GetComponent<RankingManager>();
 		if (Application.loadedLevelName == "Map")
 		{
+			// 大地图入口打开时启用返回与入场按钮，暂时隐藏大地图主 UI
 			startbtOn = true;
 			ui = GameObject.FindWithTag("ui");
 			ui.SetActive(false);
@@ -71,9 +79,12 @@ public class RankingUI : MonoBehaviour
 	{
 	}
 
+	/// <summary>
+	/// 刷新洞穴钥匙数量并打开排行榜界面。
+	/// </summary>
 	public void RankingOn()
 	{
-		key_cave = Crypto.Load_int_key("n10");
+		key_cave = Crypto.Load_int_key(SaveKeys.CaveKeyCount);
 		if (startbtOn)
 		{
 			ui.SetActive(false);
@@ -81,6 +92,9 @@ public class RankingUI : MonoBehaviour
 		guion = true;
 	}
 
+	/// <summary>
+	/// 绘制排行榜滚动列表、全体/好友切换页签、个人名次与分数，以及大地图模式下的进入封印之洞按钮。
+	/// </summary>
 	private void OnGUI()
 	{
 		if (!guion)
@@ -91,6 +105,7 @@ public class RankingUI : MonoBehaviour
 		GUI.skin = basicSkin;
 		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
 		GUI.DrawTexture(Crypto.Rect2(posX, posY, 256f, 256f), bg_ranking);
+		// 在排行榜列表区域内支持按住垂直拖拽滚动（屏幕像素偏移换算至 640 基准高度）
 		if (Input.anyKeyDown)
 		{
 			if (Crypto.Rect2(posX, posY + 40, 256f, 142f).Contains(Event.current.mousePosition))
@@ -147,6 +162,7 @@ public class RankingUI : MonoBehaviour
 			GUI.Label(Crypto.Rect2(posX, posY, 256f, 210f), Language.intxt[language, 303], "txt12_w");
 			GUI.enabled = false;
 		}
+		// 页签切换：1 = 全体排名，0 = 朋友排名
 		if (scopemode == 1)
 		{
 			GUI.DrawTexture(Crypto.Rect2(posX + 6, posY + 4, 128f, 32f), toggle_active);
@@ -172,12 +188,13 @@ public class RankingUI : MonoBehaviour
 		{
 			if (GUI.Button(Crypto.Rect2(posX, posY + 224, 256f, 64f), Language.intxt[language, 88], bt_start))
 			{
-				int num = Crypto.Load_int_key("caveplay");
-				num++;
-				Crypto.Save_int_key("caveplay", num);
+				// 累加封印之洞挑战次数，扣除 1 把洞穴钥匙并进入加载场景
+				int cavePlayCount = Crypto.Load_int_key("caveplay");
+				cavePlayCount++;
+				Crypto.Save_int_key("caveplay", cavePlayCount);
 				ui.GetComponent<UI_map>().BattleStart();
 				key_cave--;
-				Crypto.Save_int_key("n10", key_cave);
+				Crypto.Save_int_key(SaveKeys.CaveKeyCount, key_cave);
 				Application.LoadLevel("Loading2");
 			}
 			GUI.DrawTexture(Crypto.Rect2(posX + 30, posY + 234, 24f, 24f), icon_key);

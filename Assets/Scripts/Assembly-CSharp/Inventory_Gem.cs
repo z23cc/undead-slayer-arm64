@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 关卡结算非装备奖励（强化石、宝物、封印之洞钥匙）的随机发放与弹窗展示控制器。
+/// </summary>
 public class Inventory_Gem : MonoBehaviour
 {
 	public Texture2D[] jeweltex = new Texture2D[5];
@@ -28,6 +31,9 @@ public class Inventory_Gem : MonoBehaviour
 
 	private UI_result script_ui;
 
+	/// <summary>
+	/// 初始化语言配置、结算界面引用与当前关卡索引。
+	/// </summary>
 	private void Awake()
 	{
 		language = PlayerPrefs.GetInt("language");
@@ -35,55 +41,66 @@ public class Inventory_Gem : MonoBehaviour
 		cur_stage_index = Crypto.Load_int_key("cur_stage_index");
 	}
 
+	/// <summary>
+	/// 按最高通关进度与当前关卡随机发放宝物、强化石或洞穴钥匙，写入存档并打开结算奖励展示。
+	/// </summary>
 	public void GetItem()
 	{
 		int max_stage_index = script_ui.max_stage_index;
-		int num = 0;
+		// 随机权重范围：0~2 宝物，3~9 强化石，10~12 洞穴钥匙
+		int rewardRoll = 0;
 		if (cur_stage_index == max_stage_index && max_stage_index == 12)
 		{
-			num = 12;
+			// 首次通关第 13 关（索引 12）时固定必得首把封印之洞钥匙
+			rewardRoll = 12;
 		}
 		else if (max_stage_index > 12)
 		{
-			num = Random.Range(0, 13);
+			rewardRoll = Random.Range(0, 13);
 		}
 		else if (max_stage_index >= 3)
 		{
-			num = Random.Range(0, 10);
+			rewardRoll = Random.Range(0, 10);
 		}
-		if (num < 3)
+		if (rewardRoll < 3)
 		{
+			// getitem = 2：获得随机宝物（编号 1~24）
 			getitem = 2;
-			int[] intArray = PlayerPrefsX.GetIntArray("treasure");
-			int num2 = Random.Range(1, 25);
-			getitem_tex = Resources.Load("treasure" + num2) as Texture2D;
-			intArray[num2 - 1]++;
-			PlayerPrefsX.SetIntArray("treasure", intArray);
+			int[] treasureCounts = PlayerPrefsX.GetIntArray("treasure");
+			int treasureId = Random.Range(1, 25);
+			getitem_tex = Resources.Load("treasure" + treasureId) as Texture2D;
+			treasureCounts[treasureId - 1]++;
+			PlayerPrefsX.SetIntArray("treasure", treasureCounts);
 		}
-		else if (num < 10)
+		else if (rewardRoll < 10)
 		{
+			// getitem = 1：获得强化石，随机值经两次开方映射到 0~4 级（关卡越靠后越容易产出高阶强化石）
 			getitem = 1;
-			int[] intArray2 = PlayerPrefsX.GetIntArray("n39");
-			int b = Random.Range(0, 625) - cur_stage_index * 5;
-			b = Mathf.Max(0, b);
-			float f = Mathf.Sqrt(b);
-			getitem_grade = 4 - (int)Mathf.Sqrt(f);
+			int[] gemCounts = PlayerPrefsX.GetIntArray(SaveKeys.GemCounts);
+			int weightedRoll = Random.Range(0, 625) - cur_stage_index * 5;
+			weightedRoll = Mathf.Max(0, weightedRoll);
+			float sqrtRoll = Mathf.Sqrt(weightedRoll);
+			getitem_grade = 4 - (int)Mathf.Sqrt(sqrtRoll);
 			getitem_tex = jeweltex[getitem_grade];
-			intArray2[getitem_grade]++;
-			PlayerPrefsX.SetIntArray("n39", intArray2);
+			gemCounts[getitem_grade]++;
+			PlayerPrefsX.SetIntArray(SaveKeys.GemCounts, gemCounts);
 			script_ui.GetGem();
 		}
 		else
 		{
+			// getitem = 3：获得封印之洞钥匙
 			getitem = 3;
 			getitem_tex = icon_key;
-			int num3 = Crypto.Load_int_key("n10");
-			num3++;
-			Crypto.Save_int_key("n10", num3);
+			int caveKeyCount = Crypto.Load_int_key(SaveKeys.CaveKeyCount);
+			caveKeyCount++;
+			Crypto.Save_int_key(SaveKeys.CaveKeyCount, caveKeyCount);
 		}
 		script_ui.OpenShop();
 	}
 
+	/// <summary>
+	/// 以 960x640 基准分辨率绘制奖励道具图标、名称及领取按钮。
+	/// </summary>
 	private void OnGUI()
 	{
 		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));

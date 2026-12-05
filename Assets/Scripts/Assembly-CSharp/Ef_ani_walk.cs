@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 世界地图探索弹窗的 4×4 UV 序列帧动画控制器：负责播放寻将行进、寻将成败、宝箱探索及完美提示动画并回调 <see cref="UI_map"/>。
+/// </summary>
 public class Ef_ani_walk : MonoBehaviour
 {
 	private int framesPerSecond = 16;
@@ -55,6 +58,7 @@ public class Ef_ani_walk : MonoBehaviour
 		base.gameObject.SetActive(false);
 	}
 
+	/// <summary>按动画类型索引加载对应 4×4 序列帧贴图并重置播放参数（0=寻将行进，1=宝箱，2=寻将成功，3=寻将失败，4=完美提示）。</summary>
 	public void AniStart(int _index)
 	{
 		base.gameObject.SetActive(true);
@@ -100,6 +104,7 @@ public class Ef_ani_walk : MonoBehaviour
 		anistart = true;
 	}
 
+	/// <summary>每帧执行弹入缩放并推进 4×4 UV 序列帧，循环达标后按动画类型触发对应探索结果回调。</summary>
 	private void Update()
 	{
 		mytransform.localScale = Vector3.MoveTowards(mytransform.localScale, Vector3.one * 2f, Time.deltaTime * 15f);

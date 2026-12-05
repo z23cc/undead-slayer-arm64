@@ -1,6 +1,9 @@
 using System.Collections;
 using UnityEngine;
 
+/// <summary>
+/// 主角与副将技能释放核心控制器，负责施法前摇慢动作、方向提示、20 个主角技能（0~19）与 20 个副将技能（21~40）的对象池复用、多段连放与增益协程管理。
+/// </summary>
 public class Cha_Skill : MonoBehaviour
 {
 	private const int MAXSKILL = 20;
@@ -173,17 +176,19 @@ public class Cha_Skill : MonoBehaviour
 
 	private AnimationState temp;
 
+	/// <summary>缓存自身 Transform 与 Animation 组件。</summary>
 	private void Awake()
 	{
 		mytransform = base.transform;
 		myanimation = base.GetComponent<Animation>();
 	}
 
+	/// <summary>绑定技能数据库、主角控制/外观/相机脚本，读取存档技能等级并定位聚气粒子与方向箭头。</summary>
 	private void Start()
 	{
-		GameObject gameObject = GameObject.FindWithTag("ui");
-		script_DBskill = gameObject.GetComponent<DB_Skill>();
-		cur_skill_grade = PlayerPrefsX.GetIntArray("n22");
+		GameObject uiObject = GameObject.FindWithTag("ui");
+		script_DBskill = uiObject.GetComponent<DB_Skill>();
+		cur_skill_grade = PlayerPrefsX.GetIntArray(SaveKeys.SkillGrades);
 		script_cha1 = GetComponent<Cha_Control>();
 		script_costume = GetComponent<Cha_Costume>();
 		script_rotfog = ef_rotfog.GetComponent<Ef_rotfog>();
@@ -192,11 +197,13 @@ public class Cha_Skill : MonoBehaviour
 		directionArrow = mytransform.Find("directionArrow");
 	}
 
+	/// <summary>设置主角基础攻击力，用于按技能百分比倍率换算最终伤害。</summary>
 	public void SetBaseDamage(float _dmg)
 	{
 		basedamage = _dmg;
 	}
 
+	/// <summary>按出战副将的最大攻击力与技能倍率计算副将绝杀技伤害（保底为 1）并记录施法动作类型。</summary>
 	public void Set_General_Skill(short _maxatk, short _skillatk, short _motionkind)
 	{
 		g_skillatk = (short)((float)(_maxatk * _skillatk) * 0.01f);
@@ -204,11 +211,13 @@ public class Cha_Skill : MonoBehaviour
 		g_motionkind = _motionkind;
 	}
 
+	/// <summary>绑定右手骨骼挂点，供巨剑、旋斧等手持技能特效挂载。</summary>
 	public void Set_R_hand(Transform _hand)
 	{
 		r_hand = _hand;
 	}
 
+	/// <summary>释放宠物主动技能（0=召唤战马奔袭，1=召唤雄鹰升空），并触发旋雾与镜头拉近特效。</summary>
 	public void PetSkillOn(int index)
 	{
 		ef_rotfog.position = mytransform.position;
@@ -225,6 +234,7 @@ public class Cha_Skill : MonoBehaviour
 		}
 	}
 
+	/// <summary>进入技能施法前摇：开启 0.1 倍慢动作、聚气粒子与方向指示，并按 motionkind（1~4）播放对应蓄力动画。</summary>
 	public void SkillOn(int _index, bool _general)
 	{
 		script_cha1.SkillStart();
@@ -244,6 +254,7 @@ public class Cha_Skill : MonoBehaviour
 		{
 			motionkind = g_motionkind;
 			skillatk = g_skillatk;
+			// 副将技能编号统一偏移 +21（映射至 LaunchSkill 的 case 21~40）
 			skill_index += 21;
 		}
 		if (motionkind == 1)
@@ -298,6 +309,7 @@ public class Cha_Skill : MonoBehaviour
 				if (c_fincanon == null)
 				{
 					c_fincanon = (Transform)Object.Instantiate(fincanon, mytransform.position, mytransform.rotation);
+					// 约定：借助 Rigidbody.mass 携带技能伤害值供受击判定脚本读取
 					c_fincanon.GetComponent<Rigidbody>().mass = skillatk * basedamage * 0.01f;
 					c_fincanon.parent = mytransform;
 				}
@@ -312,6 +324,7 @@ public class Cha_Skill : MonoBehaviour
 		}
 	}
 
+	/// <summary>前摇结束后正式释放技能：按编号实例化或复用特效对象，并通过 Rigidbody.mass 传递伤害值（0~19=主角技能，21~40=副将绝杀技）。</summary>
 	public void LaunchSkill(int index)
 	{
 		base.GetComponent<AudioSource>().PlayOneShot(snd_jin);
@@ -319,6 +332,7 @@ public class Cha_Skill : MonoBehaviour
 		switch (index)
 		{
 		case 0:
+			// 0: 闪钢剑（Sword Wave）
 			myanimation.Play("skill01");
 			if (c_swordwind == null)
 			{
@@ -334,12 +348,14 @@ public class Cha_Skill : MonoBehaviour
 			break;
 		case 1:
 		{
+			// 1: 破裂剑（Shockwave）
 			myanimation.Play("jumpattack_air");
-			AnimationState animationState = myanimation.PlayQueued("jumpattack_impact");
-			animationState.speed = 0.25f;
+			AnimationState impactAnimState = myanimation.PlayQueued("jumpattack_impact");
+			impactAnimState.speed = 0.25f;
 			break;
 		}
 		case 2:
+			// 2: 回转斩（Spinning Slash）
 			myanimation.Play("wheelwind");
 			if (c_wheelwind == null)
 			{
@@ -353,6 +369,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 3:
+			// 3: 金刚护体（Defensive Stance，防御增益）
 			myanimation.Play("skill03");
 			c_defenceup = (Transform)Object.Instantiate(pt_defenceup, mytransform.position, Quaternion.identity);
 			pt_boom.GetComponent<Ef_boom>().SetTex(1, mytransform.position, true);
@@ -360,6 +377,7 @@ public class Cha_Skill : MonoBehaviour
 			StartCoroutine(Sk_DefenceUp());
 			break;
 		case 4:
+			// 4: 无影岛（Shadow Blade，高速连刺）
 			myanimation.Play("rapidstab");
 			if (c_rapidstab == null)
 			{
@@ -374,6 +392,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 5:
+			// 5: 转魂斩（Charging Slash，突进雷斩）
 			myanimation.Play("attackex3");
 			temp = myanimation.PlayQueued("attackex3_impact");
 			temp.speed = 0.25f;
@@ -389,6 +408,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 6:
+			// 6: 冰雅七巧（Icicle Shards，追踪冰刃）
 			myanimation.Play("skill03");
 			if (c_icespear == null)
 			{
@@ -402,6 +422,7 @@ public class Cha_Skill : MonoBehaviour
 			c_icespear.gameObject.SetActive(true);
 			break;
 		case 7:
+			// 7: 贵人花（Aggression，攻击力 1.5 倍增益）
 			myanimation.Play("skill03");
 			pt_attackup.GetComponent<LegacyParticleEmitter>().emit = true;
 			pt_boom.GetComponent<Ef_boom>().SetTex(0, mytransform.position, true);
@@ -409,6 +430,7 @@ public class Cha_Skill : MonoBehaviour
 			StartCoroutine(Sk_AttackUp());
 			break;
 		case 8:
+			// 8: 毒雾剑（Poison Cloud）
 			myanimation.Play("skill02");
 			c_poison = (Transform)Object.Instantiate(pt_poison, mytransform.position + Vector3.up * 0.22f, Quaternion.identity);
 			c_poison.GetComponent<Rigidbody>().mass = skillatk * basedamage * 0.01f;
@@ -419,6 +441,7 @@ public class Cha_Skill : MonoBehaviour
 			c_poison.parent = mytransform;
 			break;
 		case 9:
+			// 9: 冰白镜匠（Quivering Palm，概率即死冲击）
 			myanimation.Play("skill04");
 			if (c_hand == null)
 			{
@@ -432,6 +455,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 10:
+			// 10: 魔刀斩（Vacuum Sword，右手巨剑横斩）
 			myanimation.Play("skill_chargesmash");
 			if (c_supersword == null)
 			{
@@ -446,12 +470,14 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 11:
+			// 11: 超裂地狱（Hellfire，无敌并连续召唤 5 道地火柱）
 			script_cha1.Invincibility(5f);
 			myanimation.Play("skill03");
 			repeatatk = skillatk * basedamage * 0.01f;
 			Repeatskill(skill_index, 5, 0.8f);
 			break;
 		case 12:
+			// 12: 神奇之剑（Teleport Attack，隐身乱舞后现身收招）
 			myanimation.Play("skill01");
 			if (c_sworddance == null)
 			{
@@ -469,6 +495,7 @@ public class Cha_Skill : MonoBehaviour
 			script_cha1.StopControl();
 			break;
 		case 13:
+			// 13: 贵将典韦（Summon Dian Wei）
 			myanimation.Play("skill03");
 			script_cha1.Invincibility(4f);
 			if (c_junwui == null)
@@ -486,6 +513,7 @@ public class Cha_Skill : MonoBehaviour
 			script_cam.LookTarget(c_junwui, 25, 0.7f);
 			break;
 		case 14:
+			// 14: 水龙周瑜（Summon Zhou Yu）
 			myanimation.Play("skill04");
 			script_cha1.Invincibility(4f);
 			if (c_dragonhead == null)
@@ -500,6 +528,7 @@ public class Cha_Skill : MonoBehaviour
 			c_dragonhead.rotation = mytransform.rotation;
 			break;
 		case 15:
+			// 15: 极影貂蝉（Summon Diaochan）
 			myanimation.Play("skill03");
 			script_cha1.Invincibility(4f);
 			if (c_chosun == null)
@@ -517,11 +546,13 @@ public class Cha_Skill : MonoBehaviour
 			script_cam.LookTarget(c_chosun, 28, 0.5f);
 			break;
 		case 16:
+			// 16: 太平妖术（Tranquility，浮游炮已于前摇阶段激活）
 			myanimation.Play("skill03");
 			temp = myanimation.PlayQueued("skill03");
 			temp.speed = 0.2f;
 			break;
 		case 17:
+			// 17: 竹天枪（Bamboo Spears，3 段地刺竹枪）
 			if (c_crow == null)
 			{
 				c_crow = (Transform)Object.Instantiate(crow, mytransform.position + mytransform.forward * 0.35f + Vector3.up * 0.3f, mytransform.rotation);
@@ -540,6 +571,7 @@ public class Cha_Skill : MonoBehaviour
 			StartCoroutine(BambooFin());
 			break;
 		case 18:
+			// 18: 天空雨剑（Rain of Swords）
 			myanimation.Play("skill03");
 			if (c_swordrain_s == null)
 			{
@@ -559,11 +591,13 @@ public class Cha_Skill : MonoBehaviour
 			c_swordrain_b.rotation = mytransform.rotation;
 			break;
 		case 19:
+			// 19: 赤土之翼（Red Hare's Wings，升空砸地由 DelaySkill 触发）
 			myanimation.Play("wing");
 			temp = myanimation.PlayQueued("wing_i");
 			temp.speed = 0.2f;
 			break;
 		case 21:
+			// 21: 副将绝杀技 - 双龙出踏（张颌）
 			myanimation.Play("skill03");
 			if (load_skobj == null)
 			{
@@ -579,6 +613,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 22:
+			// 22: 副将绝杀技 - 旋转斩（许褚）
 			myanimation.Play("skill_chargesmash");
 			if (load_skobj == null)
 			{
@@ -596,6 +631,7 @@ public class Cha_Skill : MonoBehaviour
 			StartCoroutine(Pt_Off(c_generalskill[0].GetChild(0)));
 			break;
 		case 23:
+			// 23: 副将绝杀技 - 非常角逐（邓艾）
 			myanimation.Play("skill03");
 			if (load_skobj == null)
 			{
@@ -609,6 +645,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 24:
+			// 24: 副将绝杀技 - 虎标记（张辽）
 			myanimation.Play("skill03");
 			if (load_skobj == null)
 			{
@@ -624,11 +661,12 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 25:
+			// 25: 副将绝杀技 - 风马冰将（司马懿，扇形 5 道冰枪）
 			if (load_skobj == null)
 			{
 				load_skobj = Resources.Load("general_ice_spear") as GameObject;
-				GameObject gameObject = Resources.Load("general_icebg") as GameObject;
-				c_generalskill[0] = (Transform)Object.Instantiate(gameObject.transform, mytransform.position + mytransform.forward * 0.15f + Vector3.up * 0.01f, mytransform.rotation);
+				GameObject iceBgPrefab = Resources.Load("general_icebg") as GameObject;
+				c_generalskill[0] = (Transform)Object.Instantiate(iceBgPrefab.transform, mytransform.position + mytransform.forward * 0.15f + Vector3.up * 0.01f, mytransform.rotation);
 			}
 			else
 			{
@@ -643,6 +681,7 @@ public class Cha_Skill : MonoBehaviour
 			Repeatskill(skill_index, 5, 0.12f);
 			break;
 		case 26:
+			// 26: 副将绝杀技 - 飞天燥舞（乐进）
 			myanimation.Play("skill03");
 			if (load_skobj == null)
 			{
@@ -657,6 +696,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 27:
+			// 27: 副将绝杀技 - 焰斩风（徐晃）
 			myanimation.Play("wheelwind");
 			if (load_skobj == null)
 			{
@@ -671,6 +711,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 28:
+			// 28: 副将绝杀技 - 天时雨（钟会，箭雨与地面范围判定）
 			myanimation.Play("skill04");
 			if (load_skobj == null)
 			{
@@ -693,6 +734,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 29:
+			// 29: 副将绝杀技 - 地陆枪（于禁，前方 6 段直线突刺）
 			myanimation.Play("skill03");
 			if (load_skobj == null)
 			{
@@ -702,6 +744,7 @@ public class Cha_Skill : MonoBehaviour
 			Repeatskill(skill_index, 6, 0.1f);
 			break;
 		case 30:
+			// 30: 副将绝杀技 - 石破天惊（郭嘉，陨石坠落）
 			myanimation.Play("skill02");
 			if (load_skobj == null)
 			{
@@ -717,6 +760,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 31:
+			// 31: 副将绝杀技 - 分身术（郭淮，6 方向环绕分身）
 			if (load_skobj == null)
 			{
 				load_skobj = Resources.Load("general_mirage") as GameObject;
@@ -729,6 +773,7 @@ public class Cha_Skill : MonoBehaviour
 			script_cha1.StopControl();
 			break;
 		case 32:
+			// 32: 副将绝杀技 - 破空斩（庞德，前冲轮刃斩）
 			myanimation.Play("dodge");
 			temp = myanimation.PlayQueued("attackex2");
 			temp.speed = 0.28f;
@@ -751,6 +796,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 33:
+			// 33: 副将绝杀技 - 毒射盘踞（蔡琰，毒沼）
 			myanimation.Play("skill04");
 			if (load_skobj == null)
 			{
@@ -765,6 +811,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 34:
+			// 34: 副将绝杀技 - 九龙枪（文鸯）
 			myanimation.Play("skill04");
 			if (load_skobj == null)
 			{
@@ -780,6 +827,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 35:
+			// 35: 副将绝杀技 - 黑鬼袍（程昱，期间关闭碰撞体并无敌 3 秒）
 			myanimation.Play("skill03");
 			if (load_skobj == null)
 			{
@@ -799,6 +847,7 @@ public class Cha_Skill : MonoBehaviour
 			script_cha1.Invincibility(3f);
 			break;
 		case 36:
+			// 36: 副将绝杀技 - 飞仙（甄姬，扇舞）
 			myanimation.Play("wheelwind");
 			if (load_skobj == null)
 			{
@@ -814,6 +863,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 37:
+			// 37: 副将绝杀技 - 属金郎（郝昭，锁链束缚）
 			myanimation.Play("skill03");
 			if (load_skobj == null)
 			{
@@ -828,6 +878,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 38:
+			// 38: 副将绝杀技 - 驱毒使（王异，毒箭）
 			myanimation.Play("skill03");
 			if (load_skobj == null)
 			{
@@ -843,6 +894,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 39:
+			// 39: 副将绝杀技 - 百透枪（陈泰，高速突刺）
 			myanimation.Play("rapidstab");
 			if (load_skobj == null)
 			{
@@ -858,6 +910,7 @@ public class Cha_Skill : MonoBehaviour
 			}
 			break;
 		case 40:
+			// 40: 副将绝杀技 - 雷电破（贾诩，雷击冲击）
 			myanimation.Play("skill04");
 			if (load_skobj == null)
 			{
@@ -876,6 +929,7 @@ public class Cha_Skill : MonoBehaviour
 		skill_index = -1;
 	}
 
+	/// <summary>动画事件回调：释放碎地冲击波（2=回转斩收尾震地，19=赤土之翼坠地引爆并短暂慢动作）。</summary>
 	public void DelaySkill(int _index)
 	{
 		if (c_groundbreak == null)
@@ -905,6 +959,7 @@ public class Cha_Skill : MonoBehaviour
 		}
 	}
 
+	/// <summary>生成多段重复释放技能的当前段特效并安排后续段数（11=火柱，17=竹枪，25=扇形冰枪，29=直线地枪，31=六向分身）。</summary>
 	public void Repeatskill(int _kind, int _count, float _delay)
 	{
 		repeat = true;
@@ -938,6 +993,7 @@ public class Cha_Skill : MonoBehaviour
 			script_cam.Hitcam2(1.5f);
 			break;
 		case 25:
+			// 按 45 度间隔沿角色朝向展开扇形，0.01745f 为角度转弧度系数（π/180 近似值）
 			tempradian = ((float)((3 - repeattime) * 45) - mytransform.eulerAngles.y + 90f) * 0.01745f;
 			rndpos = mytransform.position + 0.3f * Vector3.right * Mathf.Cos(tempradian) + 0.3f * Vector3.forward * Mathf.Sin(tempradian);
 			rndpos[1] = -1f;
@@ -986,17 +1042,20 @@ public class Cha_Skill : MonoBehaviour
 		}
 	}
 
+	/// <summary>协程：延迟 pt_off_delay 秒后关闭目标特效对象的粒子发射。</summary>
 	public IEnumerator Pt_Off(Transform _pt)
 	{
 		yield return new WaitForSeconds(pt_off_delay);
 		_pt.GetComponent<LegacyParticleEmitter>().emit = false;
 	}
 
+	/// <summary>动画事件回调：在主角位置播放指定样式的爆裂特效。</summary>
 	public void BoomOn(int _index, bool _collider)
 	{
 		pt_boom.GetComponent<Ef_boom>().SetTex(_index, mytransform.position, _collider);
 	}
 
+	/// <summary>协程：延迟 0.5 秒恢复正常时间流速并播放收尾爆裂特效。</summary>
 	public IEnumerator ResetTimeScale()
 	{
 		yield return new WaitForSeconds(0.5f);
@@ -1004,6 +1063,7 @@ public class Cha_Skill : MonoBehaviour
 		pt_boom.GetComponent<Ef_boom>().SetTex(0, mytransform.position, false);
 	}
 
+	/// <summary>协程：攻击力增益持续 skillatk 秒后关闭粒子并还原主角攻击力。</summary>
 	public IEnumerator Sk_AttackUp()
 	{
 		yield return new WaitForSeconds(skillatk);
@@ -1011,6 +1071,7 @@ public class Cha_Skill : MonoBehaviour
 		script_cha1.ResetAtk();
 	}
 
+	/// <summary>协程：竹天枪释放 3.5 秒后关闭乌鸦与竹底阵粒子发射。</summary>
 	public IEnumerator BambooFin()
 	{
 		yield return new WaitForSeconds(3.5f);
@@ -1018,6 +1079,7 @@ public class Cha_Skill : MonoBehaviour
 		c_bamboobase.GetComponent<LegacyParticleEmitter>().emit = false;
 	}
 
+	/// <summary>协程：防御增益持续 skillatk 秒后销毁护盾特效并还原主角防御力。</summary>
 	public IEnumerator Sk_DefenceUp()
 	{
 		yield return new WaitForSeconds(skillatk);
@@ -1025,6 +1087,7 @@ public class Cha_Skill : MonoBehaviour
 		script_cha1.ResetDef();
 	}
 
+	/// <summary>协程：神奇之剑乱舞 0.5 秒后切回现身攻击动画并恢复角色显示与操控。</summary>
 	public IEnumerator Sk_SwordDance()
 	{
 		yield return new WaitForSeconds(0.5f);
@@ -1035,6 +1098,7 @@ public class Cha_Skill : MonoBehaviour
 		script_cha1.StartControl();
 	}
 
+	/// <summary>协程：分身术持续 1 秒后恢复副将显示、操控并播放落地收招动画。</summary>
 	public IEnumerator Sk_Mirage()
 	{
 		yield return new WaitForSeconds(1f);
@@ -1043,6 +1107,7 @@ public class Cha_Skill : MonoBehaviour
 		base.GetComponent<Animation>().Play("attackex2_impact");
 	}
 
+	/// <summary>计时结束 0.18 秒施法前摇以发射技能，并驱动多段重复技能的间隔触发。</summary>
 	private void Update()
 	{
 		if (skill_index != -1)

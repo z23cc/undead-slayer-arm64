@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 功绩与图鉴界面控制器（IMGUI，曹丕界面）：管理宝物图鉴收集与成套兑换、武将图鉴展示以及 76 项成就的进度统计与领奖。
+/// </summary>
 public class UI_archive : MonoBehaviour
 {
 	private const int MAXSKILL = 20;
@@ -178,12 +181,18 @@ public class UI_archive : MonoBehaviour
 
 	private int perfectplay;
 
+	/// <summary>
+	/// 激活界面时刷新金币与曲玉余额。
+	/// </summary>
 	private void OnEnable()
 	{
-		coin = Crypto.Load_int_key("n17");
-		jade = Crypto.Load_int_key("n24");
+		coin = Crypto.Load_int_key(SaveKeys.Coin);
+		jade = Crypto.Load_int_key(SaveKeys.Jade);
 	}
 
+	/// <summary>
+	/// 读取语言、存档累计统计与成就配置，遍历 76 项未完成成就计算进度百分比及可领奖状态，检测宝物成套提醒并启动红点闪烁。
+	/// </summary>
 	private void Start()
 	{
 		language = PlayerPrefs.GetInt("language");
@@ -210,271 +219,290 @@ public class UI_archive : MonoBehaviour
 		exattack = Crypto.Load_int_key("exattack");
 		death = Crypto.Load_int_key("death");
 		resurrection = Crypto.Load_int_key("resurrection");
-		max_stage_index = Crypto.Load_int_key("n06");
-		unlock_costume = PlayerPrefsX.GetIntArray("n18");
+		max_stage_index = Crypto.Load_int_key(SaveKeys.MaxStageIndex);
+		unlock_costume = PlayerPrefsX.GetIntArray(SaveKeys.UnlockedCostumes);
 		cashing = Crypto.Load_int_key("cashing");
 		generalsearch = Crypto.Load_int_key("generalsearch");
-		cur_skill_grade = PlayerPrefsX.GetIntArray("n22");
+		cur_skill_grade = PlayerPrefsX.GetIntArray(SaveKeys.SkillGrades);
 		caveplay = Crypto.Load_int_key("caveplay");
 		perfectplay = Crypto.Load_int_key("perfectplay");
-		for (int i = 0; i < 76; i++)
+		for (int archiveIndex = 0; archiveIndex < 76; archiveIndex++)
 		{
-			if (complete_archive[i] != 0)
+			if (complete_archive[archiveIndex] != 0)
 			{
 				continue;
 			}
 			remain_arch++;
-			switch (script_archive.aci[i]._require_kind)
+			switch (script_archive.aci[archiveIndex]._require_kind)
 			{
+			// 1：累计击杀敌人数
 			case 1:
-				if (enemykill >= script_archive.aci[i]._require_amount)
+				if (enemykill >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)enemykill / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)enemykill / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
+			// 2：累计抓取/投技次数
 			case 2:
-				if (grappling >= script_archive.aci[i]._require_amount)
+				if (grappling >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)grappling / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)grappling / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
+			// 3：累计阵亡次数
 			case 3:
-				if (death >= script_archive.aci[i]._require_amount)
+				if (death >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)death / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)death / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
+			// 4：累计复活次数
 			case 4:
-				if (resurrection >= script_archive.aci[i]._require_amount)
+				if (resurrection >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)resurrection / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)resurrection / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
+			// 5：累计 EX 攻击次数
 			case 5:
-				if (exattack >= script_archive.aci[i]._require_amount)
+				if (exattack >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)exattack / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)exattack / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
+			// 6：拥有任意一名 5 星副将
 			case 6:
 			{
-				for (int m = 0; m < 30; m++)
+				for (int generalIndex = 0; generalIndex < 30; generalIndex++)
 				{
-					if (temp_staff[m] == 5)
+					if (temp_staff[generalIndex] == 5)
 					{
-						gift_archive[i] = true;
+						gift_archive[archiveIndex] = true;
 						warning_newarchive = true;
 						break;
 					}
 				}
 				break;
 			}
+			// 7：最高通关关卡进度
 			case 7:
-				if (max_stage_index >= script_archive.aci[i]._require_amount)
+				if (max_stage_index >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)max_stage_index / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)max_stage_index / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
+			// 8：击杀指定 Boss 次数
 			case 8:
-				if (bosskill[script_archive.aci[i]._require_kind_sub] >= script_archive.aci[i]._require_amount)
+				if (bosskill[script_archive.aci[archiveIndex]._require_kind_sub] >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)bosskill[script_archive.aci[i]._require_kind_sub] / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)bosskill[script_archive.aci[archiveIndex]._require_kind_sub] / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
+			// 9：使用指定战宠技能次数
 			case 9:
-				if (pet_skill_use[script_archive.aci[i]._require_kind_sub] >= script_archive.aci[i]._require_amount)
+				if (pet_skill_use[script_archive.aci[archiveIndex]._require_kind_sub] >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)pet_skill_use[script_archive.aci[i]._require_kind_sub] / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)pet_skill_use[script_archive.aci[archiveIndex]._require_kind_sub] / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
+			// 10：使用指定角色技能次数
 			case 10:
-				if (skill_use[script_archive.aci[i]._require_kind_sub] >= script_archive.aci[i]._require_amount)
+				if (skill_use[script_archive.aci[archiveIndex]._require_kind_sub] >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)skill_use[script_archive.aci[i]._require_kind_sub] / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)skill_use[script_archive.aci[archiveIndex]._require_kind_sub] / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
+			// 11：累计武将探索次数
 			case 11:
-				if (generalsearch >= script_archive.aci[i]._require_amount)
+				if (generalsearch >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)generalsearch / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)generalsearch / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
+			// 12：拥有至少 5 名 4 星及以上副将
 			case 12:
 			{
-				int num3 = 0;
-				for (int l = 0; l < 30; l++)
+				int highRankGeneralCount = 0;
+				for (int generalIndex = 0; generalIndex < 30; generalIndex++)
 				{
-					if (temp_staff[l] >= 4)
+					if (temp_staff[generalIndex] >= 4)
 					{
-						num3++;
+						highRankGeneralCount++;
 					}
 				}
-				if (num3 >= 5)
+				if (highRankGeneralCount >= 5)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)num3 / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)highRankGeneralCount / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
 			}
+			// 13：已解锁技能数量（等级 >= 0）
 			case 13:
 			{
-				int num2 = 0;
-				for (int k = 0; k < 20; k++)
+				int learnedSkillCount = 0;
+				for (int skillIndex = 0; skillIndex < 20; skillIndex++)
 				{
-					if (cur_skill_grade[k] >= 0)
+					if (cur_skill_grade[skillIndex] >= 0)
 					{
-						num2++;
+						learnedSkillCount++;
 					}
 				}
-				if (num2 >= script_archive.aci[i]._require_amount)
+				if (learnedSkillCount >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)num2 / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)learnedSkillCount / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
 			}
+			// 14：已升至 4 级及以上的技能数量
 			case 14:
 			{
-				int num4 = 0;
-				for (int n = 0; n < 20; n++)
+				int maxedSkillCount = 0;
+				for (int skillIndex = 0; skillIndex < 20; skillIndex++)
 				{
-					if (cur_skill_grade[n] >= 4)
+					if (cur_skill_grade[skillIndex] >= 4)
 					{
-						num4++;
+						maxedSkillCount++;
 					}
 				}
-				if (num4 >= script_archive.aci[i]._require_amount)
+				if (maxedSkillCount >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)num4 / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)maxedSkillCount / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
 			}
+			// 15：封印洞穴挑战次数
 			case 15:
-				if (caveplay >= script_archive.aci[i]._require_amount)
+				if (caveplay >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)caveplay / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)caveplay / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
+			// 16：完美通关次数
 			case 16:
-				if (perfectplay >= script_archive.aci[i]._require_amount)
+				if (perfectplay >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)perfectplay / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)perfectplay / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
+			// 18：累计充值额度
 			case 18:
-				if (cashing >= script_archive.aci[i]._require_amount)
+				if (cashing >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)cashing / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)cashing / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
+			// 19：已解锁防具/时装数量
 			case 19:
 			{
-				int num = 0;
-				for (int j = 0; j < 20; j++)
+				int unlockedCostumeCount = 0;
+				for (int costumeIndex = 0; costumeIndex < 20; costumeIndex++)
 				{
-					if (unlock_costume[j] > 0)
+					if (unlock_costume[costumeIndex] > 0)
 					{
-						num++;
+						unlockedCostumeCount++;
 					}
 				}
-				if (num >= script_archive.aci[i]._require_amount)
+				if (unlockedCostumeCount >= script_archive.aci[archiveIndex]._require_amount)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)num / (float)script_archive.aci[i]._require_amount * 100f);
+					rate_archive[archiveIndex] = (int)((float)unlockedCostumeCount / (float)script_archive.aci[archiveIndex]._require_amount * 100f);
 				}
 				break;
 			}
+			// 20：完成全部成就（剩余未完成数为 0）
 			case 20:
 				if (remain_arch <= 0)
 				{
-					gift_archive[i] = true;
+					gift_archive[archiveIndex] = true;
 					warning_newarchive = true;
 				}
 				else
 				{
-					rate_archive[i] = (int)((float)(76 - remain_arch) / 76f * 100f);
+					rate_archive[archiveIndex] = (int)((float)(76 - remain_arch) / 76f * 100f);
 				}
 				break;
 			}
@@ -483,51 +511,60 @@ public class UI_archive : MonoBehaviour
 		InvokeRepeating("Warning_iconsize", 0.5f, 0.34f);
 	}
 
+	/// <summary>
+	/// 扫描 6 组宝物（每组 4 件），标记已集齐可兑换奖励的套装并更新宝物红点提醒。
+	/// </summary>
 	public void FindNewTreasure()
 	{
-		bool flag = false;
-		for (int i = 0; i < 6; i++)
+		bool hasCompleteSet = false;
+		for (int setIndex = 0; setIndex < 6; setIndex++)
 		{
-			int num = 0;
-			if (temp_treasure[4 * i] > 0)
+			int ownedInSetCount = 0;
+			if (temp_treasure[4 * setIndex] > 0)
 			{
-				num++;
+				ownedInSetCount++;
 			}
-			if (temp_treasure[4 * i + 1] > 0)
+			if (temp_treasure[4 * setIndex + 1] > 0)
 			{
-				num++;
+				ownedInSetCount++;
 			}
-			if (temp_treasure[4 * i + 2] > 0)
+			if (temp_treasure[4 * setIndex + 2] > 0)
 			{
-				num++;
+				ownedInSetCount++;
 			}
-			if (temp_treasure[4 * i + 3] > 0)
+			if (temp_treasure[4 * setIndex + 3] > 0)
 			{
-				num++;
+				ownedInSetCount++;
 			}
-			if (num == 4)
+			if (ownedInSetCount == 4)
 			{
-				treasure_gift[i] = true;
-				flag = true;
+				treasure_gift[setIndex] = true;
+				hasCompleteSet = true;
 			}
 			else
 			{
-				treasure_gift[i] = false;
+				treasure_gift[setIndex] = false;
 			}
 		}
-		warning_newtreasure = flag;
+		warning_newtreasure = hasCompleteSet;
 	}
 
+	/// <summary>
+	/// 由 InvokeRepeating 周期调用，在 0 与 1 之间翻转提醒/引导图标的闪烁尺寸系数。
+	/// </summary>
 	public void Warning_iconsize()
 	{
 		icon_size = (icon_size + 1) % 2;
 	}
 
+	/// <summary>
+	/// 返回当前是否仍有可领取奖励的已达成成就。
+	/// </summary>
 	public bool IsWarning()
 	{
-		for (int i = 0; i < 76; i++)
+		for (int archiveIndex = 0; archiveIndex < 76; archiveIndex++)
 		{
-			if (gift_archive[i])
+			if (gift_archive[archiveIndex])
 			{
 				return true;
 			}
@@ -535,12 +572,18 @@ public class UI_archive : MonoBehaviour
 		return false;
 	}
 
+	/// <summary>
+	/// 启动持续 t 秒的提示弹窗自动关闭倒计时。
+	/// </summary>
 	public void Delay(float t)
 	{
 		b_delay = true;
 		f_delay = t;
 	}
 
+	/// <summary>
+	/// 驱动弹窗延迟计时器及界面的背景、右侧面板与图标依次滑入动画。
+	/// </summary>
 	private void Update()
 	{
 		if (b_delay)
@@ -575,6 +618,9 @@ public class UI_archive : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 绘制功绩主界面、子分类页面（step：0=分类入口，1=宝物图鉴与兑换，2=武将图鉴，3=成就列表与领奖）及弹窗（confirm：1=武将详情，2=新手成就提示）。
+	/// </summary>
 	private void OnGUI()
 	{
 		GUI.skin = basicSkin;
@@ -602,28 +648,29 @@ public class UI_archive : MonoBehaviour
 			}
 			Object.Instantiate(cashshop.transform, Vector3.zero, Quaternion.identity);
 		}
+		// step == 0：功绩分类主菜单（0=宝物，1=武将，2=成就）
 		if (step == 0)
 		{
 			GUI.DrawTexture(Crypto.Rect2(200f, 70f, 256f, 128f), pop_blank2);
 			GUI.Label(Crypto.Rect2(200f, 164f, 256f, 32f), Language.intxt[language, 174], "txt12_0");
-			for (int i = 0; i < 3; i++)
+			for (int tabIndex = 0; tabIndex < 3; tabIndex++)
 			{
-				if (GUI.Button(Crypto.Rect2(216 + 80 * i, 90f, 64f, 64f), string.Empty, bt_kind))
+				if (GUI.Button(Crypto.Rect2(216 + 80 * tabIndex, 90f, 64f, 64f), string.Empty, bt_kind))
 				{
 					scrollPosition = Vector2.zero;
 					if (sound_UI != null)
 					{
 						script_soundUI.SoundOn(0);
 					}
-					step = i + 1;
+					step = tabIndex + 1;
 					switch (step)
 					{
 					case 1:
 					{
 						count_treasure = 0;
-						for (int k = 0; k < 24; k++)
+						for (int treasureIndex = 0; treasureIndex < 24; treasureIndex++)
 						{
-							if (temp_treasure[k] > 0)
+							if (temp_treasure[treasureIndex] > 0)
 							{
 								count_treasure++;
 							}
@@ -633,9 +680,9 @@ public class UI_archive : MonoBehaviour
 					case 2:
 					{
 						count_staff = 0;
-						for (int j = 0; j < 30; j++)
+						for (int generalIndex = 0; generalIndex < 30; generalIndex++)
 						{
-							if (temp_staff[j] > 0)
+							if (temp_staff[generalIndex] > 0)
 							{
 								count_staff++;
 							}
@@ -644,8 +691,8 @@ public class UI_archive : MonoBehaviour
 					}
 					}
 				}
-				GUI.DrawTexture(Crypto.Rect2(216 + 80 * i, 90f, 64f, 64f), img_kind[i]);
-				GUI.Label(Crypto.Rect2(216 + 80 * i, 92f, 64f, 14f), string.Empty + Language.intxt[language, 171 + i], "txt12_w");
+				GUI.DrawTexture(Crypto.Rect2(216 + 80 * tabIndex, 90f, 64f, 64f), img_kind[tabIndex]);
+				GUI.Label(Crypto.Rect2(216 + 80 * tabIndex, 92f, 64f, 14f), string.Empty + Language.intxt[language, 171 + tabIndex], "txt12_w");
 			}
 			if (warning_newarchive)
 			{
@@ -694,42 +741,44 @@ public class UI_archive : MonoBehaviour
 				curMousePosY = Input.mousePosition.y;
 				scrollPosition = prev_scrollPosition + Vector2.up * (curMousePosY - startMousePosY) * (640f / (float)Screen.height);
 			}
+			// step == 1：宝物图鉴（24 件宝物分为 6 组，集齐每组 4 件可消耗各 1 件兑换固定奖励）
 			if (step == 1)
 			{
 				GUI.Label(Crypto.Rect2(220f, 44f, 64f, 16f), count_treasure + " / " + 24, "txt12_w");
 				scrollPosition = GUI.BeginScrollView(Crypto.Rect2(200f, 80f, 272f, 224f), scrollPosition, Crypto.Rect2(200f, -4f, 256f, 366f));
-				for (int l = 0; l < 24; l++)
+				for (int treasureIndex = 0; treasureIndex < 24; treasureIndex++)
 				{
-					GUI.DrawTexture(Crypto.Rect2(220 + l % 4 * 44, l / 4 * 60 + 30, 32f, 16f), numberbase);
-					GUI.Label(Crypto.Rect2(219 + l % 4 * 44, l / 4 * 60 + 29, 32f, 16f), string.Empty + temp_treasure[l], "txt12_w");
-					if (temp_treasure[l] == 0)
+					GUI.DrawTexture(Crypto.Rect2(220 + treasureIndex % 4 * 44, treasureIndex / 4 * 60 + 30, 32f, 16f), numberbase);
+					GUI.Label(Crypto.Rect2(219 + treasureIndex % 4 * 44, treasureIndex / 4 * 60 + 29, 32f, 16f), string.Empty + temp_treasure[treasureIndex], "txt12_w");
+					if (temp_treasure[treasureIndex] == 0)
 					{
 						GUI.color = inactive;
 					}
-					GUI.DrawTexture(Crypto.Rect2(220 + l % 4 * 44, l / 4 * 60, 32f, 32f), icon_treasure[l]);
+					GUI.DrawTexture(Crypto.Rect2(220 + treasureIndex % 4 * 44, treasureIndex / 4 * 60, 32f, 32f), icon_treasure[treasureIndex]);
 					GUI.color = Color.white;
 				}
-				for (int m = 0; m < 6; m++)
+				for (int setIndex = 0; setIndex < 6; setIndex++)
 				{
-					GUI.DrawTexture(Crypto.Rect2(208f, m * 60 + 50, 240f, 1f), bg_black);
-					if (treasure_gift[m])
+					GUI.DrawTexture(Crypto.Rect2(208f, setIndex * 60 + 50, 240f, 1f), bg_black);
+					if (treasure_gift[setIndex])
 					{
-						GUI.Box(Crypto.Rect2(208f, m * 60 - 8, icon_size * 240, icon_size * 56), string.Empty, "glow_box");
-						GUI.DrawTexture(Crypto.Rect2(394f, m * 60 - 4, 48f, 48f), bt_roullete_active);
-						if (GUI.Button(Crypto.Rect2(394f, m * 60 - 4, 48f, 48f), string.Empty, bt_empty))
+						GUI.Box(Crypto.Rect2(208f, setIndex * 60 - 8, icon_size * 240, icon_size * 56), string.Empty, "glow_box");
+						GUI.DrawTexture(Crypto.Rect2(394f, setIndex * 60 - 4, 48f, 48f), bt_roullete_active);
+						if (GUI.Button(Crypto.Rect2(394f, setIndex * 60 - 4, 48f, 48f), string.Empty, bt_empty))
 						{
 							if (sound_UI != null)
 							{
 								script_soundUI.SoundOn(0);
 							}
-							int[] intArray = PlayerPrefsX.GetIntArray("n39");
-							switch (m)
+							int[] gemCounts = PlayerPrefsX.GetIntArray(SaveKeys.GemCounts);
+							// 各套装兑换奖励：0=10把洞穴钥匙，1=1000金币，2=3曲玉，3=5颗3阶石，4=4颗4阶石，5=3颗5阶石
+							switch (setIndex)
 							{
 							case 0:
 							{
-								int num = Crypto.Load_int_key("n10");
-								num += 10;
-								Crypto.Save_int_key("n10", num);
+								int caveKeyCount = Crypto.Load_int_key(SaveKeys.CaveKeyCount);
+								caveKeyCount += 10;
+								Crypto.Save_int_key(SaveKeys.CaveKeyCount, caveKeyCount);
 								break;
 							}
 							case 1:
@@ -741,63 +790,65 @@ public class UI_archive : MonoBehaviour
 								Crypto.Property_change(3, true);
 								break;
 							case 3:
-								intArray[2] += 5;
-								PlayerPrefsX.SetIntArray("n39", intArray);
+								gemCounts[2] += 5;
+								PlayerPrefsX.SetIntArray(SaveKeys.GemCounts, gemCounts);
 								break;
 							case 4:
-								intArray[3] += 4;
-								PlayerPrefsX.SetIntArray("n39", intArray);
+								gemCounts[3] += 4;
+								PlayerPrefsX.SetIntArray(SaveKeys.GemCounts, gemCounts);
 								break;
 							case 5:
-								intArray[4] += 3;
-								PlayerPrefsX.SetIntArray("n39", intArray);
+								gemCounts[4] += 3;
+								PlayerPrefsX.SetIntArray(SaveKeys.GemCounts, gemCounts);
 								break;
 							}
-							temp_treasure[4 * m]--;
-							temp_treasure[4 * m + 1]--;
-							temp_treasure[4 * m + 2]--;
-							temp_treasure[4 * m + 3]--;
+							temp_treasure[4 * setIndex]--;
+							temp_treasure[4 * setIndex + 1]--;
+							temp_treasure[4 * setIndex + 2]--;
+							temp_treasure[4 * setIndex + 3]--;
 							PlayerPrefsX.SetIntArray("treasure", temp_treasure);
 							FindNewTreasure();
 						}
 					}
 					else
 					{
-						GUI.DrawTexture(Crypto.Rect2(394f, m * 60 - 4, 48f, 48f), bt_roullete);
+						GUI.DrawTexture(Crypto.Rect2(394f, setIndex * 60 - 4, 48f, 48f), bt_roullete);
 					}
-					GUI.DrawTexture(Crypto.Rect2(390f, m * 60 - 8, 56f, 56f), gifticon[m]);
+					GUI.DrawTexture(Crypto.Rect2(390f, setIndex * 60 - 8, 56f, 56f), gifticon[setIndex]);
 				}
 				GUI.EndScrollView();
 			}
+			// step == 2：武将图鉴（30 名武将按 3 列排布，未收集显示暗色与 "???"）
 			else if (step == 2)
 			{
 				GUI.Label(Crypto.Rect2(220f, 44f, 64f, 16f), count_staff + " / " + 30, "txt12_w");
 				scrollPosition = GUI.BeginScrollView(Crypto.Rect2(200f, 80f, 272f, 224f), scrollPosition, Crypto.Rect2(200f, 0f, 256f, 920f));
-				for (int n = 0; n < 30; n++)
+				for (int generalIndex = 0; generalIndex < 30; generalIndex++)
 				{
-					if (temp_staff[n] == 0)
+					if (temp_staff[generalIndex] == 0)
 					{
 						GUI.color = inactive;
-						GUI.DrawTexture(Crypto.Rect2(218 + n % 3 * 76, n / 3 * 90 + 64, 68f, 16f), titlebase);
-						GUI.Label(Crypto.Rect2(220 + n % 3 * 76, n / 3 * 90 + 64, 64f, 16f), "???", "txt12_w");
+						GUI.DrawTexture(Crypto.Rect2(218 + generalIndex % 3 * 76, generalIndex / 3 * 90 + 64, 68f, 16f), titlebase);
+						GUI.Label(Crypto.Rect2(220 + generalIndex % 3 * 76, generalIndex / 3 * 90 + 64, 64f, 16f), "???", "txt12_w");
 					}
 					else
 					{
-						GUI.DrawTexture(Crypto.Rect2(218 + n % 3 * 76, n / 3 * 90 + 64, 68f, 16f), titlebase);
-						GUI.Label(Crypto.Rect2(220 + n % 3 * 76, n / 3 * 90 + 64, 64f, 16f), script_name.txt_name[language, 21 + n], "txt12_w");
+						GUI.DrawTexture(Crypto.Rect2(218 + generalIndex % 3 * 76, generalIndex / 3 * 90 + 64, 68f, 16f), titlebase);
+						GUI.Label(Crypto.Rect2(220 + generalIndex % 3 * 76, generalIndex / 3 * 90 + 64, 64f, 16f), script_name.txt_name[language, 21 + generalIndex], "txt12_w");
 					}
-					GUI.DrawTexture(Crypto.Rect2(220 + n % 3 * 76, n / 3 * 90, 64f, 64f), prt_general[n]);
+					GUI.DrawTexture(Crypto.Rect2(220 + generalIndex % 3 * 76, generalIndex / 3 * 90, 64f, 64f), prt_general[generalIndex]);
 					GUI.color = Color.white;
 				}
 				GUI.EndScrollView();
 			}
+			// step == 3：76 项成就进度列表（支持展开说明与点击领奖）
 			else if (step == 3)
 			{
 				GUI.Label(Crypto.Rect2(220f, 44f, 64f, 16f), 76 - remain_arch + " / " + 76, "txt12_w");
 				scrollPosition = GUI.BeginScrollView(Crypto.Rect2(200f, 80f, 272f, 224f), scrollPosition, Crypto.Rect2(200f, 0f, 256f, 2474f));
-				for (int num2 = 0; num2 < 76; num2++)
+				for (int archiveIndex = 0; archiveIndex < 76; archiveIndex++)
 				{
-					if (selectblank == num2)
+					if (selectblank == archiveIndex)
 					{
 						expand_height = 40;
 					}
@@ -805,7 +856,7 @@ public class UI_archive : MonoBehaviour
 					{
 						expand_height = 0;
 					}
-					if (selectblank != -1 && num2 > selectblank)
+					if (selectblank != -1 && archiveIndex > selectblank)
 					{
 						expand_height2 = 40;
 					}
@@ -813,7 +864,7 @@ public class UI_archive : MonoBehaviour
 					{
 						expand_height2 = 0;
 					}
-					if (GUI.Button(Crypto.Rect2(212f, 32 * num2 + expand_height2, 232f, 32 + expand_height), string.Empty))
+					if (GUI.Button(Crypto.Rect2(212f, 32 * archiveIndex + expand_height2, 232f, 32 + expand_height), string.Empty))
 					{
 						if (sound_UI != null)
 						{
@@ -821,23 +872,24 @@ public class UI_archive : MonoBehaviour
 						}
 						if (Mathf.Abs(curMousePosY - startMousePosY) < 10f * (640f / (float)Screen.height))
 						{
-							if (gift_archive[num2])
+							if (gift_archive[archiveIndex])
 							{
-								if (script_archive.aci[num2]._reward_kind == 1)
+								if (script_archive.aci[archiveIndex]._reward_kind == 1)
 								{
-									coin += script_archive.aci[num2]._reward_amount;
-									Crypto.Property_change(script_archive.aci[num2]._reward_amount, false);
+									coin += script_archive.aci[archiveIndex]._reward_amount;
+									Crypto.Property_change(script_archive.aci[archiveIndex]._reward_amount, false);
 								}
-								else if (script_archive.aci[num2]._reward_kind == 2)
+								else if (script_archive.aci[archiveIndex]._reward_kind == 2)
 								{
-									jade += script_archive.aci[num2]._reward_amount;
-									Crypto.Property_change(script_archive.aci[num2]._reward_amount, true);
+									jade += script_archive.aci[archiveIndex]._reward_amount;
+									Crypto.Property_change(script_archive.aci[archiveIndex]._reward_amount, true);
 								}
-								complete_archive[num2] = 1;
+								complete_archive[archiveIndex] = 1;
 								PlayerPrefsX.SetIntArray("archive", complete_archive);
-								gift_archive[num2] = false;
+								gift_archive[archiveIndex] = false;
 								remain_arch--;
-								if (tutorial == 1 && num2 == 0)
+								// 新手教程阶段领取第 0 项成就后推进教程状态至 -4 并弹出完成提示
+								if (tutorial == 1 && archiveIndex == 0)
 								{
 									tutorial = -4;
 									Crypto.Save_int_key("tutorial", -4);
@@ -845,9 +897,9 @@ public class UI_archive : MonoBehaviour
 									confirm = 2;
 								}
 							}
-							else if (selectblank != num2)
+							else if (selectblank != archiveIndex)
 							{
-								selectblank = num2;
+								selectblank = archiveIndex;
 							}
 							else
 							{
@@ -855,43 +907,44 @@ public class UI_archive : MonoBehaviour
 							}
 						}
 					}
-					if (!((float)(64 * num2 + expand_height2) - scrollPosition.y < 426f) || !((float)(64 * num2 + expand_height2) - scrollPosition.y > -48f))
+					// 垂直滚动视口裁剪：跳过可视范围之外的成就条目绘制
+					if (!((float)(64 * archiveIndex + expand_height2) - scrollPosition.y < 426f) || !((float)(64 * archiveIndex + expand_height2) - scrollPosition.y > -48f))
 					{
 						continue;
 					}
-					if (complete_archive[num2] != 0)
+					if (complete_archive[archiveIndex] != 0)
 					{
-						GUI.DrawTexture(Crypto.Rect2(216f, 32 * num2 + expand_height2, 32f, 32f), archive_complete);
+						GUI.DrawTexture(Crypto.Rect2(216f, 32 * archiveIndex + expand_height2, 32f, 32f), archive_complete);
 					}
-					else if (gift_archive[num2])
+					else if (gift_archive[archiveIndex])
 					{
-						GUI.DrawTexture(Crypto.Rect2(216f, 32 * num2 + expand_height2, 32f, 32f), archive_gift);
-						if (script_archive.aci[num2]._reward_kind == 1)
+						GUI.DrawTexture(Crypto.Rect2(216f, 32 * archiveIndex + expand_height2, 32f, 32f), archive_gift);
+						if (script_archive.aci[archiveIndex]._reward_kind == 1)
 						{
-							GUI.DrawTexture(Crypto.Rect2(424f, 32 * num2 + expand_height2 + 2, 16f, 16f), icon_coin);
+							GUI.DrawTexture(Crypto.Rect2(424f, 32 * archiveIndex + expand_height2 + 2, 16f, 16f), icon_coin);
 						}
 						else
 						{
-							GUI.DrawTexture(Crypto.Rect2(424f, 32 * num2 + expand_height2 + 2, 16f, 16f), icon_jade);
+							GUI.DrawTexture(Crypto.Rect2(424f, 32 * archiveIndex + expand_height2 + 2, 16f, 16f), icon_jade);
 						}
-						GUI.Label(Crypto.Rect2(406f, 32 * num2 + expand_height2 + 16, 40f, 16f), string.Empty + script_archive.aci[num2]._reward_amount, "txt12_0");
+						GUI.Label(Crypto.Rect2(406f, 32 * archiveIndex + expand_height2 + 16, 40f, 16f), string.Empty + script_archive.aci[archiveIndex]._reward_amount, "txt12_0");
 					}
 					else
 					{
-						if (script_archive.aci[num2]._reward_kind == 1)
+						if (script_archive.aci[archiveIndex]._reward_kind == 1)
 						{
-							GUI.DrawTexture(Crypto.Rect2(424f, 32 * num2 + expand_height2 + 2, 16f, 16f), icon_coin);
+							GUI.DrawTexture(Crypto.Rect2(424f, 32 * archiveIndex + expand_height2 + 2, 16f, 16f), icon_coin);
 						}
 						else
 						{
-							GUI.DrawTexture(Crypto.Rect2(424f, 32 * num2 + expand_height2 + 2, 16f, 16f), icon_jade);
+							GUI.DrawTexture(Crypto.Rect2(424f, 32 * archiveIndex + expand_height2 + 2, 16f, 16f), icon_jade);
 						}
-						GUI.Label(Crypto.Rect2(406f, 32 * num2 + expand_height2 + 16, 40f, 16f), string.Empty + script_archive.aci[num2]._reward_amount, "txt12_0");
-						GUI.DrawTexture(Crypto.Rect2(216f, 32 * num2 + expand_height2, 32f, 32f), bg_archiverate);
-						GUI.DrawTexture(Crypto.Rect2(219f, 32 * num2 + expand_height2 + 20, (float)rate_archive[num2] * 0.25f, 5f), gauge_rate);
-						GUI.Label(Crypto.Rect2(212f, 32 * num2 + expand_height2 + 5, 32f, 16f), string.Empty + rate_archive[num2], "txt12_w");
+						GUI.Label(Crypto.Rect2(406f, 32 * archiveIndex + expand_height2 + 16, 40f, 16f), string.Empty + script_archive.aci[archiveIndex]._reward_amount, "txt12_0");
+						GUI.DrawTexture(Crypto.Rect2(216f, 32 * archiveIndex + expand_height2, 32f, 32f), bg_archiverate);
+						GUI.DrawTexture(Crypto.Rect2(219f, 32 * archiveIndex + expand_height2 + 20, (float)rate_archive[archiveIndex] * 0.25f, 5f), gauge_rate);
+						GUI.Label(Crypto.Rect2(212f, 32 * archiveIndex + expand_height2 + 5, 32f, 16f), string.Empty + rate_archive[archiveIndex], "txt12_w");
 					}
-					GUI.Label(Crypto.Rect2(208f, 32 * num2 + expand_height2 + 8, 240f, 16f), script_archname.txt_arch[language, script_archive.aci[num2]._name], "txt12_0");
+					GUI.Label(Crypto.Rect2(208f, 32 * archiveIndex + expand_height2 + 8, 240f, 16f), script_archname.txt_arch[language, script_archive.aci[archiveIndex]._name], "txt12_0");
 				}
 				if (selectblank != -1)
 				{
@@ -909,6 +962,7 @@ public class UI_archive : MonoBehaviour
 			return;
 		}
 		GUI.enabled = true;
+		// confirm == 1：武将立绘详情弹窗
 		if (confirm == 1)
 		{
 			GUI.enabled = true;
@@ -924,6 +978,7 @@ public class UI_archive : MonoBehaviour
 				confirm = 0;
 			}
 		}
+		// confirm == 2：新手成就领奖完成提示弹窗（倒计时结束自动关闭）
 		else if (confirm == 2)
 		{
 			GUI.Box(Crypto.Rect2(112f, 140f, 256f, 32f), Language.intxt[language, 257]);

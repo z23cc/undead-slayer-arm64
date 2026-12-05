@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// 剧情过场镜头后拉推镜控制器（用于 Story_4 场景）。
+/// 负责以 30° 透视投影沿 Z 轴加速后退，在指定景深区间淡入淡出 26 岁夏侯惇的角色特写立绘与对白，并提供 NEXT 跳过按钮。
+/// </summary>
 public class Cam_Move_story2 : MonoBehaviour
 {
 	public Texture2D cha_cutin;
@@ -24,13 +28,16 @@ public class Cam_Move_story2 : MonoBehaviour
 
 	private string speech;
 
+	/// <summary>
+	/// 初始化 30° 透视投影矩阵，并按通关进度选择新档序章或尾声版本的夏侯惇立绘与台词。
+	/// </summary>
 	private void Start()
 	{
 		base.GetComponent<Camera>().projectionMatrix = Matrix4x4.Perspective(30f, 1.5f, 0.01f, 10f);
 		language = PlayerPrefs.GetInt("language");
 		chaname = Language.intxt[language, 71] + " , 26 " + Language.intxt[language, 361];
-		int num = Crypto.Load_int_key("n06");
-		if (num != -1)
+		int maxStageIndex = Crypto.Load_int_key(SaveKeys.MaxStageIndex);
+		if (maxStageIndex != -1)
 		{
 			Object.Destroy(GameObject.Find("back_head"));
 			cha_cutin = Resources.Load("cc_cha3") as Texture2D;
@@ -42,11 +49,17 @@ public class Cam_Move_story2 : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 立即将角色立绘透明度清零，供切场前隐藏特写使用。
+	/// </summary>
 	public void ShowOff()
 	{
 		color_alpha = 0f;
 	}
 
+	/// <summary>
+	/// 驱动镜头沿 -Z 方向加速后拉并在 z &lt; -4f 时触发 2 秒转场，同时控制立绘透明度渐变。
+	/// </summary>
 	private void Update()
 	{
 		updelay += Time.deltaTime * 0.1f;
@@ -78,6 +91,9 @@ public class Cam_Move_story2 : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 在镜头行进至 z ∈ [-3.2f, -1.2f) 区间时展示角色特写与对白，并持续提供右下角 NEXT 跳过按钮。
+	/// </summary>
 	private void OnGUI()
 	{
 		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));

@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// Boss 怪物静态数值配置结构体（供 DB_Boss 与 AI_Boss01 使用），涵盖等级、最大血量、三套攻击的威力/射程/冲刺/移动攻击向量/附加特效/碰撞开关以及各状态动画倍速。
+/// </summary>
 public struct bossmonster
 {
 	public short _level;

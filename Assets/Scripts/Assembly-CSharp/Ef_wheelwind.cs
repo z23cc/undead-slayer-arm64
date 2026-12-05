@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 旋风斩/飓风技能的 2×2 UV 循环序列帧特效：快速扩张至 1.8 倍尺寸，并在第 0、3 帧间歇开启触发碰撞体，持续 1.6 秒后自动重置失活。
+/// </summary>
 public class Ef_wheelwind : MonoBehaviour
 {
 	private int index;
@@ -36,6 +39,7 @@ public class Ef_wheelwind : MonoBehaviour
 		size = Vector2.one * 0.5f;
 	}
 
+	/// <summary>控制旋风放大显现、超时复位、16 FPS 的 2×2 UV 循环以及间隔伤害碰撞体开关。</summary>
 	private void Update()
 	{
 		if (mytransform.localScale.x > 1f)

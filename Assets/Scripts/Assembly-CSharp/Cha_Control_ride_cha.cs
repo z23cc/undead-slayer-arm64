@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 骑乘奖励关（马战）主角控制器，负责贴合战马移动、左右挥枪攻击、灵魂石/金币统计与结算演出。
+/// </summary>
 public class Cha_Control_ride_cha : MonoBehaviour
 {
 	public Transform horseSpine;
@@ -60,6 +63,7 @@ public class Cha_Control_ride_cha : MonoBehaviour
 
 	public int count_behit;
 
+	/// <summary>保持对象跨场景存活以便向结算界面传递统计数据，并缓存核心组件。</summary>
 	private void Awake()
 	{
 		Object.DontDestroyOnLoad(base.gameObject);
@@ -67,6 +71,7 @@ public class Cha_Control_ride_cha : MonoBehaviour
 		myanimation = base.GetComponent<Animation>();
 	}
 
+	/// <summary>绑定骑乘关相关组件、配置动画层级，并生成顶部进度条与灵魂石计数文本。</summary>
 	private void Start()
 	{
 		script_cam = Camera.main.GetComponent<Cam_Move_ride>();
@@ -81,18 +86,20 @@ public class Cha_Control_ride_cha : MonoBehaviour
 		myanimation.Play("ride1");
 		myanimation["attack_ride1"].speed = 0.3f;
 		myanimation["attack_ride2"].speed = 0.3f;
+		// 攻击动画置于 layer 1，覆盖底层骑乘待机/奔跑动作
 		myanimation["attack_ride1"].layer = 1;
 		myanimation["attack_ride2"].layer = 1;
 		gauge_navi = script_pack.CreatCustomPlane(Vector2.one * 0.12f, 0f, new Vector3(-1.36f, 2.9f, 1.5f), new Vector2(0.8125f, 0.9375f), new Vector2(0.875f, 1f), "navi_gauge", null, 0f, 0);
 		script_pack.CreatCustomPlane(new Vector2(1.6f, 0.1f), 0f, new Vector3(-0.64f, 2.9f, 1.8f), new Vector2(0f, 0.375f), new Vector2(1f, 0.4375f), "navi", null, 0f, 0);
 		script_pack.CreatCustomPlane(Vector2.one * 0.15f, 0f, new Vector3(0.53f, 2.9f, 2.1f), new Vector2(0.75f, 0.9375f), new Vector2(0.8125f, 1f), "icon_soul", null, 0f, 0);
-		GameObject gameObject = Resources.Load("stagenum_cave") as GameObject;
-		Transform transform = (Transform)Object.Instantiate(gameObject.transform, gameObject.transform.localPosition, Quaternion.identity);
-		transform.position += Vector3.right * 0.34f;
-		stage_num = transform.GetComponent<TextMesh>();
+		GameObject stageNumPrefab = Resources.Load("stagenum_cave") as GameObject;
+		Transform stageNumInstance = (Transform)Object.Instantiate(stageNumPrefab.transform, stageNumPrefab.transform.localPosition, Quaternion.identity);
+		stageNumInstance.position += Vector3.right * 0.34f;
+		stage_num = stageNumInstance.GetComponent<TextMesh>();
 		stage_num.text = "0";
 	}
 
+	/// <summary>未冲线时受到敌人攻击，扣除 3 颗灵魂石。</summary>
 	public void Damaged()
 	{
 		if (!isfinish)
@@ -101,6 +108,7 @@ public class Cha_Control_ride_cha : MonoBehaviour
 		}
 	}
 
+	/// <summary>冷却结束且处于地面高度时，向左侧或右侧挥枪攻击并触发刀光特效。</summary>
 	public void Attack(bool _isright)
 	{
 		if (attackdelay <= 0f && mytransform.position.y < 0.01f)
@@ -121,11 +129,13 @@ public class Cha_Control_ride_cha : MonoBehaviour
 		}
 	}
 
+	/// <summary>增减灵魂石总数（下限为 0），并按变化值区分拾取金币、受击扣分与击杀怪物统计。</summary>
 	public void GetSoulStone(int a)
 	{
 		amount_soulstone = Mathf.Max(0, amount_soulstone + a);
 		if (a == 1)
 		{
+			// +1 表示拾取赛道金币/灵魂石
 			ef_souleat.GetComponent<LegacyParticleEmitter>().emit = true;
 			script_twirl.TwirlOn(4, 4, 20, false);
 			base.GetComponent<AudioSource>().Play();
@@ -134,6 +144,7 @@ public class Cha_Control_ride_cha : MonoBehaviour
 		}
 		else if (a < 0)
 		{
+			// 负值表示受击或落马惩罚
 			screen_effect.gameObject.SetActive(true);
 			script_cam.Hitcam();
 			ef_damage.GetComponent<LegacyParticleEmitter>().emit = true;
@@ -141,12 +152,14 @@ public class Cha_Control_ride_cha : MonoBehaviour
 		}
 		else
 		{
+			// 其余正值表示击杀赛道怪物奖励
 			count_monster++;
 		}
 		stage_num.text = amount_soulstone.ToString();
 		particledelay = 0.5f;
 	}
 
+	/// <summary>触发受障碍撞击/跌退效果，扣除 3 颗灵魂石并进入 1 秒保护冷却。</summary>
 	public void FallDown()
 	{
 		if (!isfinish && falldowndelay <= 0f)
@@ -157,16 +170,19 @@ public class Cha_Control_ride_cha : MonoBehaviour
 		}
 	}
 
+	/// <summary>标记骑乘关到达终点。</summary>
 	public void Finish()
 	{
 		isfinish = true;
 	}
 
+	/// <summary>动画事件回调：通知结算场景钱袋对象播放拾取动画。</summary>
 	public void RisePocket()
 	{
 		GameObject.FindWithTag("dummy").GetComponent<Obj_Pocket>().PickPocket();
 	}
 
+	/// <summary>终点过场：销毁长枪并排队播放勒马、下马、抛币与结算待机动画。</summary>
 	public void CrynStop()
 	{
 		script_twirl.TwirlOff();
@@ -175,14 +191,15 @@ public class Cha_Control_ride_cha : MonoBehaviour
 		myanimation["ride2"].speed = 0.16f;
 		myanimation["ride2"].wrapMode = WrapMode.Once;
 		myanimation.Play("ride2");
-		AnimationState animationState = myanimation.PlayQueued("getoff_horse");
-		animationState.speed = 0.15f;
-		animationState = myanimation.PlayQueued("risecoin");
-		animationState.speed = 0.2f;
-		animationState = myanimation.PlayQueued("idle_ridestage");
-		animationState.speed = 0.1f;
+		AnimationState queuedAnimState = myanimation.PlayQueued("getoff_horse");
+		queuedAnimState.speed = 0.15f;
+		queuedAnimState = myanimation.PlayQueued("risecoin");
+		queuedAnimState.speed = 0.2f;
+		queuedAnimState = myanimation.PlayQueued("idle_ridestage");
+		queuedAnimState.speed = 0.1f;
 	}
 
+	/// <summary>推进关卡进度指示器、同步角色贴合马背骨骼，并更新各类冷却与特效计时器。</summary>
 	private void Update()
 	{
 		if (!isfinish)

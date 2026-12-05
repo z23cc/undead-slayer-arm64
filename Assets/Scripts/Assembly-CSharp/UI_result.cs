@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// 关卡结算界面控制器：解析通关结果与三星任务评定、播放奖励面板与星级动画、
+/// 滚动累计金币与英雄经验升级，并在开箱结束后提供返回地图、重玩、铁匠铺、技能与训练跳转入口。
+/// </summary>
 public class UI_result : MonoBehaviour
 {
 	private float show_delay;
@@ -106,65 +110,78 @@ public class UI_result : MonoBehaviour
 
 	private int cur_difficulty;
 
+	/// <summary>
+	/// 解码本场通关结果与三星任务标记，与历史通关评定合并写回存档，并按关卡类型清理不适用的宠物展示对象。
+	/// </summary>
 	private void Awake()
 	{
-		int num = Crypto.Load_int_key("stage_clear");
-		cur_difficulty = Crypto.Load_int_key("n14");
-		isclear = (short)(num / 1000);
-		clear_grade = num % 1000;
+		// stage_clear 编码规则：千位以上为结果/奖励类型（-1=封印之洞无尽模式，0=战败，>0=胜利礼盒类型），后三位为 3 项任务达成标记
+		int stageClearCode = Crypto.Load_int_key("stage_clear");
+		cur_difficulty = Crypto.Load_int_key(SaveKeys.CurrentDifficulty);
+		isclear = (short)(stageClearCode / 1000);
+		clear_grade = stageClearCode % 1000;
 		for (int i = 0; i < 3; i++)
 		{
 			mission_archive_current[i] = (short)(clear_grade % 10);
 			clear_grade /= 10;
 		}
-		int[] intArray = PlayerPrefsX.GetIntArray("n15");
+		int[] stageClearGrades = PlayerPrefsX.GetIntArray(SaveKeys.StageClearGrades);
 		cur_stage_index = Crypto.Load_int_key("cur_stage_index");
 		cur_stage_kind = Crypto.Load_int_key("cur_stage_kind");
-		max_stage_index = Crypto.Load_int_key("n06");
-		int num2 = 0;
+		max_stage_index = Crypto.Load_int_key(SaveKeys.MaxStageIndex);
+		int previousGradeCode = 0;
 		if (cur_stage_kind > 5)
 		{
+			// 特殊关卡类型（>5）不展示宠物，也不计入普通关卡三星评定
 			Object.Destroy(GameObject.Find("pet_horse_UI"));
 			Object.Destroy(GameObject.Find("pet_eagle_UI"));
 		}
 		else
 		{
+			// 第 6 关（索引 5）前尚未解锁老鹰宠物，移除对应展示模型
 			if (max_stage_index < 5)
 			{
 				Object.Destroy(GameObject.Find("pet_eagle_UI"));
 			}
-			num2 = intArray[cur_stage_index];
+			previousGradeCode = stageClearGrades[cur_stage_index];
 			for (int j = 0; j < 3; j++)
 			{
-				mission_archive_already[j] = (short)(num2 % 10);
-				num2 /= 10;
+				mission_archive_already[j] = (short)(previousGradeCode % 10);
+				previousGradeCode /= 10;
 			}
-			int num3 = 0;
+			// 将历史评定与本次评定按个/十/百位合并（111 表示三星完美通关）
+			int mergedGradeCode = 0;
 			if (mission_archive_already[2] + mission_archive_current[2] > 0)
 			{
-				num3 += 100;
+				mergedGradeCode += 100;
 			}
 			if (mission_archive_already[1] + mission_archive_current[1] > 0)
 			{
-				num3 += 10;
+				mergedGradeCode += 10;
 			}
 			if (mission_archive_already[0] + mission_archive_current[0] > 0)
 			{
-				num3++;
+				mergedGradeCode++;
 			}
-			intArray[cur_stage_index] = num3;
-			PlayerPrefsX.SetIntArray("n15", intArray);
+			stageClearGrades[cur_stage_index] = mergedGradeCode;
+			PlayerPrefsX.SetIntArray(SaveKeys.StageClearGrades, stageClearGrades);
 		}
 		Time.timeScale = 1f;
 	}
 
+	/// <summary>
+	/// 界面激活时刷新持有金币与曲玉数，并启用武器背包界面。
+	/// </summary>
 	private void OnEnable()
 	{
-		coin = Crypto.Load_int_key("n17");
-		jade = Crypto.Load_int_key("n24");
+		coin = Crypto.Load_int_key(SaveKeys.Coin);
+		jade = Crypto.Load_int_key(SaveKeys.Jade);
 		inven_weapon.gameObject.GetComponent<Inventory_Weapon>().EnableGUI();
 	}
 
+	/// <summary>
+	/// 初始化音频与战利品差值，检测新技能/训练提示状态，并依据胜负与关卡难度计算过关金币与经验奖励。
+	/// </summary>
 	private void Start()
 	{
 		language = PlayerPrefs.GetInt("language");
@@ -172,11 +189,13 @@ public class UI_result : MonoBehaviour
 		AudioListener.volume = PlayerPrefs.GetFloat("vol_master");
 		dropcoin = Crypto.Load_int_key("dropcoin");
 		dropjade = Crypto.Load_int_key("dropjade");
+		// 先扣除本场战利品，待金币滚字结算完成后再统一加回展示
 		coin -= dropcoin;
 		jade -= dropjade;
-		chalv = Crypto.Load_int_key("n47");
-		chaexp = Crypto.Load_int_key("n11");
+		chalv = Crypto.Load_int_key(SaveKeys.HeroLevel);
+		chaexp = Crypto.Load_int_key(SaveKeys.HeroExp);
 		getexp_f = chaexp;
+		// 19 级前逢奇数级解锁新技能，校验战斗中记录的升级标记
 		if (chalv < 19)
 		{
 			changelevel = Crypto.Load_int_key("changelevel");
@@ -192,42 +211,45 @@ public class UI_result : MonoBehaviour
 		Crypto.Save_int_key("changelevel", 0);
 		if (isclear == -1)
 		{
-			int num = Crypto.Load_int_key("score_cave");
+			// 封印之洞无尽模式结算，不发放普通关卡胜负奖励
+			int caveScore = Crypto.Load_int_key("score_cave");
 			changelevel = 0;
 			return;
 		}
 		if (isclear == 0)
 		{
+			// 战败结算：播放失败音乐并检查 6 项训练是否已全部达到 10 级满级
 			getcoin = 0;
 			getexp = 0;
 			base.GetComponent<AudioSource>().clip = bgm_defeat;
 			base.GetComponent<AudioSource>().Play();
-			curtraining = PlayerPrefsX.GetIntArray("n20");
-			int num2 = 0;
+			curtraining = PlayerPrefsX.GetIntArray(SaveKeys.TrainingLevels);
+			int maxedTrainingCount = 0;
 			for (int i = 0; i < 6 && curtraining[i] >= 10; i++)
 			{
-				num2++;
+				maxedTrainingCount++;
 			}
-			if (num2 == 6)
+			if (maxedTrainingCount == 6)
 			{
 				trainmax = true;
 			}
 			return;
 		}
-		float num3 = 1f;
+		// 胜利结算：按难度倍率（普通 1.0x / 困难 1.1x / 地狱 1.5x）计算过关金币与经验
+		float difficultyCoinMultiplier = 1f;
 		switch (cur_difficulty)
 		{
 		case 0:
-			num3 = 1f;
+			difficultyCoinMultiplier = 1f;
 			break;
 		case 1:
-			num3 = 1.1f;
+			difficultyCoinMultiplier = 1.1f;
 			break;
 		case 2:
-			num3 = 1.5f;
+			difficultyCoinMultiplier = 1.5f;
 			break;
 		}
-		getcoin = (int)((float)(cur_stage_index * 2 + 100) * num3);
+		getcoin = (int)((float)(cur_stage_index * 2 + 100) * difficultyCoinMultiplier);
 		getexp = (cur_stage_index + 5) * 20;
 		base.GetComponent<AudioSource>().clip = bgm_victory;
 		base.GetComponent<AudioSource>().Play();
@@ -236,26 +258,41 @@ public class UI_result : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 显示底部后续跳转按钮（由开箱/结算流程回调）。
+	/// </summary>
 	public void GoNext()
 	{
 		gonext = true;
 	}
 
+	/// <summary>
+	/// 同步界面显示的曲玉余额（供商城界面回调）。
+	/// </summary>
 	public void AmountJade(int _jade)
 	{
 		jade = _jade;
 	}
 
+	/// <summary>
+	/// 同步界面显示的金币余额（供商城界面回调）。
+	/// </summary>
 	public void AmountCoin(int _coin)
 	{
 		coin = _coin;
 	}
 
+	/// <summary>
+	/// 标记本场礼盒开出强化石/宝石，用于展示铁匠铺跳转入口。
+	/// </summary>
 	public void GetGem()
 	{
 		b_getgem = true;
 	}
 
+	/// <summary>
+	/// 驱动奖励面板滑入、三星图标逐个弹入特效、延迟 3 秒开箱以及金币/经验滚字与升级保存。
+	/// </summary>
 	private void Update()
 	{
 		if (!movefinish)
@@ -263,6 +300,7 @@ public class UI_result : MonoBehaviour
 			posX = Mathf.MoveTowards(posX, 270f, Time.deltaTime * 1200f);
 			if (posX == 270f && isclear > 0)
 			{
+				// 面板到位后依次播放 3 颗任务星从大缩小的入场动画及达成粒子特效
 				icon_size[0] = Mathf.MoveTowards(icon_size[0], 0f, Time.deltaTime * 800f);
 				if (icon_size[0] == 0f)
 				{
@@ -311,6 +349,7 @@ public class UI_result : MonoBehaviour
 		}
 		if (!openbox)
 		{
+			// 延迟 3 秒后：胜利播放主角开宝箱动画，失败或无尽模式直接展示导航按钮
 			if (isclear > 0)
 			{
 				if (show_delay > 3f)
@@ -335,6 +374,7 @@ public class UI_result : MonoBehaviour
 		}
 		if (getpoint)
 		{
+			// 阶段一：过关金币滚动累加，完成后统一入账并转入经验结算
 			getcoin_f += Time.deltaTime * 50f;
 			if (getcoin_f >= (float)getcoin)
 			{
@@ -348,6 +388,7 @@ public class UI_result : MonoBehaviour
 		}
 		else
 		{
+			// 阶段二：经验条滚动与英雄升级（199 级封顶，每级需求经验 = chalv * 100）
 			if (!startexpgain)
 			{
 				return;
@@ -358,7 +399,7 @@ public class UI_result : MonoBehaviour
 				chaexp = 0;
 				getexp_f = 0f;
 				getexp = 0;
-				Crypto.Save_int_key("n11", 0);
+				Crypto.Save_int_key(SaveKeys.HeroExp, 0);
 				return;
 			}
 			getexp_f += Time.deltaTime * (float)(cur_stage_index * 20 + 50);
@@ -366,14 +407,14 @@ public class UI_result : MonoBehaviour
 			{
 				getexp_f = (float)getexp + (float)chaexp;
 				startexpgain = false;
-				Crypto.Save_int_key("n11", (int)getexp_f);
+				Crypto.Save_int_key(SaveKeys.HeroExp, (int)getexp_f);
 			}
 			else if (getexp_f >= (float)(chalv * 100))
 			{
 				getexp_f = 0f;
 				getexp -= chalv * 100;
 				chalv++;
-				Crypto.Save_int_key("n47", chalv);
+				Crypto.Save_int_key(SaveKeys.HeroLevel, chalv);
 				if (chalv >= 19)
 				{
 					changelevel = 0;
@@ -386,6 +427,9 @@ public class UI_result : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 打开内购商城弹窗并传入商品分类编号。
+	/// </summary>
 	public void CashShopOn(int _kind)
 	{
 		Crypto.Save_int_key("cashshopkind", _kind);
@@ -396,11 +440,17 @@ public class UI_result : MonoBehaviour
 		Object.Instantiate(cashshop.transform, Vector3.zero, Quaternion.identity);
 	}
 
+	/// <summary>
+	/// 允许显示顶部金币/曲玉资产栏及内购商城入口。
+	/// </summary>
 	public void OpenShop()
 	{
 		b_openshop = true;
 	}
 
+	/// <summary>
+	/// 绘制关卡编号、资产栏、过关奖励与战利品面板、经验条、三星任务动画以及底部场景跳转按钮。
+	/// </summary>
 	private void OnGUI()
 	{
 		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
@@ -470,6 +520,7 @@ public class UI_result : MonoBehaviour
 		}
 		if (isclear == 0)
 		{
+			// 战败时显示“重新挑战”按钮，并将左侧提示按钮左移 76 逻辑像素
 			icon_pluspos = 76;
 			GUI.DrawTexture(Crypto.Rect2(324f, 250f, 64f, 64f), img_bts[1]);
 			if (GUI.Button(Crypto.Rect2(324f, 250f, 64f, 64f), Language.intxt[language, 201], bt_empty))
@@ -479,6 +530,7 @@ public class UI_result : MonoBehaviour
 		}
 		else if ((isclear == 2 || b_getgem) && max_stage_index >= 3)
 		{
+			// 解锁铁匠铺（第 4 关起）且本场获得强化石或特定奖励时，显示“铁匠铺”快捷入口
 			icon_pluspos = 76;
 			GUI.DrawTexture(Crypto.Rect2(324f, 250f, 64f, 64f), img_bts[3]);
 			if (GUI.Button(Crypto.Rect2(324f, 250f, 64f, 64f), Language.intxt[language, 398], bt_empty))
@@ -488,6 +540,7 @@ public class UI_result : MonoBehaviour
 		}
 		if (changelevel == 1)
 		{
+			// 升级解锁新技能时，显示“技能”按钮及引导气泡
 			GUI.DrawTexture(Crypto.Rect2(324 - icon_pluspos, 250f, 64f, 64f), img_bts[2]);
 			if (GUI.Button(Crypto.Rect2(324 - icon_pluspos, 250f, 64f, 64f), Language.intxt[language, 395], bt_empty))
 			{
@@ -498,6 +551,7 @@ public class UI_result : MonoBehaviour
 		}
 		else if (isclear == 0 && max_stage_index >= 3 && !trainmax)
 		{
+			// 战败且训练尚未全满时，显示“训练”按钮及引导气泡
 			GUI.DrawTexture(Crypto.Rect2(324 - icon_pluspos, 250f, 64f, 64f), img_bts[4]);
 			if (GUI.Button(Crypto.Rect2(324 - icon_pluspos, 250f, 64f, 64f), Language.intxt[language, 397], bt_empty))
 			{

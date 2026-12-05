@@ -3,6 +3,10 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// 运行时/编辑期纹理合批打包工具组件，按 Shader 将子节点网格的主贴图与光照贴图合并为图集，
+/// 并自动重映射各子网格的 UV 与 UV2 坐标以减少绘制调用。
+/// </summary>
 [ExecuteInEditMode]
 public class TexturePacker : MonoBehaviour
 {
@@ -20,56 +24,63 @@ public class TexturePacker : MonoBehaviour
 
 	private Dictionary<Material, Rect> generatedUV2s = new Dictionary<Material, Rect>();
 
+	/// <summary>
+	/// 收集子节点所有 MeshFilter 材质，为纯色材质生成 4×4 贴图并按 Shader 打包主贴图与 _LightMap 图集，
+	/// 最后替换材质并按图集矩形重映射各子网格的 UV / UV2。
+	/// </summary>
 	private void Start()
 	{
-		List<Component> list = new List<Component>();
-		list.AddRange(GetComponentsInChildren(typeof(MeshFilter)));
-		for (int i = 0; i < list.Count; i++)
+		// 第一阶段：收集所有子节点网格并按 Shader 归类可合批的材质
+		List<Component> meshFilters = new List<Component>();
+		meshFilters.AddRange(GetComponentsInChildren(typeof(MeshFilter)));
+		for (int i = 0; i < meshFilters.Count; i++)
 		{
-			Renderer renderer = list[i].GetComponent<Renderer>();
-			Vector2[] uv = ((MeshFilter)list[i]).mesh.uv2;
-			if ((uv == null || uv.Length == 0) && generateLightMapUVs)
+			Renderer meshRenderer = meshFilters[i].GetComponent<Renderer>();
+			Vector2[] lightmapUvs = ((MeshFilter)meshFilters[i]).mesh.uv2;
+			if ((lightmapUvs == null || lightmapUvs.Length == 0) && generateLightMapUVs)
 			{
-				Vector2[] uv2 = ((MeshFilter)list[i]).mesh.uv;
-				uv = new Vector2[uv2.Length];
-				Array.Copy(uv2, uv, uv2.Length);
-				((MeshFilter)list[i]).mesh.uv2 = uv;
+				Vector2[] primaryUvs = ((MeshFilter)meshFilters[i]).mesh.uv;
+				lightmapUvs = new Vector2[primaryUvs.Length];
+				Array.Copy(primaryUvs, lightmapUvs, primaryUvs.Length);
+				((MeshFilter)meshFilters[i]).mesh.uv2 = lightmapUvs;
 			}
-			bool flag = true;
-			if (!(renderer != null) || !renderer.enabled || !(renderer.material != null))
+			bool onlyGeneratedColorTextures = true;
+			if (!(meshRenderer != null) || !meshRenderer.enabled || !(meshRenderer.material != null))
 			{
 				continue;
 			}
-			Material[] sharedMaterials = renderer.sharedMaterials;
+			Material[] sharedMaterials = meshRenderer.sharedMaterials;
 			if (sharedMaterials == null)
 			{
 				continue;
 			}
-			Material[] array = sharedMaterials;
-			foreach (Material material in array)
+			Material[] materialsToInspect = sharedMaterials;
+			foreach (Material material in materialsToInspect)
 			{
 				if (generateColorTextures)
 				{
 					if (material.mainTexture == null)
 					{
-						Texture2D texture2D = new Texture2D(4, 4);
-						for (int k = 0; k < texture2D.height; k++)
+						// 为无主贴图的纯色材质生成 4×4 纯色贴图，便于与其他贴图一同打入图集
+						Texture2D solidColorTex = new Texture2D(4, 4);
+						for (int y = 0; y < solidColorTex.height; y++)
 						{
-							for (int l = 0; l < texture2D.width; l++)
+							for (int x = 0; x < solidColorTex.width; x++)
 							{
-								texture2D.SetPixel(l, k, material.color);
+								solidColorTex.SetPixel(x, y, material.color);
 							}
 						}
-						texture2D.Apply();
-						material.SetTexture("_MainTex", texture2D);
+						solidColorTex.Apply();
+						material.SetTexture("_MainTex", solidColorTex);
 						material.color = Color.white;
 					}
 					else
 					{
-						flag = false;
+						onlyGeneratedColorTextures = false;
 					}
 				}
-				if (((material.HasProperty("_LightMap") && (((MeshFilter)list[i]).mesh.uv2.Length != 0 || generateLightMapUVs) && material.GetTexture("_LightMap") != null) || !material.HasProperty("_LightMap")) && material.mainTextureScale == new Vector2(1f, 1f) && material.mainTextureOffset == Vector2.zero && material.shader != null && material.mainTexture != null)
+				// 仅合批未缩放/未偏移（Scale=(1,1)、Offset=(0,0)）且贴图齐全的材质
+				if (((material.HasProperty("_LightMap") && (((MeshFilter)meshFilters[i]).mesh.uv2.Length != 0 || generateLightMapUVs) && material.GetTexture("_LightMap") != null) || !material.HasProperty("_LightMap")) && material.mainTextureScale == new Vector2(1f, 1f) && material.mainTextureOffset == Vector2.zero && material.shader != null && material.mainTexture != null)
 				{
 					if (shaderToMaterial.ContainsKey(material.shader))
 					{
@@ -80,101 +91,107 @@ public class TexturePacker : MonoBehaviour
 					shaderToMaterial[material.shader].Add(material);
 				}
 			}
-			if (generateColorTextures && flag)
+			// 若该网格全部材质均为自动生成的纯色贴图，将 UV 收敛到色块中心 (0.5, 0.5) 防止边缘采样渗色
+			if (generateColorTextures && onlyGeneratedColorTextures)
 			{
-				Vector2[] uv3 = ((MeshFilter)list[i]).mesh.uv;
-				for (int m = 0; m < uv3.Length; m++)
+				Vector2[] meshUvs = ((MeshFilter)meshFilters[i]).mesh.uv;
+				for (int uvIndex = 0; uvIndex < meshUvs.Length; uvIndex++)
 				{
-					uv3[m] = new Vector2(0.5f, 0.5f);
+					meshUvs[uvIndex] = new Vector2(0.5f, 0.5f);
 				}
-				((MeshFilter)list[i]).mesh.uv = uv3;
+				((MeshFilter)meshFilters[i]).mesh.uv = meshUvs;
 			}
 		}
-		foreach (Shader key in shaderToMaterial.Keys)
+		// 第二阶段：按 Shader 分别打包主贴图图集与 _LightMap 图集，记录原材质对应的 UV 矩形
+		foreach (Shader shader in shaderToMaterial.Keys)
 		{
-			Texture2D texture2D2 = new Texture2D(1024, 1024);
-			Texture2D[] array2 = new Texture2D[shaderToMaterial[key].Count];
-			generatedMaterials[key] = new Material(key);
-			for (int n = 0; n < array2.Length; n++)
+			Texture2D atlasTexture = new Texture2D(1024, 1024);
+			Texture2D[] sourceTextures = new Texture2D[shaderToMaterial[shader].Count];
+			generatedMaterials[shader] = new Material(shader);
+			for (int texIndex = 0; texIndex < sourceTextures.Length; texIndex++)
 			{
-				array2[n] = shaderToMaterial[key][n].mainTexture as Texture2D;
+				sourceTextures[texIndex] = shaderToMaterial[shader][texIndex].mainTexture as Texture2D;
 			}
-			Rect[] array3 = texture2D2.PackTextures(array2, 0, 2048);
-			texture2D2.Apply();
-			generatedMaterials[key].CopyPropertiesFromMaterial(shaderToMaterial[key][0]);
-			generatedMaterials[key].mainTexture = texture2D2;
-			generatedMaterials[key].color = generatedMaterialColor;
-			for (int num = 0; num < array2.Length; num++)
+			Rect[] mainAtlasRects = atlasTexture.PackTextures(sourceTextures, 0, 2048);
+			atlasTexture.Apply();
+			generatedMaterials[shader].CopyPropertiesFromMaterial(shaderToMaterial[shader][0]);
+			generatedMaterials[shader].mainTexture = atlasTexture;
+			generatedMaterials[shader].color = generatedMaterialColor;
+			for (int lightmapIndex = 0; lightmapIndex < sourceTextures.Length; lightmapIndex++)
 			{
-				if (shaderToMaterial[key][num].HasProperty("_LightMap"))
+				if (shaderToMaterial[shader][lightmapIndex].HasProperty("_LightMap"))
 				{
-					array2[num] = shaderToMaterial[key][num].GetTexture("_LightMap") as Texture2D;
+					sourceTextures[lightmapIndex] = shaderToMaterial[shader][lightmapIndex].GetTexture("_LightMap") as Texture2D;
 				}
 			}
-			texture2D2 = new Texture2D(1024, 1024);
-			Rect[] array4 = texture2D2.PackTextures(array2, 0, 2048);
-			texture2D2.Apply();
-			if (generatedMaterials[key].HasProperty("_LightMap"))
+			atlasTexture = new Texture2D(1024, 1024);
+			Rect[] lightmapAtlasRects = atlasTexture.PackTextures(sourceTextures, 0, 2048);
+			atlasTexture.Apply();
+			if (generatedMaterials[shader].HasProperty("_LightMap"))
 			{
-				generatedMaterials[key].SetTexture("_LightMap", texture2D2);
+				generatedMaterials[shader].SetTexture("_LightMap", atlasTexture);
 			}
-			for (int num2 = 0; num2 < array2.Length; num2++)
+			for (int rectIndex = 0; rectIndex < sourceTextures.Length; rectIndex++)
 			{
-				generatedUVs[shaderToMaterial[key][num2]] = array3[num2];
-				generatedUV2s[shaderToMaterial[key][num2]] = array4[num2];
+				generatedUVs[shaderToMaterial[shader][rectIndex]] = mainAtlasRects[rectIndex];
+				generatedUV2s[shaderToMaterial[shader][rectIndex]] = lightmapAtlasRects[rectIndex];
 			}
 		}
-		for (int num3 = 0; num3 < list.Count; num3++)
+		// 第三阶段：遍历网格子网格，替换合批后的共享材质并按去重顶点索引重映射 UV / UV2
+		for (int meshIndex = 0; meshIndex < meshFilters.Count; meshIndex++)
 		{
-			int subMeshCount = ((MeshFilter)list[num3]).mesh.subMeshCount;
-			Material[] sharedMaterials2 = list[num3].gameObject.GetComponent<Renderer>().sharedMaterials;
-			Vector2[] uv2 = ((MeshFilter)list[num3]).mesh.uv;
-			Vector2[] uv = ((MeshFilter)list[num3]).mesh.uv2;
-			for (int num4 = 0; num4 < subMeshCount; num4++)
+			int subMeshCount = ((MeshFilter)meshFilters[meshIndex]).mesh.subMeshCount;
+			Material[] meshMaterials = meshFilters[meshIndex].gameObject.GetComponent<Renderer>().sharedMaterials;
+			Vector2[] meshPrimaryUvs = ((MeshFilter)meshFilters[meshIndex]).mesh.uv;
+			Vector2[] meshLightmapUvs = ((MeshFilter)meshFilters[meshIndex]).mesh.uv2;
+			for (int subMeshIndex = 0; subMeshIndex < subMeshCount; subMeshIndex++)
 			{
-				if (!generatedUVs.ContainsKey(sharedMaterials2[num4]))
+				if (!generatedUVs.ContainsKey(meshMaterials[subMeshIndex]))
 				{
 					continue;
 				}
-				Rect rect = generatedUVs[sharedMaterials2[num4]];
-				Rect rect2 = generatedUV2s[sharedMaterials2[num4]];
-				int[] array5 = DeleteDuplicates(((MeshFilter)list[num3]).mesh.GetTriangles(num4)) as int[];
-				sharedMaterials2[num4] = generatedMaterials[list[num3].gameObject.GetComponent<Renderer>().sharedMaterials[num4].shader];
-				int[] array6 = array5;
-				foreach (int num6 in array6)
+				Rect mainUvRect = generatedUVs[meshMaterials[subMeshIndex]];
+				Rect lightmapUvRect = generatedUV2s[meshMaterials[subMeshIndex]];
+				int[] uniqueVertexIndices = DeleteDuplicates(((MeshFilter)meshFilters[meshIndex]).mesh.GetTriangles(subMeshIndex)) as int[];
+				meshMaterials[subMeshIndex] = generatedMaterials[meshFilters[meshIndex].gameObject.GetComponent<Renderer>().sharedMaterials[subMeshIndex].shader];
+				int[] vertexIndicesToRemap = uniqueVertexIndices;
+				foreach (int vertexIndex in vertexIndicesToRemap)
 				{
-					uv2[num6] = new Vector2(uv2[num6].x * rect.width + rect.x, uv2[num6].y * rect.height + rect.y);
-					if (uv != null && uv.Length != 0)
+					meshPrimaryUvs[vertexIndex] = new Vector2(meshPrimaryUvs[vertexIndex].x * mainUvRect.width + mainUvRect.x, meshPrimaryUvs[vertexIndex].y * mainUvRect.height + mainUvRect.y);
+					if (meshLightmapUvs != null && meshLightmapUvs.Length != 0)
 					{
-						uv[num6] = new Vector2(uv[num6].x * rect2.width + rect2.x, uv[num6].y * rect2.height + rect2.y);
+						meshLightmapUvs[vertexIndex] = new Vector2(meshLightmapUvs[vertexIndex].x * lightmapUvRect.width + lightmapUvRect.x, meshLightmapUvs[vertexIndex].y * lightmapUvRect.height + lightmapUvRect.y);
 					}
 				}
 			}
-			list[num3].gameObject.GetComponent<Renderer>().sharedMaterials = sharedMaterials2;
-			((MeshFilter)list[num3]).mesh.uv = uv2;
-			if (uv != null && uv.Length != 0)
+			meshFilters[meshIndex].gameObject.GetComponent<Renderer>().sharedMaterials = meshMaterials;
+			((MeshFilter)meshFilters[meshIndex]).mesh.uv = meshPrimaryUvs;
+			if (meshLightmapUvs != null && meshLightmapUvs.Length != 0)
 			{
-				((MeshFilter)list[num3]).mesh.uv2 = uv;
+				((MeshFilter)meshFilters[meshIndex]).mesh.uv2 = meshLightmapUvs;
 			}
 		}
 	}
 
+	/// <summary>
+	/// 对一维数组去重并返回保留首次出现顺序的新数组（避免同一顶点被多次缩放 UV）。
+	/// </summary>
 	public static Array DeleteDuplicates(Array arr)
 	{
 		if (arr.Rank != 1)
 		{
 			throw new ArgumentException("Multiple-dimension arrays are not supported");
 		}
-		Hashtable hashtable = new Hashtable(arr.Length * 2);
-		ArrayList arrayList = new ArrayList();
+		Hashtable seenItems = new Hashtable(arr.Length * 2);
+		ArrayList uniqueItems = new ArrayList();
 		foreach (object item in arr)
 		{
-			if (!hashtable.Contains(item))
+			if (!seenItems.Contains(item))
 			{
-				arrayList.Add(item);
-				hashtable.Add(item, null);
+				uniqueItems.Add(item);
+				seenItems.Add(item, null);
 			}
 		}
-		return arrayList.ToArray(arr.GetType().GetElementType());
+		return uniqueItems.ToArray(arr.GetType().GetElementType());
 	}
 }

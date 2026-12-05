@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 竹天枪（Bamboo Spears）技能的单根破土竹枪控制器：激活后快速升出地面，0.5 秒后按 collideroff 模式关闭碰撞或转为实体障碍，超时后沉回地下回收。
+/// </summary>
 public class Bamboo : MonoBehaviour
 {
 	private Transform mytransform;
@@ -48,6 +51,7 @@ public class Bamboo : MonoBehaviour
 		{
 			if (!next)
 			{
+				// collideroff: 0=仅瞬时伤害后关闭碰撞，1=保留碰撞体但改为实体阻挡（非触发器）
 				if (collideroff == 0)
 				{
 					mycollider.enabled = false;

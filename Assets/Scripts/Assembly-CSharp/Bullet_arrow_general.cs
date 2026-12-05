@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 通用加速箭矢弹体控制器：启用时沿 Z 轴从 0 拉伸至原始尺寸，速度从 -1 蓄力加速至 bullet_speed（大于 0 后开始前进），到达 delay_finish 后回收。
+/// </summary>
 public class Bullet_arrow_general : MonoBehaviour
 {
 	public float accel_factor = 3f;
@@ -47,6 +50,7 @@ public class Bullet_arrow_general : MonoBehaviour
 			mytransform.GetChild(0).GetComponent<LegacyParticleEmitter>().emit = false;
 			delay = 0f;
 		}
+		// accel_speed 从 -1 起步充当短暂蓄力停顿，升至正值后才驱动箭矢前进
 		if (accel_speed > 0f)
 		{
 			mytransform.position += mytransform.forward * Time.deltaTime * accel_speed;

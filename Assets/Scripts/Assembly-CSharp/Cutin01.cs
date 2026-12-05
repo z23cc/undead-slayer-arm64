@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 技能/必杀技特写插画（Cut-in）演出控制器，按真实经过时间控制慢动作、立绘滑入缩放、放大退出及黑底遮罩。
+/// </summary>
 public class Cutin01 : MonoBehaviour
 {
 	private float starttime;
@@ -37,6 +40,9 @@ public class Cutin01 : MonoBehaviour
 		base.gameObject.SetActive(false);
 	}
 
+	/// <summary>
+	/// 触发一次特写演出，配置起止位置、基准缩放、演出时间缩放、两段耗时阈值（a/b）及是否锁定玩家操作。
+	/// </summary>
 	public void CutinOn(Vector3 startpos, Vector3 finishpos, Vector3 _originscale, float timescale, float a, float b, bool cinema)
 	{
 		originscale = _originscale;
@@ -53,6 +59,9 @@ public class Cutin01 : MonoBehaviour
 		bg_black.gameObject.SetActive(true);
 	}
 
+	/// <summary>
+	/// 依据 Time.realtimeSinceStartup 推进特写入场缩放、退场放大与结束后的时间缩放/镜头/操控恢复。
+	/// </summary>
 	private void Update()
 	{
 		if (!base.GetComponent<Renderer>().enabled)
@@ -66,18 +75,21 @@ public class Cutin01 : MonoBehaviour
 		}
 		if (starttime != 0f)
 		{
+			// 阶段 1（< startlerp）：立绘从 10 倍缩放到基准尺寸并快速滑入目标位
 			if (Time.realtimeSinceStartup - starttime < startlerp)
 			{
 				mytransform.position = Vector3.Lerp(mytransform.position, originpos, Time.deltaTime * 30f);
 				mytransform.localScale = Vector3.Lerp(mytransform.localScale, originscale, Time.deltaTime * 50f);
 				return;
 			}
+			// 阶段 2（< endlerp）：恢复先前时间缩放并向 10 倍尺寸放大退场
 			if (Time.realtimeSinceStartup - starttime < endlerp)
 			{
 				Time.timeScale = prevtimescale;
 				mytransform.localScale = Vector3.Lerp(mytransform.localScale, originscale * 10f, Time.deltaTime * 5.6f);
 				return;
 			}
+			// 演出结束：复位时间缩放、镜头、玩家操控与隐藏黑底
 			Time.timeScale = 1f;
 			script_cam.ResetCam();
 			script_cha.StartControl();

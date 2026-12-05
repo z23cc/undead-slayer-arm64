@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// 序章/剧情教学战斗 HUD 控制器：通过 MakeUI 创建血条、体力条、经验球与蓄力条平面，
+/// 驱动 UV 偏移更新角色状态与蓄力重击，并展示 4 页新手操作教学弹窗。
+/// </summary>
 public class UI_Ingame_story : MonoBehaviour
 {
 	private int chahp;
@@ -62,6 +66,9 @@ public class UI_Ingame_story : MonoBehaviour
 
 	private int language;
 
+	/// <summary>
+	/// 构建序章战斗 HUD 的各状态条 UV 平面网格，绑定主角控制脚本并加载 4 页本地化新手引导文案。
+	/// </summary>
 	private void Start()
 	{
 		language = PlayerPrefs.GetInt("language");
@@ -69,16 +76,17 @@ public class UI_Ingame_story : MonoBehaviour
 		chamaxsp = 100f;
 		script_pack = pack.GetComponent<MakeUI>();
 		script_pack.CreatCustomPlane(new Vector2(0.25f, 0.25f), 0f, new Vector3(-1.35f, 2.85f, 2f), new Vector2(0.5f, 0.625f), new Vector2(0.625f, 0.75f), "bg_hp", null, 0f, 0);
-		Transform transform = script_pack.CreatCustomPlane(new Vector2(0.9f, 0.1f), 0f, new Vector3(-0.757f, 2.92f, 1.8f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5625f), "gauge_hp", "Gauge_UV", 0.2f, 0);
-		Transform transform2 = script_pack.CreatCustomPlane(new Vector2(1.06f, 0.05f), 0f, new Vector3(-0.6775f, 2.85f, 1.8f), new Vector2(0f, 0.47f), new Vector2(0.5f, 0.498f), "gauge_sp", "Gauge_UV", 0.12f, 0);
-		Transform transform3 = script_pack.CreatCustomPlane(Vector2.one * 0.186f, 0f, new Vector3(-1.352f, 2.85f, 2.1f), new Vector2(0.875f, 0.75f), new Vector2(1f, 0.875f), "gauge_exp", "Gauge_UV", 0f, 0);
+		Transform hpGaugeTransform = script_pack.CreatCustomPlane(new Vector2(0.9f, 0.1f), 0f, new Vector3(-0.757f, 2.92f, 1.8f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5625f), "gauge_hp", "Gauge_UV", 0.2f, 0);
+		Transform spGaugeTransform = script_pack.CreatCustomPlane(new Vector2(1.06f, 0.05f), 0f, new Vector3(-0.6775f, 2.85f, 1.8f), new Vector2(0f, 0.47f), new Vector2(0.5f, 0.498f), "gauge_sp", "Gauge_UV", 0.12f, 0);
+		Transform expGaugeTransform = script_pack.CreatCustomPlane(Vector2.one * 0.186f, 0f, new Vector3(-1.352f, 2.85f, 2.1f), new Vector2(0.875f, 0.75f), new Vector2(1f, 0.875f), "gauge_exp", "Gauge_UV", 0f, 0);
 		g_power = script_pack.CreatCustomPlane(new Vector2(0.4f, 0.05f), 0f, new Vector3(0f, 2.4f, 2.1f), new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5625f), "gauge_power", "Gauge_UV", 0f, 0);
 		cha1 = GameObject.FindWithTag("Player");
 		script_cha = cha1.GetComponent<Cha_Control>();
-		gauge_hp = transform.GetComponent<Gauge_UV>();
-		gauge_sp = transform2.GetComponent<Gauge_UV>();
-		gauge_exp = transform3.GetComponent<Gauge_UV>();
+		gauge_hp = hpGaugeTransform.GetComponent<Gauge_UV>();
+		gauge_sp = spGaugeTransform.GetComponent<Gauge_UV>();
+		gauge_exp = expGaugeTransform.GetComponent<Gauge_UV>();
 		gauge_power = g_power.GetComponent<Gauge_UV>();
+		// 4 页操作教学文案：移动、自动攻击、双击闪避、长按蓄力强攻
 		guide_txt[0] = Language.intxt[language, 33];
 		guide_txt[1] = Language.intxt[language, 34];
 		guide_txt[2] = Language.intxt[language, 35];
@@ -86,6 +94,9 @@ public class UI_Ingame_story : MonoBehaviour
 		g_power.gameObject.SetActive(false);
 	}
 
+	/// <summary>
+	/// 重置并隐藏蓄力攻击进度条。
+	/// </summary>
 	public void ResetPower()
 	{
 		chargeon = false;
@@ -94,17 +105,26 @@ public class UI_Ingame_story : MonoBehaviour
 		g_power.gameObject.SetActive(false);
 	}
 
+	/// <summary>
+	/// 开启长按蓄力并显示蓄力条。
+	/// </summary>
 	public void PowerCharge()
 	{
 		chargeon = true;
 		g_power.gameObject.SetActive(true);
 	}
 
+	/// <summary>
+	/// 累加本场拾取的金币数量。
+	/// </summary>
 	public void GainCoin(int a)
 	{
 		coin += a;
 	}
 
+	/// <summary>
+	/// 累加灵魂数量，并根据主角当前经验更新经验球垂直 UV 偏移。
+	/// </summary>
 	public void GainSoul(int a)
 	{
 		soul += a;
@@ -113,24 +133,32 @@ public class UI_Ingame_story : MonoBehaviour
 		gauge_exp.UvMove(Vector2.up * exp_height);
 	}
 
+	/// <summary>
+	/// 刷新主角 HP 与 SP 状态条的水平 UV 偏移；SP 低于 50 时纵向切换为低气力状态贴图。
+	/// </summary>
 	public void StatUpdate(int _hp, int _maxhp, float _sp)
 	{
 		chahp = _hp;
 		chasp = _sp;
 		chamaxhp = _maxhp;
-		float x = (1f - (float)chahp / (float)chamaxhp) * 0.5f;
-		gauge_hp.UvMove(new Vector2(x, 0f));
-		float num = (1f - chasp / chamaxsp) * 0.5f;
+		// 满值到空值对应水平 UV 偏移 [0, 0.5]
+		float hpUvOffsetX = (1f - (float)chahp / (float)chamaxhp) * 0.5f;
+		gauge_hp.UvMove(new Vector2(hpUvOffsetX, 0f));
+		float spUvOffsetX = (1f - chasp / chamaxsp) * 0.5f;
 		if (chasp >= 50f)
 		{
-			gauge_sp.UvMove(Vector2.right * num);
+			gauge_sp.UvMove(Vector2.right * spUvOffsetX);
 		}
 		else
 		{
-			gauge_sp.UvMove(Vector2.right * num - Vector2.up * (1f / 32f));
+			// SP < 50（不足释放特殊攻击）时下移 1/32 切换至低气力颜色贴图行
+			gauge_sp.UvMove(Vector2.right * spUvOffsetX - Vector2.up * (1f / 32f));
 		}
 	}
 
+	/// <summary>
+	/// 暂停战斗与主角输入，并弹出指定页码的操作教学窗口。
+	/// </summary>
 	public void GuideOn(int a)
 	{
 		script_cha.StopControl();
@@ -138,6 +166,9 @@ public class UI_Ingame_story : MonoBehaviour
 		guide = a;
 	}
 
+	/// <summary>
+	/// 更新蓄力槽填充进度，充满（0.5）后自动触发主角蓄力重击并隐藏蓄力条。
+	/// </summary>
 	private void Update()
 	{
 		if (chargeon)
@@ -157,6 +188,9 @@ public class UI_Ingame_story : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 绘制 4 页图文新手操作教学弹窗，翻至末页点击关闭后恢复游戏时间与主角控制。
+	/// </summary>
 	private void OnGUI()
 	{
 		if (!uistart)

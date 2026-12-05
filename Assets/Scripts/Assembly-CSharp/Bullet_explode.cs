@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 爆炸型技能判定与表现控制器：启用时向前偏移 distance、播放 dt1 动画并激活双粒子发射器与碰撞体，0.5 秒后关闭判定与发射，1.5 秒后移出并回收。
+/// </summary>
 public class Bullet_explode : MonoBehaviour
 {
 	private Transform pt1;
@@ -47,6 +50,7 @@ public class Bullet_explode : MonoBehaviour
 		}
 		else if (!c_emit && c_delay > 0.5f)
 		{
+			// 0.5 秒后停止双粒子发射与碰撞伤害，保留残余动画至 1.5 秒结束
 			pt1.GetComponent<LegacyParticleEmitter>().emit = false;
 			pt2.GetComponent<LegacyParticleEmitter>().emit = false;
 			base.GetComponent<Collider>().enabled = false;

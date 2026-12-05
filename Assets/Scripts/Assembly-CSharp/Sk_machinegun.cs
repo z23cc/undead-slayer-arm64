@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 连射机枪/机关炮技能控制器：按时间轴依次经历“生成(0~0.6s) → 双光束连射并每 0.2 秒刷新碰撞判定(0.6~4s) → 销毁(4~4.5s)”，4.5 秒后解除父级并失活回收。
+/// </summary>
 public class Sk_machinegun : MonoBehaviour
 {
 	private Transform mytransform;
@@ -38,6 +41,7 @@ public class Sk_machinegun : MonoBehaviour
 		mycollider.enabled = false;
 	}
 
+	/// <summary>周期性重置碰撞体开关以实现高速连射的多段伤害判定。</summary>
 	public void Shoot()
 	{
 		mycollider.enabled = false;

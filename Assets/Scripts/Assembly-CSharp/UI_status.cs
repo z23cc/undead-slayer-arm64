@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// 角色属性面板与修炼（训练）升级界面控制器（基于 OnGUI 绘制）。
+/// 展示角色等级、经验、魂石吸取率、生命/体力、饰品槽状态、战斗衍生属性以及 6 项基础训练的金币升级。
+/// </summary>
 public class UI_status : MonoBehaviour
 {
 	public Texture2D bg_shop;
@@ -108,23 +112,32 @@ public class UI_status : MonoBehaviour
 
 	private int[] accessory = new int[6];
 
+	/// <summary>
+	/// 读取角色等级与各项战斗训练属性的存档值。
+	/// </summary>
 	private void Awake()
 	{
-		level = Crypto.Load_int_key("n47");
-		hpplus = Crypto.Load_int_key("n21");
-		hitrate = Crypto.Load_int_key("n08");
-		evasion = Crypto.Load_int_key("n30");
-		endurance = Crypto.Load_int_key("n28");
-		critical = Crypto.Load_int_key("n32");
+		level = Crypto.Load_int_key(SaveKeys.HeroLevel);
+		hpplus = Crypto.Load_int_key(SaveKeys.HpBonusLevel);
+		hitrate = Crypto.Load_int_key(SaveKeys.HitRateLevel);
+		evasion = Crypto.Load_int_key(SaveKeys.EvasionLevel);
+		endurance = Crypto.Load_int_key(SaveKeys.EnduranceLevel);
+		critical = Crypto.Load_int_key(SaveKeys.CriticalLevel);
 	}
 
+	/// <summary>
+	/// 界面激活时刷新金币、玉余额与已拥有的饰品列表。
+	/// </summary>
 	private void OnEnable()
 	{
-		coin = Crypto.Load_int_key("n17");
-		jade = Crypto.Load_int_key("n24");
-		accessory = PlayerPrefsX.GetIntArray("n36");
+		coin = Crypto.Load_int_key(SaveKeys.Coin);
+		jade = Crypto.Load_int_key(SaveKeys.Jade);
+		accessory = PlayerPrefsX.GetIntArray(SaveKeys.Accessories);
 	}
 
+	/// <summary>
+	/// 初始化修炼数据库、基础生命上限与经验比例、音效引用及 6 项属性名称文本。
+	/// </summary>
 	private void Start()
 	{
 		language = PlayerPrefs.GetInt("language");
@@ -132,10 +145,12 @@ public class UI_status : MonoBehaviour
 		bg_posX_r = 480f;
 		icon_posY = 340f;
 		ei = GetComponent<DB_EquipItem>().ei;
+		// 基础生命上限 = 95 + 等级 * 5，升级所需经验 = 等级 * 100
 		maxhp = 95 + level * 5;
-		exp = Crypto.Load_int_key("n11");
+		exp = Crypto.Load_int_key(SaveKeys.HeroExp);
 		exp /= level * 100;
-		cur_equip_grade = PlayerPrefsX.GetIntArray("n20");
+		// 6 项修炼等级数组：0 命中，1 韧性，2 暴击，3 闪避，4 生命加成，5 体力上限
+		cur_equip_grade = PlayerPrefsX.GetIntArray(SaveKeys.TrainingLevels);
 		if (GameObject.FindWithTag("sound") == null)
 		{
 			sound_UI = (Transform)Object.Instantiate(sound_dummy, Vector3.zero, Quaternion.identity);
@@ -156,12 +171,18 @@ public class UI_status : MonoBehaviour
 		thisitemStat[5] = Language.intxt[language, 145];
 	}
 
+	/// <summary>
+	/// 启动提示倒计时。
+	/// </summary>
 	public void Delay(float t)
 	{
 		b_delay = true;
 		f_delay = t;
 	}
 
+	/// <summary>
+	/// 更新提示倒计时以及左侧人物背景与底部修炼图标栏的入场滑入动画。
+	/// </summary>
 	private void Update()
 	{
 		if (b_delay)
@@ -196,6 +217,9 @@ public class UI_status : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 根据修炼/属性槽位索引（0~5）映射对应的多语言详细说明文本 ID。
+	/// </summary>
 	public void StatInfo_detail(int _index)
 	{
 		switch (_index)
@@ -221,6 +245,9 @@ public class UI_status : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 绘制属性与修炼主界面、分页属性总览、饰品槽、修炼详情面板以及各类确认/说明弹窗。
+	/// </summary>
 	private void OnGUI()
 	{
 		GUI.skin = basicSkin;
@@ -277,6 +304,7 @@ public class UI_status : MonoBehaviour
 		if (!popup_equip_select)
 		{
 			GUI.DrawTexture(Crypto.Rect2(200f, 70f, 256f, 128f), pop_blank2);
+			// rollstat 分页：0=等级/生命/体力与饰品栏，1=命中/韧性/暴击/闪避详情，2=预留扩展页
 			if (rollstat == 0)
 			{
 				GUI.DrawTexture(Crypto.Rect2(256f, 82f, 146f, 16f), titlebase);
@@ -334,19 +362,19 @@ public class UI_status : MonoBehaviour
 			}
 			else if (rollstat == 2)
 			{
-				for (int l = 0; l < 4; l++)
+				for (int statRowIndex = 0; statRowIndex < 4; statRowIndex++)
 				{
-					if (GUI.Button(Crypto.Rect2(254f, 85 + l * 20, 156f, 16f), string.Empty, titlebase2))
+					if (GUI.Button(Crypto.Rect2(254f, 85 + statRowIndex * 20, 156f, 16f), string.Empty, titlebase2))
 					{
 						if (sound_UI != null)
 						{
 							script_soundUI.SoundOn(1);
 						}
-						statinfo = l + (rollstat - 1) * 5 + 161;
-						statname_idx = l + 5;
+						statinfo = statRowIndex + (rollstat - 1) * 5 + 161;
+						statname_idx = statRowIndex + 5;
 						confirm = 3;
 					}
-					GUI.Label(Crypto.Rect2(174f, 86 + 20 * l, 256f, 14f), thisitemStat[l + 5], "txt12_0");
+					GUI.Label(Crypto.Rect2(174f, 86 + 20 * statRowIndex, 256f, 14f), thisitemStat[statRowIndex + 5], "txt12_0");
 				}
 			}
 			if (GUI.Button(Crypto.Rect2(212f, 116f, 32f, 32f), string.Empty, bt_prev))
@@ -424,6 +452,7 @@ public class UI_status : MonoBehaviour
 			return;
 		}
 		GUI.enabled = true;
+		// confirm 弹窗状态机：1=确认修炼升级，2=金币不足，3=属性说明，4=未拥有饰品跳转商城，5=已拥有饰品说明
 		if (confirm == 1)
 		{
 			GUI.DrawTexture(Crypto.Rect2(112f, 90f, 256f, 128f), pop_blank2);
@@ -446,13 +475,13 @@ public class UI_status : MonoBehaviour
 					critical = ei[2, cur_equip_grade[2]]._capacity;
 					evasion = ei[3, cur_equip_grade[3]]._capacity;
 					hpplus = ei[4, cur_equip_grade[4]]._capacity;
-					PlayerPrefsX.SetIntArray("n20", cur_equip_grade);
-					Crypto.Save_int_key("n08", hitrate);
-					Crypto.Save_int_key("n28", endurance);
-					Crypto.Save_int_key("n32", critical);
-					Crypto.Save_int_key("n30", evasion);
-					Crypto.Save_int_key("n21", hpplus);
-					Crypto.Save_int_key("n26", ei[5, cur_equip_grade[5]]._capacity);
+					PlayerPrefsX.SetIntArray(SaveKeys.TrainingLevels, cur_equip_grade);
+					Crypto.Save_int_key(SaveKeys.HitRateLevel, hitrate);
+					Crypto.Save_int_key(SaveKeys.EnduranceLevel, endurance);
+					Crypto.Save_int_key(SaveKeys.CriticalLevel, critical);
+					Crypto.Save_int_key(SaveKeys.EvasionLevel, evasion);
+					Crypto.Save_int_key(SaveKeys.HpBonusLevel, hpplus);
+					Crypto.Save_int_key(SaveKeys.Vitality, ei[5, cur_equip_grade[5]]._capacity);
 					confirm = 0;
 				}
 			}

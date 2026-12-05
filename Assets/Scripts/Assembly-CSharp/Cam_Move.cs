@@ -1,5 +1,10 @@
 using UnityEngine;
 
+/// <summary>
+/// 战斗场景主摄像机控制器。
+/// 负责平滑跟随主角或特写目标、按关卡类型限制镜头移动边界、主角靠近左右边缘时自动避让技能/宠物按钮，
+/// 以及处理受击震屏、FOV 缩放特写和俯视（Topview）镜头演出。
+/// </summary>
 public class Cam_Move : MonoBehaviour
 {
 	private int dx = 1;
@@ -71,10 +76,14 @@ public class Cam_Move : MonoBehaviour
 		ResetCam();
 	}
 
+	/// <summary>
+	/// 按关卡玩法初始化相机活动边界（护送/攻城等纵深图收窄 X 轴并大幅延伸前向 Z 轴）。
+	/// </summary>
 	private void Start()
 	{
-		int num = Crypto.Load_int_key("play_kind");
-		if (num > 5)
+		int playMode = Crypto.Load_int_key("play_kind");
+		// play_kind > 5（6=护送马车，7=攻城战）使用窄长纵深地图边界
+		if (playMode > 5)
 		{
 			limit_x = 0.5f;
 			limit_y_b = -1f;
@@ -83,6 +92,9 @@ public class Cam_Move : MonoBehaviour
 		distancetarget = new Vector3(0f, 1.3f, -1.04f);
 	}
 
+	/// <summary>
+	/// 触发持续 3 秒的高空俯视演出（前 1.5 秒仰角抬至 80°/FOV 扩至 40°，后 1.5 秒平滑恢复）。
+	/// </summary>
 	public void Topview()
 	{
 		distancetarget = new Vector3(0f, 1.3f, -0.1f);
@@ -91,6 +103,9 @@ public class Cam_Move : MonoBehaviour
 		movespeed = 5;
 	}
 
+	/// <summary>
+	/// 切换镜头注视目标，并在指定延时后自动复位回主角；若 _fov 非零则同步拉近/拉远视野。
+	/// </summary>
 	public void LookTarget(Transform _target, int _fov, float _delay)
 	{
 		target = _target;
@@ -110,6 +125,9 @@ public class Cam_Move : MonoBehaviour
 		hidestop = _hidestop;
 	}
 
+	/// <summary>
+	/// 重置镜头目标为主角并恢复默认视野。
+	/// </summary>
 	public void ResetCam()
 	{
 		target = cha1;
@@ -127,6 +145,9 @@ public class Cam_Move : MonoBehaviour
 		mycamera.fieldOfView = originfov;
 	}
 
+	/// <summary>
+	/// 驱动镜头复位计时、目标平滑跟随与边界钳制、边缘 UI 自动避让、FOV 缩放回弹以及俯视演出状态机。
+	/// </summary>
 	private void Update()
 	{
 		if (resetstart)
@@ -159,6 +180,7 @@ public class Cam_Move : MonoBehaviour
 		{
 			mytransform.position = limitpos;
 		}
+		// 主角接近战场左右边缘（|x| > 2.4f）时自动移开同侧技能/宠物按钮，避免遮挡角色
 		if (!hidestop)
 		{
 			if (chaposition[0] > 2.4f)
@@ -186,9 +208,11 @@ public class Cam_Move : MonoBehaviour
 		}
 		if (fovchange)
 		{
+			// 随 FOV 缩放动态调节相机边界系数，防止特写拉近或拉远时画面露白
 			boundfactor = 0.8f + 0.2f * originfov / mycamera.fieldOfView;
 			if (zoom)
 			{
+				// z_speed == -1 表示立即切换 FOV，否则按速率线性插值
 				if (z_speed == -1)
 				{
 					mycamera.fieldOfView = fov;
@@ -225,6 +249,7 @@ public class Cam_Move : MonoBehaviour
 			return;
 		}
 		topviewdelay -= Time.deltaTime;
+		// topviewon 状态机：1=抬升至 80° 俯视并放大 FOV，2=回落至默认 50° 视角与初始 FOV
 		if (topviewon == 1)
 		{
 			mytransform.rotation = Quaternion.Lerp(mytransform.rotation, Quaternion.Euler(80f, 0f, 0f), Time.deltaTime * 5f);
@@ -249,6 +274,9 @@ public class Cam_Move : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 触发相机 FOV 缩放并在 _delay 秒后平滑恢复原视野。
+	/// </summary>
 	public void ZoomIn(int _zoomspeed, int _fov, float _delay)
 	{
 		zoom = true;
@@ -258,12 +286,18 @@ public class Cam_Move : MonoBehaviour
 		fovchange = true;
 	}
 
+	/// <summary>
+	/// 常规攻击/受击时的左右交替微震屏效果。
+	/// </summary>
 	public void Hitcam()
 	{
 		dx = -dx;
 		mytransform.position += hit_shake1 * dx;
 	}
 
+	/// <summary>
+	/// 重击/技能命中时按系数叠加的纵向微震屏效果。
+	/// </summary>
 	public void Hitcam2(float _factor)
 	{
 		mytransform.position += hit_shake2 * _factor;

@@ -1,5 +1,11 @@
 using UnityEngine;
 
+/// <summary>
+/// 世界地图主界面与交互控制器。
+/// 负责管理 90 个主线关卡、活动关卡与封印之洞入口、地图双指缩放与过关解锁动画、
+/// 副将管理（出战、HP 恢复、占术师、换位、解雇、内功传承）、宝物/人才探索流程、
+/// 顶部功能菜单导航、暂停设置弹窗以及新手教程引导。
+/// </summary>
 public class UI_map : MonoBehaviour
 {
 	private const int MAXSTAGE = 90;
@@ -428,6 +434,9 @@ public class UI_map : MonoBehaviour
 
 	private short margin;
 
+	/// <summary>
+	/// 初始化音量配置、时间控制器与相机/成就组件引用，并加载存档版本与渠道标识。
+	/// </summary>
 	private void Awake()
 	{
 		gameNo = Crypto.gameNo;
@@ -439,18 +448,22 @@ public class UI_map : MonoBehaviour
 		script_cam = uicam.GetComponent<CamScroll>();
 		poprect = Crypto.Rect2(112f, 204f, 256f, 100f);
 		script_archive = GameObject.FindWithTag("Finish").GetComponent<LoopArchive>();
-		int num = Crypto.Load_int_key("n46");
+		int saveSchemaVersion = Crypto.Load_int_key(SaveKeys.SaveSchemaVersion);
+		// 特定发行渠道版本（gameNo == 10148）采用更高的曲玉定价档位
 		if (gameNo == 10148)
 		{
 			margin = 1;
 		}
 	}
 
+	/// <summary>
+	/// 界面重新激活时刷新钥匙、金币与曲玉余额，并按当前模式恢复弹窗或地图相机拖拽。
+	/// </summary>
 	private void OnEnable()
 	{
-		key_cave = Crypto.Load_int_key("n10");
-		coin = Crypto.Load_int_key("n17");
-		jade = Crypto.Load_int_key("n24");
+		key_cave = Crypto.Load_int_key(SaveKeys.CaveKeyCount);
+		coin = Crypto.Load_int_key(SaveKeys.Coin);
+		jade = Crypto.Load_int_key(SaveKeys.Jade);
 		if (generalSelMode)
 		{
 			if (show_fortune_teller <= 0)
@@ -482,25 +495,28 @@ public class UI_map : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 加载全部玩家存档数据，初始化 90 个主线关卡图标与星级状态，并启动定时恢复/闪烁任务。
+	/// </summary>
 	private void Start()
 	{
-		stage_clear_grade = PlayerPrefsX.GetIntArray("n15");
+		stage_clear_grade = PlayerPrefsX.GetIntArray(SaveKeys.StageClearGrades);
 		dragrange = (float)Screen.height * 0.375f;
 		script_name = GetComponent<Language_Name>();
 		script_generalstat = GetComponent<General_Stat>();
 		language = PlayerPrefs.GetInt("language");
 		tutorial = Crypto.Load_int_key("tutorial");
-		chalv = Crypto.Load_int_key("n47");
-		chaexp = Crypto.Load_int_key("n11");
+		chalv = Crypto.Load_int_key(SaveKeys.HeroLevel);
+		chaexp = Crypto.Load_int_key(SaveKeys.HeroExp);
 		skill_slot = PlayerPrefsX.GetIntArray("skill_slot");
-		slot_general = Crypto.Load_int_key("n09");
-		pet_hunger = PlayerPrefsX.GetIntArray("n25");
-		max_stage_index = Crypto.Load_int_key("n06");
+		slot_general = Crypto.Load_int_key(SaveKeys.GeneralSlotCount);
+		pet_hunger = PlayerPrefsX.GetIntArray(SaveKeys.PetHunger);
+		max_stage_index = Crypto.Load_int_key(SaveKeys.MaxStageIndex);
 		storycutin = Crypto.Load_int_key("storycutin");
 		cur_general = Crypto.Load_int_key("cur_general");
-		general_seed = PlayerPrefsX.GetIntArray("n13");
-		general_exp = PlayerPrefsX.GetIntArray("n29");
-		general_hp = PlayerPrefsX.GetIntArray("n33");
+		general_seed = PlayerPrefsX.GetIntArray(SaveKeys.GeneralSeeds);
+		general_exp = PlayerPrefsX.GetIntArray(SaveKeys.GeneralExps);
+		general_hp = PlayerPrefsX.GetIntArray(SaveKeys.GeneralHps);
 		length_exp = (float)chaexp / (float)(chalv * 100) * 50f;
 		for (int i = 0; i < 5; i++)
 		{
@@ -537,17 +553,18 @@ public class UI_map : MonoBehaviour
 		{
 			newarchive = script_archive.FindArchive();
 		}
-		event_stage = Crypto.Load_int_key("n37");
+		event_stage = Crypto.Load_int_key(SaveKeys.EventStageIndex);
 		if (tutorial == 5)
 		{
 			event_stage = 2;
 		}
-		short num = 0;
-		int num2 = 0;
-		for (int k = 0; k < 90; k++)
+		// 遍历全部 90 个主线关卡节点，按当前进度分别设置当前主战点、活动点、已通关星级或隐藏未解锁节点
+		short clearIconIndex = 0;
+		int perfectClearCount = 0;
+		for (int stageIndex = 0; stageIndex < 90; stageIndex++)
 		{
-			battleposition = icon_folder.GetChild(k).position + Vector3.forward * 0.2f + Vector3.up * 0.09f;
-			if (k == max_stage_index)
+			battleposition = icon_folder.GetChild(stageIndex).position + Vector3.forward * 0.2f + Vector3.up * 0.09f;
+			if (stageIndex == max_stage_index)
 			{
 				icon_folder.GetChild(max_stage_index).GetComponent<Collider>().enabled = true;
 				c_battleicon = (Transform)Object.Instantiate(icon_mainbattle, battleposition - Vector3.up * 0.08f, Quaternion.identity);
@@ -556,39 +573,40 @@ public class UI_map : MonoBehaviour
 				c_iconef.parent = icon_folder;
 				icon_folder.GetChild(max_stage_index).localScale = Vector3.one;
 			}
-			else if (k == event_stage)
+			else if (stageIndex == event_stage)
 			{
 				eventicon = icon_folder.GetChild(event_stage);
 				eventicon.GetComponent<Renderer>().material.mainTexture = tex_eventicon;
 				eventicon.localScale = Vector3.one * 1.4f;
 				eventicon.GetComponent<Collider>().enabled = true;
 			}
-			else if (k < max_stage_index)
+			else if (stageIndex < max_stage_index)
 			{
-				icon_folder.GetChild(k).GetComponent<Collider>().enabled = true;
-				if (stage_clear_grade[k] > 0)
+				icon_folder.GetChild(stageIndex).GetComponent<Collider>().enabled = true;
+				if (stage_clear_grade[stageIndex] > 0)
 				{
-					if (stage_clear_grade[k] != 111)
+					// 通关评价十进制位掩码：111 表示三项任务全达成（完美通关），>1 表示达成两项，1 表示仅基础过关
+					if (stage_clear_grade[stageIndex] != 111)
 					{
-						num = (short)((stage_clear_grade[k] > 1) ? 1 : 0);
+						clearIconIndex = (short)((stage_clear_grade[stageIndex] > 1) ? 1 : 0);
 					}
 					else
 					{
-						num2++;
-						num = 2;
+						perfectClearCount++;
+						clearIconIndex = 2;
 					}
-					c_battleicon = (Transform)Object.Instantiate(icon_mainbattle_clear[num], battleposition, Quaternion.identity);
+					c_battleicon = (Transform)Object.Instantiate(icon_mainbattle_clear[clearIconIndex], battleposition, Quaternion.identity);
 					c_battleicon.parent = icon_folder;
 				}
-				icon_folder.GetChild(k).localScale = Vector3.one;
+				icon_folder.GetChild(stageIndex).localScale = Vector3.one;
 			}
 			else
 			{
-				icon_folder.GetChild(k).localScale = Vector3.zero;
-				icon_folder.GetChild(k).GetComponent<Collider>().enabled = false;
+				icon_folder.GetChild(stageIndex).localScale = Vector3.zero;
+				icon_folder.GetChild(stageIndex).GetComponent<Collider>().enabled = false;
 			}
 		}
-		Crypto.Save_int_key("perfectplay", num2);
+		Crypto.Save_int_key("perfectplay", perfectClearCount);
 		GeneralKindOnly();
 		CurGeneralStat(true);
 		InvokeRepeating("DelayWorkTime", 0.5f, 30f);
@@ -603,6 +621,9 @@ public class UI_map : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 触发地图镜头缩放并关闭当前已展开的关卡入口面板。
+	/// </summary>
 	public void Zoom_finger(bool _zoomout, Vector3 _pos)
 	{
 		if (_zoomout)
@@ -612,6 +633,9 @@ public class UI_map : MonoBehaviour
 		script_cam.Zoom(_zoomout, _pos);
 	}
 
+	/// <summary>
+	/// 切换至探索地区选择视图，将主线与副本节点移出视野并拉远地图视角。
+	/// </summary>
 	public void ExploreIconArray()
 	{
 		exploreMode = true;
@@ -621,6 +645,9 @@ public class UI_map : MonoBehaviour
 		icon_explore.position = Vector3.zero;
 	}
 
+	/// <summary>
+	/// 退出探索视图，恢复主线与副本节点位置并将镜头聚焦至当前最高主线关卡。
+	/// </summary>
 	public void ExploreIconFinish()
 	{
 		icon_folder.position = Vector3.zero;
@@ -630,6 +657,9 @@ public class UI_map : MonoBehaviour
 		icon_explore.position = Vector3.one * 50f;
 	}
 
+	/// <summary>
+	/// 探索行走动画结束回调，按人才搜索成败切换至招募台词（5）或失败提示（7）。
+	/// </summary>
 	public void AniFinish(bool _success)
 	{
 		if (_success)
@@ -644,6 +674,9 @@ public class UI_map : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 定时刷新后台工作冷却分钟数，并按流逝时间自然回复未满血副将的当前 HP。
+	/// </summary>
 	public void DelayWorkTime()
 	{
 		for (int i = 0; i < 2; i++)
@@ -654,11 +687,15 @@ public class UI_map : MonoBehaviour
 		{
 			if (!ismaxhp[j])
 			{
+				// 每流逝 5 分钟恢复 1 点 HP（0.2f/分钟）
 				general_cur_hp[j] = general_hp[j] + (int)((float)cur_workdelay[1] * 0.2f);
 			}
 		}
 	}
 
+	/// <summary>
+	/// 选中地图节点（主线关卡、活动关卡、封印之洞或探索地区）后，更新关卡信息并切换对应入口面板状态。
+	/// </summary>
 	public void SetStage(int index, int kind, Vector3 pos, int _play)
 	{
 		if (tutorial == 5 && !exploreMode && event_stage != index)
@@ -670,6 +707,7 @@ public class UI_map : MonoBehaviour
 		cur_stage_kind = kind;
 		cur_stage_iconpos = pos;
 		play_kind = _play;
+		// index == 100 表示“封印之洞”钥匙副本节点，其余为探索地区、金币活动关或主线战场
 		if (sel_stage_index != 100)
 		{
 			if (exploreMode)
@@ -686,6 +724,7 @@ public class UI_map : MonoBehaviour
 			else if (tutorial < 0)
 			{
 				cur_stage_name = script_name.txt_name[language, 61];
+				// play_kind: 5=敌将讨伐战, 6=护送马车守卫战, 7=敌阵攻城战, 默认=消灭敌人战
 				switch (play_kind)
 				{
 				case 5:
@@ -708,21 +747,28 @@ public class UI_map : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 解析各槽位副将种子中的武将编号、星级与等级，并加载对应头像贴图。
+	/// </summary>
 	public void GeneralKindOnly()
 	{
-		int num = 0;
+		int generalTypeId = 0;
 		for (int i = 0; i < slot_general; i++)
 		{
 			if (general_seed[i] > 0)
 			{
-				num = general_seed[i] % 10000000 / 100000;
+				// 副将种子十进制分段：千万位以上=等级，十万~百万位=武将编号(0..29)，万位=星级(0..4)，末四位=四维随机成长因子
+				generalTypeId = general_seed[i] % 10000000 / 100000;
 				general_grade[i] = (short)(general_seed[i] % 100000 / 10000);
 				general_level[i] = (short)((float)general_seed[i] / 10000000f);
-				prt_general[i] = Resources.Load("prt_general" + (num + 1)) as Texture2D;
+				prt_general[i] = Resources.Load("prt_general" + (generalTypeId + 1)) as Texture2D;
 			}
 		}
 	}
 
+	/// <summary>
+	/// 更新当前出战副将的最大血量缓存，用于地图左侧头像血条绘制。
+	/// </summary>
 	public void CurGeneralStat(bool _start)
 	{
 		if (_start)
@@ -739,6 +785,9 @@ public class UI_map : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 解算副将种子对应的战斗属性；新招募时初始化满血并更新图鉴最高星级，已有副将时裁剪血量并计算经验条宽度。
+	/// </summary>
 	public void GeneralStat(int _seed, bool _exist)
 	{
 		script_generalstat.SetGeneral(_seed);
@@ -754,10 +803,10 @@ public class UI_map : MonoBehaviour
 		{
 			general_hp[getslot] = g_maxhp;
 			general_cur_hp[getslot] = g_maxhp;
-			PlayerPrefsX.SetIntArray("n33", general_hp);
-			int[] intArray = PlayerPrefsX.GetIntArray("staff");
-			intArray[general_index] = Mathf.Max(intArray[general_index], g_grade + 1);
-			PlayerPrefsX.SetIntArray("staff", intArray);
+			PlayerPrefsX.SetIntArray(SaveKeys.GeneralHps, general_hp);
+			int[] staffCollection = PlayerPrefsX.GetIntArray("staff");
+			staffCollection[general_index] = Mathf.Max(staffCollection[general_index], g_grade + 1);
+			PlayerPrefsX.SetIntArray("staff", staffCollection);
 			return;
 		}
 		if (general_cur_hp[sel_general] >= g_maxhp)
@@ -769,58 +818,67 @@ public class UI_map : MonoBehaviour
 		{
 			general_cur_hp[sel_general] = 1;
 		}
+		// 副将经验条满宽 58 像素；升级所需经验 = (100 + 等级*6) * (1 + 星级*0.2)
 		g_exp_length = (float)(general_exp[sel_general] * 58) / ((float)(100 + g_level * 6) * (1f + (float)g_grade * 0.2f));
 	}
 
+	/// <summary>
+	/// 执行一次人才搜索抽卡，按普通/详细搜索概率生成副将种子并写入首个空闲槽位；普通搜索轮空时返回 false。
+	/// </summary>
 	public bool GetGeneral()
 	{
-		int num = Crypto.Load_int_key("generalsearch");
-		num++;
-		Crypto.Save_int_key("generalsearch", num);
-		int num2 = Random.Range(0, 1000);
-		int num3 = 0;
+		int generalSearchCount = Crypto.Load_int_key("generalsearch");
+		generalSearchCount++;
+		Crypto.Save_int_key("generalsearch", generalSearchCount);
+		int gradeRoll = Random.Range(0, 1000);
+		int newGeneralSeed = 0;
 		if (tutorial == 4)
 		{
-			num3 = ((general_seed[1] != 0) ? 10020123 : 12610123);
+			// 教程阶段固定发放两张预设种子副将（首次 2 星武将 26，二次 3 星武将 0）供内功传承教学使用
+			newGeneralSeed = ((general_seed[1] != 0) ? 10020123 : 12610123);
 		}
 		else
 		{
 			if (explore_method == 1)
 			{
-				num2 = ((num2 > 990) ? 4 : ((num2 <= 850) ? 2 : 3));
+				// 详细搜索（曲玉）：0.9% 出 5 星(4)，14% 出 4 星(3)，85.1% 出 3 星(2)
+				gradeRoll = ((gradeRoll > 990) ? 4 : ((gradeRoll <= 850) ? 2 : 3));
 			}
 			else if (explore_method == 0)
 			{
-				if (num2 > 970)
+				// 普通搜索（金币）：2.9% 出 3 星(2)，20% 出 2 星(1)，57% 出 1 星(0)，20.1% 未搜索到人物
+				if (gradeRoll > 970)
 				{
-					num2 = 2;
+					gradeRoll = 2;
 				}
-				else if (num2 > 770)
+				else if (gradeRoll > 770)
 				{
-					num2 = 1;
+					gradeRoll = 1;
 				}
 				else
 				{
-					if (num2 <= 200)
+					if (gradeRoll <= 200)
 					{
 						return false;
 					}
-					num2 = 0;
+					gradeRoll = 0;
 				}
 			}
-			int num4 = Random.Range(0, 90);
-			num4 = ((explore_method == 1) ? (num4 % 20) : ((num2 < 2) ? (num4 % 30) : (num4 % 20)));
-			num4 *= 100000;
-			num3 = Random.Range(0, 10000) + num2 * 10000 + 10000000 + num4;
+			// 详细搜索或 3 星及以上仅从前 20 名带绝杀技的名将中抽取，其余从全部 30 名武将池抽取
+			int generalIdPart = Random.Range(0, 90);
+			generalIdPart = ((explore_method == 1) ? (generalIdPart % 20) : ((gradeRoll < 2) ? (generalIdPart % 30) : (generalIdPart % 20)));
+			generalIdPart *= 100000;
+			// 组装 8 位副将种子：等级 1(10000000) + 武将编号*100000 + 星级*10000 + 随机成长四位数(0..9999)
+			newGeneralSeed = Random.Range(0, 10000) + gradeRoll * 10000 + 10000000 + generalIdPart;
 		}
 		for (int i = 0; i < slot_general; i++)
 		{
 			if (general_seed[i] == 0)
 			{
 				getslot = i;
-				general_seed[i] = num3;
-				PlayerPrefsX.SetIntArray("n13", general_seed);
-				GeneralStat(num3, false);
+				general_seed[i] = newGeneralSeed;
+				PlayerPrefsX.SetIntArray(SaveKeys.GeneralSeeds, general_seed);
+				GeneralStat(newGeneralSeed, false);
 				break;
 			}
 		}
@@ -829,22 +887,25 @@ public class UI_map : MonoBehaviour
 		return true;
 	}
 
+	/// <summary>
+	/// 执行一次宝物搜索掉落判定：55% 获得随机宝物、2% 获得曲玉、13% 获得副本钥匙、30% 无收获。
+	/// </summary>
 	public void GetTreasure()
 	{
-		int num = Random.Range(0, 100);
-		if (num < 55)
+		int dropRoll = Random.Range(0, 100);
+		if (dropRoll < 55)
 		{
 			treasurekind = 1;
 			treasureindex = Random.Range(0, 24);
 			icon_treasure = Resources.Load("treasure" + (treasureindex + 1)) as Texture2D;
-			int[] intArray = PlayerPrefsX.GetIntArray("treasure");
-			intArray[treasureindex]++;
-			PlayerPrefsX.SetIntArray("treasure", intArray);
+			int[] treasureCounts = PlayerPrefsX.GetIntArray("treasure");
+			treasureCounts[treasureindex]++;
+			PlayerPrefsX.SetIntArray("treasure", treasureCounts);
 			explore_progress = 4;
 			ani_walk.GetComponent<Ef_ani_walk>().AniStart(4);
 			newtreasure = script_archive.FindTreasure();
 		}
-		else if (num < 57)
+		else if (dropRoll < 57)
 		{
 			treasurekind = 2;
 			treasureindex = 1;
@@ -853,12 +914,12 @@ public class UI_map : MonoBehaviour
 			explore_progress = 4;
 			ani_walk.GetComponent<Ef_ani_walk>().AniStart(4);
 		}
-		else if (num < 70)
+		else if (dropRoll < 70)
 		{
 			treasurekind = 3;
 			treasureindex = 1;
 			key_cave++;
-			Crypto.Save_int_key("n10", key_cave);
+			Crypto.Save_int_key(SaveKeys.CaveKeyCount, key_cave);
 			explore_progress = 4;
 			ani_walk.GetComponent<Ef_ani_walk>().AniStart(4);
 		}
@@ -869,27 +930,37 @@ public class UI_map : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 启动通用倒计时延迟，持续 t 秒后自动归零。
+	/// </summary>
 	public void Delay(float t)
 	{
 		b_delay = true;
 		f_delay = t;
 	}
 
+	/// <summary>
+	/// 根据当前选中副将种子的末四位数字与武将编号推算攻/防/血/攻速四维成长倾向，并渲染占术师雷达网格。
+	/// </summary>
 	public void FortuneTell()
 	{
-		int[] array = new int[4];
-		int[] array2 = new int[4];
-		int num = general_seed[sel_general];
+		int[] statGrowthWeights = new int[4];
+		int[] seedDigits = new int[4];
+		int remainingSeed = general_seed[sel_general];
+		// 与 General_Stat 升级额外加点公式保持一致，统计 4 个成长槽位在四维属性上的分布权重
 		for (int i = 0; i < 4; i++)
 		{
-			array2[i] = num % 10;
-			num /= 10;
-			array[(array2[i % 4] + general_index) % 4]++;
+			seedDigits[i] = remainingSeed % 10;
+			remainingSeed /= 10;
+			statGrowthWeights[(seedDigits[i % 4] + general_index) % 4]++;
 		}
 		fortune_teller.gameObject.SetActive(true);
-		fortune_teller.GetComponent<FortuneTeller>().FortuneMesh(array[0] + 1, array[1] + 1, array[2] + 1, array[3] + 1);
+		fortune_teller.GetComponent<FortuneTeller>().FortuneMesh(statGrowthWeights[0] + 1, statGrowthWeights[1] + 1, statGrowthWeights[2] + 1, statGrowthWeights[3] + 1);
 	}
 
+	/// <summary>
+	/// 剧情演出结束回调：通关后剧情进入新关卡解锁过渡（transmode=1），开场剧情则直接开启第 1 关。
+	/// </summary>
 	public void ScenarioFinish(int _txt)
 	{
 		b_scenario = false;
@@ -909,7 +980,7 @@ public class UI_map : MonoBehaviour
 			transmode = 0;
 			script_cam.EnableMove();
 			max_stage_index++;
-			Crypto.Save_int_key("n06", max_stage_index);
+			Crypto.Save_int_key(SaveKeys.MaxStageIndex, max_stage_index);
 			Crypto.Save_int_key("storycutin", 0);
 			PlayerPrefs.SetInt("IsContinue", 3);
 			SetMenuOpen();
@@ -919,11 +990,17 @@ public class UI_map : MonoBehaviour
 		storycutin = 0;
 	}
 
+	/// <summary>
+	/// 延迟 1 秒启动当前主线进度对应的剧情脚本。
+	/// </summary>
 	private void SceneStart_Delay()
 	{
 		obj_scenario.GetComponent<Scenario>().SceneStart(max_stage_index + 1);
 	}
 
+	/// <summary>
+	/// 按当前已解锁最高主线关卡推进顶部功能菜单开放数量，并控制新功能“NEW”提示角标。
+	/// </summary>
 	public void SetMenuOpen()
 	{
 		if (max_stage_index >= 7)
@@ -963,6 +1040,9 @@ public class UI_map : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 驱动倒计时锁、过关解锁过渡状态机、副将界面滑动与内功传承动画，以及世界地图双指缩放与射线点选。
+	/// </summary>
 	private void Update()
 	{
 		if (b_delay)
@@ -980,6 +1060,7 @@ public class UI_map : MonoBehaviour
 		}
 		if (!b_scenario)
 		{
+			// 过关解锁过渡状态机：1->2 替换旧关卡为通关旗帜并推进主线进度（第 90 关后进入 Ending），3 播放新关开启特效，5 激活新关主战节点
 			if (transmode > 0)
 			{
 				if (trans_delay < 1f)
@@ -996,15 +1077,15 @@ public class UI_map : MonoBehaviour
 					battleposition = icon_folder.GetChild(max_stage_index).position + Vector3.forward * 0.2f + Vector3.up * 0.09f;
 					Object.Destroy(c_battleicon.gameObject);
 					Object.Destroy(c_iconef.gameObject);
-					short num = 0;
-					num = (short)((stage_clear_grade[max_stage_index] == 111) ? 2 : ((stage_clear_grade[max_stage_index] > 1) ? 1 : 0));
-					c_battleicon = (Transform)Object.Instantiate(icon_mainbattle_clear[num], battleposition, Quaternion.identity);
+					short clearIconIndex = 0;
+					clearIconIndex = (short)((stage_clear_grade[max_stage_index] == 111) ? 2 : ((stage_clear_grade[max_stage_index] > 1) ? 1 : 0));
+					c_battleicon = (Transform)Object.Instantiate(icon_mainbattle_clear[clearIconIndex], battleposition, Quaternion.identity);
 					c_battleicon.parent = icon_folder;
 					c_eficon_break = (Transform)Object.Instantiate(ef_breakicon, battleposition, Quaternion.identity);
 					Object.Destroy(c_eficon_break.gameObject, 1f);
 					max_stage_index++;
 					Crypto.Save_int_key("storycutin", 0);
-					Crypto.Save_int_key("n06", max_stage_index);
+					Crypto.Save_int_key(SaveKeys.MaxStageIndex, max_stage_index);
 					if (max_stage_index >= 1)
 					{
 						newarchive = script_archive.FindArchive();
@@ -1071,6 +1152,7 @@ public class UI_map : MonoBehaviour
 					dragposX = Mathf.Min(dragposX, 0f);
 					dragposX = Mathf.Max(dragposX, -452f);
 				}
+				// 内功传承动画阶段机（pop_general）：5=材料飞入, 6=入场缩放, 7=粒子与经验滚动升级, 8=传承台词, 9=消散并清除材料副将, 10=结算属性增幅
 				if (pop_general >= 8)
 				{
 					bg_popui.localScale = Vector3.MoveTowards(bg_popui.localScale, Vector3.one * 5.2f, Time.deltaTime * 30f);
@@ -1080,8 +1162,8 @@ public class UI_map : MonoBehaviour
 					{
 						general_exp[sel_general] = 0;
 						general_seed[sel_general] = 0;
-						PlayerPrefsX.SetIntArray("n13", general_seed);
-						PlayerPrefsX.SetIntArray("n29", general_exp);
+						PlayerPrefsX.SetIntArray(SaveKeys.GeneralSeeds, general_seed);
+						PlayerPrefsX.SetIntArray(SaveKeys.GeneralExps, general_exp);
 						if (sel_general == cur_general)
 						{
 							cur_general = -1;
@@ -1147,6 +1229,7 @@ public class UI_map : MonoBehaviour
 							if (get_exp <= 0f)
 							{
 								general_exp[comb_general] = (int)comb_exp;
+								// 副将种子的千万位存储等级，每升 1 级累加 10000000
 								general_seed[comb_general] += 10000000 * comb_get_level;
 								gaugeup = true;
 							}
@@ -1183,16 +1266,16 @@ public class UI_map : MonoBehaviour
 				}
 				if (Input.touchCount == 2 && !exploreMode)
 				{
-					float num2 = 0f;
-					float num3 = 0f;
+					float pinchStartDistance = 0f;
+					float pinchCurrentDistance = 0f;
 					if (Input.GetTouch(1).phase == TouchPhase.Began)
 					{
-						num2 = Vector2.Distance(Input.GetTouch(0).position, Input.GetTouch(1).position);
+						pinchStartDistance = Vector2.Distance(Input.GetTouch(0).position, Input.GetTouch(1).position);
 					}
 					else if (Input.GetTouch(0).phase == TouchPhase.Moved || Input.GetTouch(1).phase == TouchPhase.Moved)
 					{
-						num3 = Vector2.Distance(Input.GetTouch(0).position, Input.GetTouch(1).position);
-						if (Mathf.Abs(num3 - num2) > 1.5f)
+						pinchCurrentDistance = Vector2.Distance(Input.GetTouch(0).position, Input.GetTouch(1).position);
+						if (Mathf.Abs(pinchCurrentDistance - pinchStartDistance) > 1.5f)
 						{
 							zoom_total = 1;
 							Zoom_finger(true, Vector3.one);
@@ -1212,20 +1295,20 @@ public class UI_map : MonoBehaviour
 					{
 						return;
 					}
-					Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+					Ray pickRay = Camera.main.ScreenPointToRay(Input.mousePosition);
 					RaycastHit hitInfo;
 					if (zoom_total == 2)
 					{
 						total_collider.gameObject.SetActive(true);
-						Physics.Raycast(ray, out hitInfo);
+						Physics.Raycast(pickRay, out hitInfo);
 						Zoom_finger(false, hitInfo.point);
 						zoom_total = 0;
 						total_collider.gameObject.SetActive(false);
 					}
-					else if (Physics.Raycast(ray, out hitInfo) && iconactive)
+					else if (Physics.Raycast(pickRay, out hitInfo) && iconactive)
 					{
-						Transform transform = hitInfo.transform;
-						transform.GetComponent<Icon_Stage>().IconDown();
+						Transform stageIconTransform = hitInfo.transform;
+						stageIconTransform.GetComponent<Icon_Stage>().IconDown();
 						iconactive = false;
 					}
 					else
@@ -1250,11 +1333,17 @@ public class UI_map : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 定时在 0 与 1 之间切换闪烁比例，用于警告图标及教程点击指引闪烁。
+	/// </summary>
 	public void Warning_iconsize()
 	{
 		icon_size = (icon_size + 1) % 2;
 	}
 
+	/// <summary>
+	/// 加载并打开商城预制体，同时禁止地图相机拖拽并收起弹窗背景。
+	/// </summary>
 	public void CashshopOpen()
 	{
 		if (cashshop == null)
@@ -1266,6 +1355,10 @@ public class UI_map : MonoBehaviour
 		bg_popui.localScale = Vector3.zero;
 	}
 
+	/// <summary>
+	/// 渲染世界地图所有 IMGUI 界面：顶部资产栏、占术师/设置/暂停菜单、副将管理与内功传承、
+	/// 探索流程、顶部功能入口、教程指引、通用确认弹窗及关卡出击面板。
+	/// </summary>
 	private void OnGUI()
 	{
 		if (b_scenario || transmode > 0)
@@ -1458,21 +1551,22 @@ public class UI_map : MonoBehaviour
 					{
 						if (i < slot_general)
 						{
-							int num = general_seed[i];
-							int num2 = general_hp[i];
-							int num3 = general_cur_hp[i];
-							int num4 = general_exp[i];
-							Texture2D texture2D = prt_general[i];
+							// 交换目标槽位与当前选中副将的种子、血量、经验及头像
+							int tempSeed = general_seed[i];
+							int tempBaseHp = general_hp[i];
+							int tempCurrentHp = general_cur_hp[i];
+							int tempExp = general_exp[i];
+							Texture2D tempPortrait = prt_general[i];
 							general_seed[i] = general_seed[sel_general];
 							general_hp[i] = general_hp[sel_general];
 							general_cur_hp[i] = general_cur_hp[sel_general];
 							general_exp[i] = general_exp[sel_general];
 							prt_general[i] = prt_general[sel_general];
-							general_seed[sel_general] = num;
-							general_hp[sel_general] = num2;
-							general_cur_hp[sel_general] = num3;
-							general_exp[sel_general] = num4;
-							prt_general[sel_general] = texture2D;
+							general_seed[sel_general] = tempSeed;
+							general_hp[sel_general] = tempBaseHp;
+							general_cur_hp[sel_general] = tempCurrentHp;
+							general_exp[sel_general] = tempExp;
+							prt_general[sel_general] = tempPortrait;
 							if (sel_general == cur_general)
 							{
 								cur_general = i;
@@ -1482,9 +1576,9 @@ public class UI_map : MonoBehaviour
 							GeneralStat(general_seed[sel_general], true);
 							changemode = false;
 							Crypto.Save_int_key("cur_general", cur_general);
-							PlayerPrefsX.SetIntArray("n13", general_seed);
-							PlayerPrefsX.SetIntArray("n29", general_exp);
-							PlayerPrefsX.SetIntArray("n33", general_hp);
+							PlayerPrefsX.SetIntArray(SaveKeys.GeneralSeeds, general_seed);
+							PlayerPrefsX.SetIntArray(SaveKeys.GeneralExps, general_exp);
+							PlayerPrefsX.SetIntArray(SaveKeys.GeneralHps, general_hp);
 							pop_general = 1;
 							bg_popui.localScale = Vector3.one * 5.2f;
 						}
@@ -1579,19 +1673,20 @@ public class UI_map : MonoBehaviour
 					GUI.DrawTexture(Crypto.Rect2(140f, 82f, 64f, 110f), bg_general);
 					GUI.Label(Crypto.Rect2(144f, 163f, 70f, 16f), string.Empty + g_level + " / " + (g_grade + 1) * 20, "txt12_w");
 					GUI.DrawTexture(Crypto.Rect2(143f, 184f, g_exp_length, 5f), gauge_exp);
-					for (int l = 0; l < g_grade + 1; l++)
+					for (int starIndex = 0; starIndex < g_grade + 1; starIndex++)
 					{
-						GUI.DrawTexture(Crypto.Rect2(166 - g_grade * 5 + l * 10, 84f, 12f, 12f), star_grade);
+						GUI.DrawTexture(Crypto.Rect2(166 - g_grade * 5 + starIndex * 10, 84f, 12f, 12f), star_grade);
 					}
-					for (int m = 0; m < 3; m++)
+					// 右侧 3 个副将功能页签：0=HP 恢复(pop_general=2)、1=占术师(3)、2=内功传承(4)
+					for (int actionTabIndex = 0; actionTabIndex < 3; actionTabIndex++)
 					{
-						if (GUI.Button(Crypto.Rect2(368f, 42 + m * 64, 64f, 64f), string.Empty, bt_empty))
+						if (GUI.Button(Crypto.Rect2(368f, 42 + actionTabIndex * 64, 64f, 64f), string.Empty, bt_empty))
 						{
 							if (sound_UI != null)
 							{
 								script_soundUI.SoundOn(0);
 							}
-							if (m == 2)
+							if (actionTabIndex == 2)
 							{
 								if (tutorial == 4)
 								{
@@ -1622,20 +1717,20 @@ public class UI_map : MonoBehaviour
 								posX1 = 140f;
 								posX2 = 276f;
 							}
-							pop_general = (short)(m + 2);
+							pop_general = (short)(actionTabIndex + 2);
 							bg_popui.localScale = Vector3.one * 5.2f;
 							bg_popui.localPosition = new Vector3(0f, -0.051f, 0.5f);
 						}
-						GUI.DrawTexture(Crypto.Rect2(368f, 42 + m * 64, 64f, 64f), icon_popgeneralkind[m]);
-						GUI.Box(Crypto.Rect2(390f, 40 + m * 64, 64f, 20f), Language.intxt[language, 178 + m]);
+						GUI.DrawTexture(Crypto.Rect2(368f, 42 + actionTabIndex * 64, 64f, 64f), icon_popgeneralkind[actionTabIndex]);
+						GUI.Box(Crypto.Rect2(390f, 40 + actionTabIndex * 64, 64f, 20f), Language.intxt[language, 178 + actionTabIndex]);
 					}
 					if (pop_general == 1)
 					{
 						GUI.Label(Crypto.Rect2(130f, 54f, 220f, 16f), script_name.txt_name[language, 21 + general_index], "txt12_w");
 						GUI.DrawTexture(Crypto.Rect2(322f, 50f, 26f, 26f), general_weapon[general_kind]);
-						for (int n = 0; n < 3; n++)
+						for (int statRowIndex = 0; statRowIndex < 3; statRowIndex++)
 						{
-							GUI.DrawTexture(Crypto.Rect2(220f, 114 + n * 20, 128f, 16f), titlebase);
+							GUI.DrawTexture(Crypto.Rect2(220f, 114 + statRowIndex * 20, 128f, 16f), titlebase);
 						}
 						GUI.DrawTexture(Crypto.Rect2(220f, 174f, 128f, 16f), titlebase3);
 						GUI.DrawTexture(Crypto.Rect2(220f, 82f, 128f, 32f), hpbase);
@@ -1771,7 +1866,7 @@ public class UI_map : MonoBehaviour
 									coin -= g_level * 10;
 									general_cur_hp[sel_general] = g_maxhp;
 									TimeControl.SetDelay(1);
-									PlayerPrefsX.SetIntArray("n33", general_cur_hp);
+									PlayerPrefsX.SetIntArray(SaveKeys.GeneralHps, general_cur_hp);
 									general_hp = general_cur_hp;
 								}
 							}
@@ -1843,18 +1938,18 @@ public class UI_map : MonoBehaviour
 					GUI.DrawTexture(Crypto.Rect2(posX1, 82f, 64f, 110f), bg_general);
 					GUI.Label(Crypto.Rect2(posX1 + 4f, 163f, 70f, 16f), string.Empty + comb_level + " / " + (comb_grade + 1) * 20, "txt12_w");
 					GUI.DrawTexture(Crypto.Rect2(posX1 + 3f, 184f, comb_exp_length, 5f), gauge_exp);
-					for (int num5 = 0; num5 < comb_grade + 1; num5++)
+					for (int combStarIndex = 0; combStarIndex < comb_grade + 1; combStarIndex++)
 					{
-						GUI.DrawTexture(Crypto.Rect2(posX1 + 26f - (float)(comb_grade * 5) + (float)(num5 * 10), 84f, 12f, 12f), star_grade);
+						GUI.DrawTexture(Crypto.Rect2(posX1 + 26f - (float)(comb_grade * 5) + (float)(combStarIndex * 10), 84f, 12f, 12f), star_grade);
 					}
 					if (pop_general == 10)
 					{
 						GUI.DrawTexture(Crypto.Rect2(130f, 54f, 220f, 18f), bg_titlename);
 						GUI.Label(Crypto.Rect2(130f, 54f, 220f, 16f), script_name.txt_name[language, 21 + general_index], "txt12_w");
 						GUI.DrawTexture(Crypto.Rect2(322f, 50f, 26f, 26f), general_weapon[general_kind]);
-						for (int num6 = 0; num6 < 3; num6++)
+						for (int resultStatRowIndex = 0; resultStatRowIndex < 3; resultStatRowIndex++)
 						{
-							GUI.DrawTexture(Crypto.Rect2(220f, 114 + num6 * 20, 128f, 16f), titlebase);
+							GUI.DrawTexture(Crypto.Rect2(220f, 114 + resultStatRowIndex * 20, 128f, 16f), titlebase);
 						}
 						GUI.DrawTexture(Crypto.Rect2(220f, 174f, 128f, 16f), titlebase3);
 						GUI.DrawTexture(Crypto.Rect2(220f, 82f, 128f, 32f), hpbase);
@@ -1925,9 +2020,9 @@ public class UI_map : MonoBehaviour
 						GUI.DrawTexture(Crypto.Rect2(posX2, 82f, 64f, 110f), bg_general);
 						GUI.Label(Crypto.Rect2(posX2 + 4f, 163f, 70f, 16f), string.Empty + g_level + " / " + (g_grade + 1) * 20, "txt12_w");
 						GUI.DrawTexture(Crypto.Rect2(posX2 + 3f, 184f, g_exp_length, 5f), gauge_exp);
-						for (int num7 = 0; num7 < g_grade + 1; num7++)
+						for (int materialStarIndex = 0; materialStarIndex < g_grade + 1; materialStarIndex++)
 						{
-							GUI.DrawTexture(Crypto.Rect2(posX2 + 26f - (float)(g_grade * 5) + (float)(num7 * 10), 84f, 12f, 12f), star_grade);
+							GUI.DrawTexture(Crypto.Rect2(posX2 + 26f - (float)(g_grade * 5) + (float)(materialStarIndex * 10), 84f, 12f, 12f), star_grade);
 						}
 						if (pop_general == 5)
 						{
@@ -2001,6 +2096,7 @@ public class UI_map : MonoBehaviour
 				}
 			}
 		}
+		// 探索流程状态机（explore_progress）：0=选地区, 1=确认地区, 2=选搜索方式, 3=行走动画中, 4=宝物奖励, 5=招募台词, 6=新副将详情, 7=人才搜索失败, 8=宝物无收获
 		else if (exploreMode)
 		{
 			if (explore_progress == 0)
@@ -2241,13 +2337,13 @@ public class UI_map : MonoBehaviour
 				GUI.DrawTexture(Crypto.Rect2(140f, 127f, 64f, 64f), prt_general[getslot]);
 				GUI.DrawTexture(Crypto.Rect2(140f, 112f, 64f, 110f), bg_general);
 				GUI.Label(Crypto.Rect2(144f, 193f, 70f, 16f), " " + g_level + " / " + (g_grade + 1) * 20, "txt12_w");
-				for (int num8 = 0; num8 < g_grade + 1; num8++)
+				for (int recruitStarIndex = 0; recruitStarIndex < g_grade + 1; recruitStarIndex++)
 				{
-					GUI.DrawTexture(Crypto.Rect2(166 - g_grade * 5 + num8 * 10, 114f, 12f, 12f), star_grade);
+					GUI.DrawTexture(Crypto.Rect2(166 - g_grade * 5 + recruitStarIndex * 10, 114f, 12f, 12f), star_grade);
 				}
-				for (int num9 = 0; num9 < 3; num9++)
+				for (int recruitStatRowIndex = 0; recruitStatRowIndex < 3; recruitStatRowIndex++)
 				{
-					GUI.DrawTexture(Crypto.Rect2(220f, 144 + num9 * 20, 128f, 16f), titlebase);
+					GUI.DrawTexture(Crypto.Rect2(220f, 144 + recruitStatRowIndex * 20, 128f, 16f), titlebase);
 				}
 				GUI.DrawTexture(Crypto.Rect2(220f, 204f, 128f, 16f), titlebase3);
 				GUI.DrawTexture(Crypto.Rect2(220f, 112f, 128f, 32f), hpbase);
@@ -2408,15 +2504,16 @@ public class UI_map : MonoBehaviour
 				Crypto.Save_int_key("cashshopkind", 0);
 				CashshopOpen();
 			}
+			// 按 menuarray 顺序（训练、铁铺、技能、宠物、收集）绘制已开放的顶部功能菜单按钮
 			menuorder = 0;
-			for (int num10 = 0; num10 < 5; num10++)
+			for (int menuIndex = 0; menuIndex < 5; menuIndex++)
 			{
-				if (menuarray[num10] >= menuopen)
+				if (menuarray[menuIndex] >= menuopen)
 				{
 					continue;
 				}
-				GUI.DrawTexture(Crypto.Rect2(10 + 80 * menuorder, 34f, 64f, 64f), img_menu[menuarray[num10]]);
-				if (GUI.Button(Crypto.Rect2(10 + 80 * menuorder, 34f, 64f, 64f), Language.intxt[language, 395 + menuarray[num10]], bt_empty))
+				GUI.DrawTexture(Crypto.Rect2(10 + 80 * menuorder, 34f, 64f, 64f), img_menu[menuarray[menuIndex]]);
+				if (GUI.Button(Crypto.Rect2(10 + 80 * menuorder, 34f, 64f, 64f), Language.intxt[language, 395 + menuarray[menuIndex]], bt_empty))
 				{
 					if (sound_UI != null)
 					{
@@ -2425,7 +2522,7 @@ public class UI_map : MonoBehaviour
 					PlayerPrefsX.SetVector3("uiCampos", uicam.position);
 					iconactive = false;
 					stageon = 0;
-					switch (menuarray[num10])
+					switch (menuarray[menuIndex])
 					{
 					case 0:
 						Application.LoadLevel("Skill");
@@ -2444,7 +2541,7 @@ public class UI_map : MonoBehaviour
 						break;
 					}
 				}
-				if (warning_new && menuarray[num10] == menuopen - 1)
+				if (warning_new && menuarray[menuIndex] == menuopen - 1)
 				{
 					GUI.DrawTexture(Crypto.Rect2(10 + 80 * menuorder, 34f, icon_size * 32, icon_size * 16), ico_new);
 				}
@@ -2459,17 +2556,17 @@ public class UI_map : MonoBehaviour
 			{
 				GUI.DrawTexture(Crypto.Rect2(-30 + 80 * menuopen, 26f, icon_size * 32, icon_size * 32), ico_warn);
 			}
-			for (int num11 = 0; num11 < 5; num11++)
+			for (int skillSlotIndex = 0; skillSlotIndex < 5; skillSlotIndex++)
 			{
-				if (skill_slot[num11] >= 0)
+				if (skill_slot[skillSlotIndex] >= 0)
 				{
-					GUI.DrawTexture(Crypto.Rect2(446f, 68 + num11 * 36, 28f, 28f), skillicon[num11]);
+					GUI.DrawTexture(Crypto.Rect2(446f, 68 + skillSlotIndex * 36, 28f, 28f), skillicon[skillSlotIndex]);
 				}
 				else
 				{
-					GUI.DrawTexture(Crypto.Rect2(446f, 68 + num11 * 36, 28f, 28f), black);
+					GUI.DrawTexture(Crypto.Rect2(446f, 68 + skillSlotIndex * 36, 28f, 28f), black);
 				}
-				GUI.DrawTexture(Crypto.Rect2(444f, 66 + num11 * 36, 32f, 32f), img_skill_slot);
+				GUI.DrawTexture(Crypto.Rect2(444f, 66 + skillSlotIndex * 36, 32f, 32f), img_skill_slot);
 			}
 			if (GUI.Button(Crypto.Rect2(440f, 60f, 40f, 186f), string.Empty, bt_empty))
 			{
@@ -2535,7 +2632,7 @@ public class UI_map : MonoBehaviour
 					}
 					break;
 				case 6:
-					PlayerPrefsX.SetIntArray("n25", 3, 3);
+					PlayerPrefsX.SetIntArray(SaveKeys.PetHunger, 3, 3);
 					tutorial = -1;
 					Crypto.Save_int_key("tutorial", -1);
 					break;
@@ -2546,6 +2643,8 @@ public class UI_map : MonoBehaviour
 				}
 			}
 		}
+		// 通用确认/提示弹窗状态机（confirm）：1=探索类型, 2=扩容副将栏, 3=副将栏已满, 4/5=解雇确认与台词,
+		// 6/8=曲玉/金币不足跳转商城, 7=传承台词, 9=无法继续, 10=传承永久消耗确认, 13~18=各类条件与教程提示
 		if (confirm > 0)
 		{
 			GUI.enabled = true;
@@ -2555,25 +2654,26 @@ public class UI_map : MonoBehaviour
 			{
 				GUI.DrawTexture(Crypto.Rect2(112f, 110f, 256f, 128f), pop_blank2);
 				GUI.Label(Crypto.Rect2(112f, 120f, 256f, 14f), Language.intxt[language, 289], "txt12_0");
-				for (int num12 = 0; num12 < 2; num12++)
+				// exploreTypeIndex: 0=宝物搜索, 1=人才搜索
+				for (int exploreTypeIndex = 0; exploreTypeIndex < 2; exploreTypeIndex++)
 				{
-					if (GUI.Button(Crypto.Rect2(166 + 84 * num12, 136f, 64f, 64f), string.Empty, bt_general))
+					if (GUI.Button(Crypto.Rect2(166 + 84 * exploreTypeIndex, 136f, 64f, 64f), string.Empty, bt_general))
 					{
 						if (sound_UI != null)
 						{
 							script_soundUI.SoundOn(0);
 						}
-						if (num12 == 1)
+						if (exploreTypeIndex == 1)
 						{
-							int num13 = 0;
-							for (int num14 = 0; num14 < slot_general; num14++)
+							int emptyGeneralSlots = 0;
+							for (int generalSlotIndex = 0; generalSlotIndex < slot_general; generalSlotIndex++)
 							{
-								if (general_seed[num14] == 0)
+								if (general_seed[generalSlotIndex] == 0)
 								{
-									num13++;
+									emptyGeneralSlots++;
 								}
 							}
-							if (num13 == 0)
+							if (emptyGeneralSlots == 0)
 							{
 								if (slot_general >= 12)
 								{
@@ -2593,12 +2693,12 @@ public class UI_map : MonoBehaviour
 							Delay(1f);
 							return;
 						}
-						explorekind = num12;
+						explorekind = exploreTypeIndex;
 						ExploreIconArray();
 						confirm = 0;
 					}
-					GUI.DrawTexture(Crypto.Rect2(166 + 84 * num12, 136f, 64f, 64f), icon_explorekind[num12]);
-					GUI.Label(Crypto.Rect2(166 + 84 * num12, 137f, 64f, 16f), Language.intxt[language, 290 + num12], "txt12_w");
+					GUI.DrawTexture(Crypto.Rect2(166 + 84 * exploreTypeIndex, 136f, 64f, 64f), icon_explorekind[exploreTypeIndex]);
+					GUI.Label(Crypto.Rect2(166 + 84 * exploreTypeIndex, 137f, 64f, 16f), Language.intxt[language, 290 + exploreTypeIndex], "txt12_w");
 				}
 				if (GUI.Button(Crypto.Rect2(208f, 200f, 64f, 32f), Language.intxt[language, 3], bt_yesno))
 				{
@@ -2633,7 +2733,7 @@ public class UI_map : MonoBehaviour
 							confirm = 18;
 							jade -= 3;
 							slot_general++;
-							Crypto.Save_int_key("n09", slot_general);
+							Crypto.Save_int_key(SaveKeys.GeneralSlotCount, slot_general);
 							PurchaseLog.LogOn(Language.intxt[language, 234] + " (" + 3 + ")\t" + Language.intxt[language, 236]);
 						}
 					}
@@ -2705,8 +2805,8 @@ public class UI_map : MonoBehaviour
 						cur_general = -1;
 						Crypto.Save_int_key("cur_general", cur_general);
 					}
-					PlayerPrefsX.SetIntArray("n13", general_seed);
-					PlayerPrefsX.SetIntArray("n29", general_exp);
+					PlayerPrefsX.SetIntArray(SaveKeys.GeneralSeeds, general_seed);
+					PlayerPrefsX.SetIntArray(SaveKeys.GeneralExps, general_exp);
 					confirm = 5;
 					rnd_speech = Random.Range(101, 106);
 					Delay(1.5f);
@@ -2821,10 +2921,11 @@ public class UI_map : MonoBehaviour
 					pop_general = 6;
 					bg_combine.gameObject.SetActive(true);
 					Delay(1f);
+					// 折算被消耗副将可提供的传承总经验 = 基础值(110 + 星级*100) + 当前经验 + 历次升级累计经验
 					get_exp = 110 + g_grade * 100 + general_exp[sel_general];
-					for (int num15 = 0; num15 < g_level - 1; num15++)
+					for (int priorLevel = 0; priorLevel < g_level - 1; priorLevel++)
 					{
-						get_exp += (float)(100 + num15 * 6) * (1f + (float)g_grade * 0.2f) + 10f;
+						get_exp += (float)(100 + priorLevel * 6) * (1f + (float)g_grade * 0.2f) + 10f;
 					}
 				}
 				else if (GUI.Button(Crypto.Rect2(240f, 138f, 64f, 32f), Language.intxt[language, 3], bt_yesno))
@@ -2893,6 +2994,7 @@ public class UI_map : MonoBehaviour
 				break;
 			}
 		}
+		// 关卡出击面板（stageon）：1=主线关卡及 3 项挑战难度选择, 2=金币活动关, 3=封印之洞钥匙副本
 		if (stageon > 0)
 		{
 			if (stageon == 1)
@@ -2907,29 +3009,30 @@ public class UI_map : MonoBehaviour
 				GUI.DrawTexture(Crypto.Rect2(104f, 230f, 128f, 32f), icon_stagekind[cur_stage_kind - 1]);
 				GUI.Box(Crypto.Rect2(210f, 234f, 84f, 24f), Language.intxt[language, 64] + "  " + (sel_stage_index + 1));
 				GUI.DrawTexture(Crypto.Rect2(122 + 57 * cur_difficulty, 262f, 64f, 32f), bg_mission);
-				int num16 = stage_clear_grade[sel_stage_index];
-				for (int num17 = 0; num17 < 3; num17++)
+				// 十进制位掩码：个位(>0)=过关、十位(%100>10)=限时过关、百位(>100)=受伤 3 次内过关
+				int clearGradeFlags = stage_clear_grade[sel_stage_index];
+				for (int missionIndex = 0; missionIndex < 3; missionIndex++)
 				{
-					if (num16 > 0 || num17 == 0)
+					if (clearGradeFlags > 0 || missionIndex == 0)
 					{
-						GUI.DrawTexture(Crypto.Rect2(140 + num17 * 57, 262f, 32f, 32f), icon_mission[num17]);
-						if (GUI.Button(Crypto.Rect2(126 + num17 * 57, 261f, 56f, 33f), string.Empty, bt_empty))
+						GUI.DrawTexture(Crypto.Rect2(140 + missionIndex * 57, 262f, 32f, 32f), icon_mission[missionIndex]);
+						if (GUI.Button(Crypto.Rect2(126 + missionIndex * 57, 261f, 56f, 33f), string.Empty, bt_empty))
 						{
 							if (sound_UI != null)
 							{
 								script_soundUI.SoundOn(0);
 							}
-							cur_difficulty = num17;
+							cur_difficulty = missionIndex;
 						}
 					}
 					else
 					{
-						GUI.DrawTexture(Crypto.Rect2(140 + num17 * 57, 262f, 32f, 32f), mission_lock);
+						GUI.DrawTexture(Crypto.Rect2(140 + missionIndex * 57, 262f, 32f, 32f), mission_lock);
 					}
 				}
-				if (num16 > 0)
+				if (clearGradeFlags > 0)
 				{
-					if (num16 > 100)
+					if (clearGradeFlags > 100)
 					{
 						GUI.DrawTexture(Crypto.Rect2(236f, 262f, 64f, 32f), bg_mission_clear);
 					}
@@ -2937,7 +3040,7 @@ public class UI_map : MonoBehaviour
 					{
 						GUI.DrawTexture(Crypto.Rect2(238f, 252f, icon_size * 32, 32f), ico_warn);
 					}
-					if (num16 % 100 > 10)
+					if (clearGradeFlags % 100 > 10)
 					{
 						GUI.DrawTexture(Crypto.Rect2(179f, 262f, 64f, 32f), bg_mission_clear);
 					}
@@ -2950,7 +3053,7 @@ public class UI_map : MonoBehaviour
 				GUI.Box(Crypto.Rect2(112f, 166f, 256f, 32f), Language.intxt[language, 306 + cur_difficulty]);
 				if (GUI.Button(Crypto.Rect2(296f, 234f, 64f, 64f), string.Empty, bt_stagestart))
 				{
-					Crypto.Save_int_key("n14", cur_difficulty);
+					Crypto.Save_int_key(SaveKeys.CurrentDifficulty, cur_difficulty);
 					BattleStart();
 					Application.LoadLevel("Loading");
 				}
@@ -2983,12 +3086,12 @@ public class UI_map : MonoBehaviour
 					GUI.Label(Crypto.Rect2(144f, 240f, 128f, 16f), string.Empty + cur_stage_name, "txt12_w");
 					if (GUI.Button(Crypto.Rect2(296f, 234f, 64f, 64f), string.Empty, bt_stagestart))
 					{
-						int num18 = Crypto.Load_int_key("caveplay");
-						num18++;
-						Crypto.Save_int_key("caveplay", num18);
+						int cavePlayCount = Crypto.Load_int_key("caveplay");
+						cavePlayCount++;
+						Crypto.Save_int_key("caveplay", cavePlayCount);
 						BattleStart();
 						key_cave--;
-						Crypto.Save_int_key("n10", key_cave);
+						Crypto.Save_int_key(SaveKeys.CaveKeyCount, key_cave);
 						Application.LoadLevel("Loading2");
 					}
 					GUI.DrawTexture(Crypto.Rect2(296f, 234f, 64f, 32f), txt_start);
@@ -3044,14 +3147,17 @@ public class UI_map : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 持久化相机坐标、副将血量、工作时间戳与当前所选关卡参数，并销毁地图音效物体以切入战斗场景。
+	/// </summary>
 	public void BattleStart()
 	{
 		PlayerPrefsX.SetVector3("uiCampos", uicam.position);
-		PlayerPrefsX.SetIntArray("n33", general_cur_hp);
+		PlayerPrefsX.SetIntArray(SaveKeys.GeneralHps, general_cur_hp);
 		TimeControl.SetDelay(1);
 		Crypto.Save_int_key("cur_stage_index", sel_stage_index);
 		Crypto.Save_int_key("cur_stage_kind", cur_stage_kind);
-		Crypto.Save_int_key("n37", -1);
+		Crypto.Save_int_key(SaveKeys.EventStageIndex, -1);
 		Crypto.Save_int_key("play_kind", play_kind);
 		Object.Destroy(sound_UI.gameObject);
 	}

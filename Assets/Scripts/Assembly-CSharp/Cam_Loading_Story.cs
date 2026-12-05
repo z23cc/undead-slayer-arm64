@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// 剧情过场专用精简加载摄像机控制器（无黑边与提示文本）。
+/// 以 50° 透视投影持续注视过场奔跑中的战马，直至外部调用 DisappearCam 停止跟随。
+/// </summary>
 public class Cam_Loading_Story : MonoBehaviour
 {
 	private bool stopCam;
@@ -12,6 +16,9 @@ public class Cam_Loading_Story : MonoBehaviour
 		horse = GameObject.Find("pet_horse_riding").transform;
 	}
 
+	/// <summary>
+	/// 停止注视战马，用于切场过渡阶段。
+	/// </summary>
 	public void DisappearCam()
 	{
 		stopCam = true;

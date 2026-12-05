@@ -1,11 +1,24 @@
 using UnityEngine;
 
+/// <summary>
+/// 副将静态配置表组件，定义 30 名副将的语音、兵种类型、武器、专属技能威力、冷却与魂石消耗。
+/// </summary>
 public class DB_General : MonoBehaviour
 {
+	/// <summary>
+	/// 30 名副将的配置数组（索引 0~19 为带专属技能的高阶/有名副将，20~29 为无专属主动技能的普通副将）。
+	/// </summary>
 	public generalset[] gs = new generalset[30];
 
+	/// <summary>
+	/// 初始化全部 30 名副将配置：
+	/// _kind 按 0~4 循环区分副将模型/兵种类型；
+	/// 0~19 号副将拥有专属主动技能（_skillindex 21~40，冷却 30 秒，消耗 1 颗魂石）；
+	/// 20~29 号副将无主动技能（_skillindex 为 -1~-10，技能攻击与消耗均为 0）。
+	/// </summary>
 	private void Awake()
 	{
+		// 有专属主动技能的 20 名副将（0~19）
 		gs[0]._voice = 5;
 		gs[0]._kind = 0;
 		gs[0]._weapon = 7;
@@ -186,6 +199,7 @@ public class DB_General : MonoBehaviour
 		gs[19]._skillatk = 40;
 		gs[19]._cooltime = 30f;
 		gs[19]._soulcost = 1;
+		// 无专属主动技能的 10 名普通副将（20~29）
 		gs[20]._voice = 3;
 		gs[20]._kind = 0;
 		gs[20]._weapon = 7;

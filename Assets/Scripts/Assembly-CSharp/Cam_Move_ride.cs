@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// 骑马奔袭关卡主摄像机控制器。
+/// 驱动相机围绕基准点做轻微正弦左右摆动并始终注视骑乘主角，在碰撞或攻击命中时触发震屏与 FOV 缩近回弹。
+/// </summary>
 public class Cam_Move_ride : MonoBehaviour
 {
 	public Transform cha1;
@@ -20,6 +24,9 @@ public class Cam_Move_ride : MonoBehaviour
 		mycamera = base.GetComponent<Camera>();
 	}
 
+	/// <summary>
+	/// 触发骑乘打击震屏，并将 FOV 瞬时缩近 1°（下限 23°）以增强速度与冲击感。
+	/// </summary>
 	public void Hitcam()
 	{
 		dx = -dx;
@@ -30,6 +37,9 @@ public class Cam_Move_ride : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 每帧注视主角、叠加正弦横向摇摆并将 FOV 平滑恢复至默认 38°。
+	/// </summary>
 	private void Update()
 	{
 		mytransform.LookAt(cha1);

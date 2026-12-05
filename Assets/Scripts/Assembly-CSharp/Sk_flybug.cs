@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 飞虫持续攻击技能控制器：启用后开启自身与子节点粒子并每 0.3 秒刷新碰撞体造成多段伤害，3 秒后停止发射与判定，6 秒后失活。
+/// </summary>
 public class Sk_flybug : MonoBehaviour
 {
 	private Transform mytransform;
@@ -26,6 +29,7 @@ public class Sk_flybug : MonoBehaviour
 		mycollider.enabled = false;
 	}
 
+	/// <summary>通过瞬时关开碰撞体周期性触发多段命中。</summary>
 	public void Shoot()
 	{
 		mycollider.enabled = false;

@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 怪物受击飙血的 4×4 UV 序列帧特效（22 FPS）：被对象池放置到战场高度（y &lt; 1）后播完 16 帧并归位待命点失活。
+/// </summary>
 public class Ef_blood : MonoBehaviour
 {
 	private int index;
@@ -28,6 +31,7 @@ public class Ef_blood : MonoBehaviour
 		base.gameObject.SetActive(false);
 	}
 
+	/// <summary>位于战场高度时按 22 FPS 推进 4×4 飙血序列帧，播满 16 帧后移回 (3,3,3) 待命位置并失活。</summary>
 	private void Update()
 	{
 		if (!(mytransform.position.y < 1f))

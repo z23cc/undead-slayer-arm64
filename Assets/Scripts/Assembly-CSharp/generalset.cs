@@ -1,3 +1,6 @@
+/// <summary>
+/// 副将配置数据结构体，定义副将语音、类型、武器、技能编号/类型/攻击力、冷却时间及灵魂消耗。
+/// </summary>
 public struct generalset
 {
 	public short _voice;

@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 武器掉落抛物线动画控制器：激活掉落后高速自转并沿抛物线弹起落至地面，随后按 _destroy 决定定时销毁或失活回收。
+/// </summary>
 public class WeaponDrop : MonoBehaviour
 {
 	private Transform mytransform;
@@ -16,12 +19,14 @@ public class WeaponDrop : MonoBehaviour
 		rotateaxis = mytransform.right;
 	}
 
+	/// <summary>取消尚未触发的隐藏倒计时并停止掉落运动。</summary>
 	public void DropCancel()
 	{
 		CancelInvoke("Disappear");
 		drop = false;
 	}
 
+	/// <summary>开始武器掉落动画；_destroy 为 true 时 2.5 秒后销毁对象（如 Boss 掉落），否则 3.5 秒后移出画面并失活。</summary>
 	public void Drop(bool _destroy)
 	{
 		CancelInvoke("Disappear");

@@ -1,7 +1,15 @@
 using UnityEngine;
 
+/// <summary>
+/// 服装、武器及武器特殊词条多语言文本表组件，提供英文与简体中文名称和效果描述。
+/// </summary>
 public class Language_Costume : MonoBehaviour
 {
+	/// <summary>
+	/// 服装与武器多语言二维数组：[语言索引(0=英文, 1=简体中文), 文本编号]；
+	/// 1~17 服装名称，21~37 服装附加能力，41~55 常规武器名称，71~81 曲玉武器及初始长剑名称，
+	/// 91~97 / 101~107 / 111~120 分别为小/中/大幅武器词条描述。
+	/// </summary>
 	public string[,] txt_cos = new string[2, 121]
 	{
 		{

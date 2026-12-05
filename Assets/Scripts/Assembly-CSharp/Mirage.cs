@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 幻影技能（Sk_Mirage）投射物特效控制器：延迟 0.1 秒后沿下坠弧线飞行，触地弹起并拉伸缩放，1 秒后自动失活回收。
+/// </summary>
 public class Mirage : MonoBehaviour
 {
 	private Transform mytransform;
@@ -42,6 +45,7 @@ public class Mirage : MonoBehaviour
 			mypos += directionVector * Time.deltaTime * 1.5f;
 			if (!bounce)
 			{
+				// 未触地前受重力系数 dropdown 下弯转向
 				dropdown -= Time.deltaTime * 3f;
 				directionVector = mytransform.forward + Vector3.up * dropdown;
 				mytransform.rotation = Quaternion.LookRotation(directionVector);
@@ -50,6 +54,7 @@ public class Mirage : MonoBehaviour
 			{
 				mytransform.localScale = Vector3.Lerp(mytransform.localScale, bouncescale, Time.deltaTime * 3f);
 			}
+			// 触地（Y<0）后置平高度并赋予斜向上双倍速度反弹
 			if (mypos.y < 0f)
 			{
 				mypos[1] = 0f;

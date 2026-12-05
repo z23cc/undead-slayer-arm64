@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 通用旋转/光效 UV 序列帧组件：支持在运行时通过 <see cref="TwirlOn"/> 动态指定贴图行列数、帧率与循环模式。
+/// </summary>
 public class Ef_twirl : MonoBehaviour
 {
 	private int uvAnimationTileX = 4;
@@ -40,6 +43,7 @@ public class Ef_twirl : MonoBehaviour
 		myrenderer.enabled = false;
 	}
 
+	/// <summary>按给定网格行列、播放帧率和循环开关启动 UV 序列帧渲染。</summary>
 	public void TwirlOn(int x, int y, int fps, bool loop)
 	{
 		uvAnimationTileX = x;
@@ -52,11 +56,13 @@ public class Ef_twirl : MonoBehaviour
 		size = new Vector2(1f / (float)uvAnimationTileX, 1f / (float)uvAnimationTileY);
 	}
 
+	/// <summary>立即关闭序列帧渲染器。</summary>
 	public void TwirlOff()
 	{
 		myrenderer.enabled = false;
 	}
 
+	/// <summary>推进序列帧索引并更新共享材质的 UV 偏移与缩放。</summary>
 	private void Update()
 	{
 		if (!myrenderer.enabled)

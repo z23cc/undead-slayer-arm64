@@ -1,6 +1,10 @@
 using System;
 using UnityEngine;
 
+/// <summary>
+/// 战斗内 OnGUI 覆盖层控制器。
+/// 负责暂停菜单、游戏设置（总音量/BGM 音量、视角缩放、语言切换）、战败消耗玉复活倒计时以及多页新手战斗教学弹窗。
+/// </summary>
 public class UI_Ingame_GUI : MonoBehaviour
 {
 	private const int MAXSKILL = 20;
@@ -85,11 +89,17 @@ public class UI_Ingame_GUI : MonoBehaviour
 
 	private int tempcamfov;
 
+	/// <summary>
+	/// 激活覆盖层时刷新当前持有的玉余额。
+	/// </summary>
 	private void OnEnable()
 	{
-		jade = Crypto.Load_int_key("n24");
+		jade = Crypto.Load_int_key(SaveKeys.Jade);
 	}
 
+	/// <summary>
+	/// 禁用多点触控、读取音量与视角缩放配置、应用初始相机 FOV 后隐藏自身等待触发。
+	/// </summary>
 	private void Start()
 	{
 		Input.multiTouchEnabled = false;
@@ -103,10 +113,14 @@ public class UI_Ingame_GUI : MonoBehaviour
 		AudioListener.volume = vol_master;
 		infinitymode = script_spawn.infinitymode;
 		tempcamfov = Crypto.Load_int_key("camfov");
+		// 缩放档位 0~5 映射相机 FOV 30°~20°（档位越高拉近越明显）
 		Camera.main.GetComponent<Cam_Move>().FovTest(tempcamfov * -2 + 30);
 		base.gameObject.SetActive(false);
 	}
 
+	/// <summary>
+	/// 复活倒计时回调，归零后恢复时间流速并判定本关失败。
+	/// </summary>
 	public void CountDown()
 	{
 		count--;
@@ -118,6 +132,9 @@ public class UI_Ingame_GUI : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 开启主角战败后的慢动作（0.5x）复活询问与 10 秒倒计时。
+	/// </summary>
 	public void ChanceOn()
 	{
 		Time.timeScale = 0.5f;
@@ -125,6 +142,9 @@ public class UI_Ingame_GUI : MonoBehaviour
 		InvokeRepeating("CountDown", 0.5f, 0.5f);
 	}
 
+	/// <summary>
+	/// 打开暂停菜单并冻结游戏时间与主角操控（若正处于内购商城中则先关闭覆盖层）。
+	/// </summary>
 	public void PauseOn()
 	{
 		if (cashshopOn)
@@ -138,6 +158,9 @@ public class UI_Ingame_GUI : MonoBehaviour
 		pause = true;
 	}
 
+	/// <summary>
+	/// 暂停战斗并加载指定教学主题与分页的配图、文本及引导指示位置。
+	/// </summary>
 	public void SetTutorial(int _index, int _subindex)
 	{
 		Time.timeScale = 0f;
@@ -146,9 +169,10 @@ public class UI_Ingame_GUI : MonoBehaviour
 		guide_txt = 0;
 		guide_curent_subindex = _subindex;
 		guide_index = _index;
-		int num = guide_index * 10 + guide_curent_subindex;
-		guide_img = Resources.Load("guide" + num) as Texture2D;
-		switch (num)
+		// 教学页码编码 = 主题编号 * 10 + 分页索引（10~12 技能，20~21 掉落，30~31 蓄力/滑屏，40~41 切将连击，50~52 EX 攻击，60~61 副将职业）
+		int guidePageId = guide_index * 10 + guide_curent_subindex;
+		guide_img = Resources.Load("guide" + guidePageId) as Texture2D;
+		switch (guidePageId)
 		{
 		case 10:
 			guide_txt = 338;
@@ -231,6 +255,9 @@ public class UI_Ingame_GUI : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 按优先级绘制复活倒计时、游戏设置、暂停菜单以及战斗新手教学弹窗。
+	/// </summary>
 	private void OnGUI()
 	{
 		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
@@ -238,6 +265,7 @@ public class UI_Ingame_GUI : MonoBehaviour
 		GUI.depth = 0;
 		if (chance)
 		{
+			// 无尽模式（封印之洞）不允许消耗玉复活，直接结算失败
 			if (infinitymode)
 			{
 				chance = false;
@@ -271,11 +299,12 @@ public class UI_Ingame_GUI : MonoBehaviour
 							base.gameObject.SetActive(false);
 							cashshopOn = false;
 							CancelInvoke();
-							int num = Crypto.Load_int_key("dropjade");
-							num = Mathf.Max(0, num - require_jade);
-							Crypto.Save_int_key("dropjade", num);
+							int droppedJade = Crypto.Load_int_key("dropjade");
+							droppedJade = Mathf.Max(0, droppedJade - require_jade);
+							Crypto.Save_int_key("dropjade", droppedJade);
 							PurchaseLog.LogOn(Language.intxt[language, 234] + " (" + require_jade + ")\t" + Language.intxt[language, 239]);
 							jade -= require_jade;
+							// 同局每次复活所需玉数翻倍（1 -> 2 -> 4 ...）
 							require_jade *= 2;
 						}
 						GC.Collect();

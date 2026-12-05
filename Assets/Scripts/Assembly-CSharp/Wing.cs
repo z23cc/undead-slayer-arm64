@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 羽翼/赤兔之翼技能动画控制器：按时间轴依次播放展开（wing_start）、振翅（wing_fly）与攻击（wing_attack）三段动画，4 秒后停止并隐藏翅膀模型。
+/// </summary>
 public class Wing : MonoBehaviour
 {
 	private Transform mytransform;
@@ -34,6 +37,7 @@ public class Wing : MonoBehaviour
 	private void Update()
 	{
 		delay += Time.deltaTime;
+		// 0~0.6s: wing_start；0.6~3s: wing_fly；3~4s: wing_attack；>4s: 隐藏复位
 		if (delay > 4f)
 		{
 			base.gameObject.SetActive(false);

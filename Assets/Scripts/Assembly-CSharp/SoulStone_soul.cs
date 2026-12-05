@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 骑马关卡（Stage_ride）中的可拾取灵魂石控制器：沿 -Z 方向高速靠近玩家并持续自转，与玩家碰撞时增加 1 颗灵魂石并归位回收。
+/// </summary>
 public class SoulStone_soul : MonoBehaviour
 {
 	private Transform mytransform;
@@ -22,6 +25,7 @@ public class SoulStone_soul : MonoBehaviour
 
 	private void OnTriggerEnter(Collider other)
 	{
+		// 玩家碰触拾取 1 颗灵魂石后，立即将对象复位至 Z=-2 待下次刷出
 		if (other == cha1.GetComponent<Collider>())
 		{
 			script_cha.GetSoulStone(1);

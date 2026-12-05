@@ -1,3 +1,6 @@
+/// <summary>
+/// 关卡刷怪与通关奖励静态配置结构体，保存关卡编号、Boss 数量与种类、小怪/精英组合及奖励配置。
+/// </summary>
 public struct stagestat
 {
 	public short _index;

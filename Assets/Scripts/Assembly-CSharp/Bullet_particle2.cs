@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 均匀膨胀型粒子攻击区控制器：启用时开启粒子发射与碰撞并按 expand_factor 逐帧等比放大，定时调用 StopEmit 停止发射/判定、finishObj 失活回收。
+/// </summary>
 public class Bullet_particle2 : MonoBehaviour
 {
 	public float emitfinishdelay;
@@ -27,12 +30,14 @@ public class Bullet_particle2 : MonoBehaviour
 		base.GetComponent<Collider>().enabled = true;
 	}
 
+	/// <summary>停止粒子发射并关闭伤害碰撞体。</summary>
 	private void StopEmit()
 	{
 		base.GetComponent<LegacyParticleEmitter>().emit = false;
 		base.GetComponent<Collider>().enabled = false;
 	}
 
+	/// <summary>失活对象以供复用。</summary>
 	private void finishObj()
 	{
 		base.gameObject.SetActive(false);

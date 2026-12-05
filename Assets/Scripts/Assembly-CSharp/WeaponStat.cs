@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 武器属性解码器，负责从十进制编码种子中提取武器索引、品质、强化等级、攻速、攻击力区间及特殊词条文本编号。
+/// </summary>
 public class WeaponStat : MonoBehaviour
 {
 	public int weapon_index;
@@ -37,21 +40,31 @@ public class WeaponStat : MonoBehaviour
 		wi = GetComponent<DB_Weapon>().wi;
 	}
 
+	/// <summary>
+	/// 仅根据武器种子高位（百万位以上）查询对应的外观网格/图标索引。
+	/// </summary>
 	public int IconImage_Only(int _seed)
 	{
-		int num = _seed / 1000000;
-		bottom_weaponicon = wi[num]._mesh;
+		int weaponId = _seed / 1000000;
+		bottom_weaponicon = wi[weaponId]._mesh;
 		return bottom_weaponicon;
 	}
 
+	/// <summary>
+	/// 仅根据武器种子高位（百万位以上）查询对应的玉石售价。
+	/// </summary>
 	public int Cost_only(int _seed)
 	{
-		int num = _seed / 1000000;
-		return wi[num]._jadecost;
+		int weaponId = _seed / 1000000;
+		return wi[weaponId]._jadecost;
 	}
 
+	/// <summary>
+	/// 解析完整武器十进制编码种子并填充所有武器属性字段。
+	/// </summary>
 	public void SetStat(int _swordindex)
 	{
+		// 十进制种子低 6 位依次为：[0]最大攻随机、[1]最小攻比例、[2]攻速加成、[3]特殊词条、[4]品质(1~4)、[5]强化等级；剩余高位为武器表索引
 		for (int i = 0; i < 6; i++)
 		{
 			extractseed[i] = _swordindex % 10;
@@ -69,6 +82,7 @@ public class WeaponStat : MonoBehaviour
 		}
 		else
 		{
+			// 4 阶传说武器采用独立线性基础攻击公式
 			weapon_maxatk = extractseed[0] + weapon_grade * 3 + wi[weapon_index]._power;
 		}
 		weapon_minatk = (int)((0.7f + (float)extractseed[1] * 0.03f) * (float)weapon_maxatk);
@@ -82,6 +96,7 @@ public class WeaponStat : MonoBehaviour
 		{
 			weapon_special = 0;
 		}
+		// 按武器品质映射特殊词条说明文本 ID 偏移量（2 阶 +91，3 阶 +101，4 阶按武器编号分 +101/+111）
 		if (weapon_grade == 1)
 		{
 			weapon_special_txt = 0;

@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 灵剑（御剑）技能 2 阶控制器，召唤 2 把回旋追踪灵剑轮流锁定敌人，累计出击 12 次后结束技能。
+/// </summary>
 public class SpiritSword2 : MonoBehaviour
 {
 	public Transform sword;
@@ -51,6 +54,9 @@ public class SpiritSword2 : MonoBehaviour
 		hitcount = 0;
 	}
 
+	/// <summary>
+	/// 检测到敌人（layer 8）进入索敌范围后交替派出一把 2 阶灵剑，累计发射 12 次后收剑隐藏。
+	/// </summary>
 	private void OnTriggerEnter(Collider other)
 	{
 		if (other.gameObject.layer != 8 || homing || oldtarget == other.transform)
@@ -76,6 +82,9 @@ public class SpiritSword2 : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 每帧跟随玩家位置与朝向：先每隔 0.2 秒召唤 2 把灵剑，随后按冷却间隔重新启用索敌触发器。
+	/// </summary>
 	private void Update()
 	{
 		if (!creatfinish)
@@ -123,6 +132,7 @@ public class SpiritSword2 : MonoBehaviour
 		}
 		else
 		{
+			// 持续超过 1 秒未索敌成功时重置触发器并清除上次目标缓存
 			start_delay -= Time.deltaTime;
 			if (start_delay < -2f)
 			{

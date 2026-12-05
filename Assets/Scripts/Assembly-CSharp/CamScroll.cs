@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 世界地图/选关界面的正交摄像机控制器，负责拖拽平移、自动聚焦关卡节点及全图缩放动画。
+/// </summary>
 public class CamScroll : MonoBehaviour
 {
 	private bool stopmove;
@@ -41,22 +44,34 @@ public class CamScroll : MonoBehaviour
 		mytransform = base.transform;
 	}
 
+	/// <summary>
+	/// 初始化正交投影矩阵并恢复上次保存的地图摄像机位置。
+	/// </summary>
 	private void Start()
 	{
 		base.GetComponent<Camera>().projectionMatrix = Matrix4x4.Ortho(-1.8f, 1.8f, -1.2f, 1.2f, 0.3f, 5f);
 		mytransform.position = PlayerPrefsX.GetVector3("uiCampos");
 	}
 
+	/// <summary>
+	/// 禁止玩家手动拖拽地图。
+	/// </summary>
 	public void DisableMove()
 	{
 		stopmove = true;
 	}
 
+	/// <summary>
+	/// 允许玩家手动拖拽地图。
+	/// </summary>
 	public void EnableMove()
 	{
 		stopmove = false;
 	}
 
+	/// <summary>
+	/// 切换世界地图缩放视图：缩小时居中展示全局，放大时聚焦到指定坐标。
+	/// </summary>
 	public void Zoom(bool _zoomout, Vector3 _pos)
 	{
 		drag = false;
@@ -83,6 +98,9 @@ public class CamScroll : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 平滑移动摄像机至目标关卡节点位置并持久化坐标，可选在到达后自动触发关卡点击事件。
+	/// </summary>
 	public void MoveTarget(Transform _target, bool _isevent)
 	{
 		target = _target;
@@ -98,12 +116,18 @@ public class CamScroll : MonoBehaviour
 		movecamspeed = 7;
 	}
 
+	/// <summary>
+	/// 立即取消当前的自动聚焦移动与到达回调。
+	/// </summary>
 	public void MoveTargetCancel()
 	{
 		movedelay = 0f;
 		isevent = false;
 	}
 
+	/// <summary>
+	/// 每帧更新摄像机的目标插值移动、触摸/鼠标拖拽平移及正交视野缩放。
+	/// </summary>
 	private void Update()
 	{
 		if (movedelay > 0f)
@@ -138,6 +162,7 @@ public class CamScroll : MonoBehaviour
 		}
 		if (scrollOn)
 		{
+			// 以 480x320 为基准分辨率换算拖拽偏移，超过阈值 0.06 判定为有效拖拽
 			tempx = 0.006f * (Input.mousePosition.x - prevMposX) * (480f / (float)Screen.width);
 			tempy = -0.006f * (Input.mousePosition.y - prevMposY) * (320f / (float)Screen.height);
 			if (Mathf.Abs(tempx) > 0.06f || Mathf.Abs(tempy) > 0.06f)

@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 箭雨技能弹幕生成器与主箭控制器：启用时定位到玩家头顶上方 2 单位并随机散布生成 4 支继承伤害的子箭，主箭同步垂直坠落至地面后回收。
+/// </summary>
 public class Bullet_arrowshower : MonoBehaviour
 {
 	private Transform mytransform;
@@ -24,6 +27,7 @@ public class Bullet_arrowshower : MonoBehaviour
 	private void OnEnable()
 	{
 		mytransform.position = cha1.transform.position + new Vector3(Random.Range(-0.04f, 0.04f), 2f, Random.Range(-0.04f, 0.04f));
+		// 在主箭半径 0.5 球体内随机实例化 4 支附加伤害的子箭形成箭雨
 		for (int i = 0; i < 4; i++)
 		{
 			subarrowPos = Random.insideUnitSphere * 0.5f + mytransform.position;

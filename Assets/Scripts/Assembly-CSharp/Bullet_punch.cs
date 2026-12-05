@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 玩家重拳/突刺冲击波技能特效与判定控制器，负责蓄力阶段牵引锁敌及释放后的冲击波扩散与淡出。
+/// </summary>
 public class Bullet_punch : MonoBehaviour
 {
 	public Transform pt_thrust;
@@ -53,6 +56,9 @@ public class Bullet_punch : MonoBehaviour
 		base.gameObject.SetActive(false);
 	}
 
+	/// <summary>
+	/// 强制关闭冲击波特效、碰撞体与粒子并复位缩放。
+	/// </summary>
 	public void PunchOff()
 	{
 		delay = 4f;
@@ -64,6 +70,9 @@ public class Bullet_punch : MonoBehaviour
 		pt_thrust.GetComponent<LegacyParticleEmitter>().emit = false;
 	}
 
+	/// <summary>
+	/// 启动一次冲击波技能流程，设置蓄力延迟、冲刺推力、锁定目标、侧移系数、仰角、判定半径与是否附加爆破。
+	/// </summary>
 	public void PunchShoot(float _delay, int _addforce, Transform _mon, float _step, float _upangle, float _collidersize, bool _boom)
 	{
 		base.gameObject.SetActive(true);
@@ -78,6 +87,9 @@ public class Bullet_punch : MonoBehaviour
 		boom = _boom;
 	}
 
+	/// <summary>
+	/// 驱动冲击波两阶段状态机：efon==1 蓄力转向并拉近玩家，efon==2 激活冲击波并随缩放淡出直至关闭。
+	/// </summary>
 	private void Update()
 	{
 		if (efon <= 0)
@@ -86,6 +98,7 @@ public class Bullet_punch : MonoBehaviour
 		}
 		if (efon == 1)
 		{
+			// 阶段 1：面向目标微调玩家位置并倒计时，结束后施放冲击波
 			if (enemy != null)
 			{
 				directionVector = enemy.position - cha1.position;
@@ -125,6 +138,7 @@ public class Bullet_punch : MonoBehaviour
 		}
 		else if (efon == 2)
 		{
+			// 阶段 2：冲击波横向扩张，超过 1 关闭判定，超过 3 回收隐藏
 			if (mytransform.localScale.x > 3f)
 			{
 				efon = 0;

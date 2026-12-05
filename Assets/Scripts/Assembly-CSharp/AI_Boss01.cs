@@ -1,6 +1,10 @@
 using System.Collections;
 using UnityEngine;
 
+/// <summary>
+/// Boss 通用 AI 控制器，负责读取 Boss 配置数据、驱动移动与三段攻击状态机、
+/// 处理受击/格挡/中毒/石化/分段倒地召怪、屏幕外指示箭头以及死亡结算与二阶段变身。
+/// </summary>
 public class AI_Boss01 : MonoBehaviour
 {
 	public int enemykind;
@@ -151,6 +155,9 @@ public class AI_Boss01 : MonoBehaviour
 
 	private bossmonster enemy;
 
+	/// <summary>
+	/// 缓存常用组件引用（Transform、Animation、AudioSource）。
+	/// </summary>
 	private void Awake()
 	{
 		mytransform = base.transform;
@@ -158,12 +165,16 @@ public class AI_Boss01 : MonoBehaviour
 		myaudio = base.GetComponent<AudioSource>();
 	}
 
+	/// <summary>
+	/// 从 DB_Boss 加载当前 Boss 属性、攻击参数与动画倍速，初始化血条/阴影/方向箭头，
+	/// 并针对二阶段变身 Boss（enemykind == 0）执行出场变身演出。
+	/// </summary>
 	private void Start()
 	{
 		monrender = mytransform.Find("mon").GetComponent<Renderer>();
-		GameObject gameObject = GameObject.FindWithTag("Respawn");
-		script_spawn = gameObject.GetComponent<Spawn>();
-		enemy = gameObject.GetComponent<DB_Boss>().boss[enemykind];
+		GameObject respawnObject = GameObject.FindWithTag("Respawn");
+		script_spawn = respawnObject.GetComponent<Spawn>();
+		enemy = respawnObject.GetComponent<DB_Boss>().boss[enemykind];
 		mycollider = base.GetComponent<Collider>();
 		maxhp = (short)((float)enemy._maxhp * plusmaxhp);
 		power[0] = (short)((float)enemy._power1 * pluspower);
@@ -223,6 +234,7 @@ public class AI_Boss01 : MonoBehaviour
 		script_monEf.CreatShadow(mytransform.GetChild(0), 2.2f);
 		clone_arrow = (Transform)Object.Instantiate(direction_arrow, cha1.position, Quaternion.identity);
 		clone_arrow.GetComponent<Renderer>().enabled = false;
+		// enemykind == 0 为二阶段变身形态，出场时播放变身动画、震退玩家并无敌 3 秒
 		if (enemykind == 0)
 		{
 			myanimation["trans"].speed = 0.25f;
@@ -242,27 +254,36 @@ public class AI_Boss01 : MonoBehaviour
 		target = cha1;
 	}
 
+	/// <summary>
+	/// 变身出场演出结束后解除无敌状态，启动 AI 定时决策。
+	/// </summary>
 	private void TurnNormal()
 	{
 		invince = false;
 		InvokeRepeating("SetDir", 0.1f, 0.5f);
 	}
 
+	/// <summary>
+	/// 处理受击碰撞：按攻击者 Layer 区分伤害与异常效果（格挡/中毒/石化/贯穿等），
+	/// 并在血量跌破 30% 分段阈值时触发倒地硬直与召唤小怪。
+	/// </summary>
 	private void OnTriggerEnter(Collider other)
 	{
 		if (invince)
 		{
 			return;
 		}
-		int layer = other.gameObject.layer;
-		if (layer < 18)
+		// Layer 18 及以上为我方攻击判定层，其余层直接忽略
+		int hitLayer = other.gameObject.layer;
+		if (hitLayer < 18)
 		{
 			return;
 		}
 		setattackkind = true;
 		accuracy = script_cha.hitrate;
 		atk = script_cha.atk;
-		if (layer == 28)
+		// Layer 28（pushattack）以玩家本体位置计算击退方向，其余攻击以碰撞体位置计算
+		if (hitLayer == 28)
 		{
 			attackdir = mytransform.position - cha1.position;
 			attackdir[1] = 0f;
@@ -274,9 +295,9 @@ public class AI_Boss01 : MonoBehaviour
 			attackdir[1] = 0f;
 			attackdir = Vector3.Normalize(attackdir);
 		}
-		switch (layer)
+		switch (hitLayer)
 		{
-		case 20:
+		case 20: // normalattack：普攻，允许格挡判定
 			other.transform.root.GetComponent<Rigidbody>().AddForce(-attackdir * 80f);
 			script_cam.Hitcam();
 			attackforce = 60f;
@@ -291,21 +312,21 @@ public class AI_Boss01 : MonoBehaviour
 			target = cha1;
 			script_monEf.CreatBlood(mytransform.position, attackdir);
 			break;
-		case 21:
+		case 21: // powerattack：蓄力/重击
 			script_cam.Hitcam2(1f);
 			attackforce = 30f;
 			damage = atk;
 			target = cha1;
 			script_monEf.CreatBlood_Only(mytransform.position, attackdir);
 			break;
-		case 22:
+		case 22: // skillattack：技能攻击（伤害值存放在碰撞体 Rigidbody.mass 中）
 			script_cam.Hitcam();
 			attackforce = 10f;
 			damage = other.GetComponent<Rigidbody>().mass;
 			target = cha1;
 			script_monEf.CreatBlood(mytransform.position, attackdir);
 			break;
-		case 23:
+		case 23: // poisonattack：毒属性攻击（瞬时造成 2 倍毒伤并附加 12 秒持续中毒）
 			attackforce = 10f;
 			poison_damage = other.GetComponent<Rigidbody>().mass;
 			damage = poison_damage * 2f;
@@ -315,7 +336,7 @@ public class AI_Boss01 : MonoBehaviour
 			target = cha1;
 			script_monEf.CreatBlood(mytransform.position, attackdir);
 			break;
-		case 24:
+		case 24: // deathattack：石化/即死判定攻击，切至 obj 层（10）并启动石化协程
 			attackforce = 0f;
 			script_cam.Hitcam();
 			life = false;
@@ -326,13 +347,13 @@ public class AI_Boss01 : MonoBehaviour
 			script_hpbar.Damaged(maxhp, hp, mytransform, 0.4f, 2);
 			target = cha1;
 			break;
-		case 25:
+		case 25: // generalattack：副将攻击
 			attackforce = 60f;
 			damage = atk;
 			target = cha1;
 			script_monEf.CreatBlood_Only(mytransform.position, attackdir);
 			break;
-		case 26:
+		case 26: // pierceattack：贯穿/强制击倒攻击
 			myanimation.Stop();
 			attackforce = 10f;
 			damage = other.GetComponent<Rigidbody>().mass;
@@ -342,14 +363,14 @@ public class AI_Boss01 : MonoBehaviour
 			script_monEf.CreatBlood_Only(mytransform.position, attackdir);
 			myanimation.Play("b_down");
 			break;
-		case 28:
+		case 28: // pushattack：推击攻击
 			attackforce = 40f;
 			damage = script_cha.atk;
 			script_cam.Hitcam();
 			target = cha1;
 			script_monEf.CreatBlood(mytransform.position, attackdir);
 			break;
-		case 29:
+		case 29: // 特殊低倍率攻击（0.4 倍玩家攻击力）
 			attackforce = 40f;
 			damage = (float)script_cha.atk * 0.4f;
 			target = cha1;
@@ -391,11 +412,12 @@ public class AI_Boss01 : MonoBehaviour
 			return;
 		}
 		script_sound.SoundOn(1);
-		int num = (int)((float)maxhp * 0.3f);
-		int num2 = hp / num;
+		// 以 30% 最大血量为一个分段，受击后若跨越当前分段阈值则触发倒地硬直并召唤 4 只小怪
+		int staggerHpStep = (int)((float)maxhp * 0.3f);
+		int staggerSegmentIndex = hp / staggerHpStep;
 		if (hp == maxhp)
 		{
-			num2--;
+			staggerSegmentIndex--;
 		}
 		hp -= (short)damage;
 		script_monEf.SetDamageNum(mytransform.position, (short)damage, attackdir);
@@ -404,7 +426,7 @@ public class AI_Boss01 : MonoBehaviour
 		{
 			Dead(2);
 		}
-		else if (hp < num * num2)
+		else if (hp < staggerHpStep * staggerSegmentIndex)
 		{
 			attackforce = 300f;
 			myanimation.Stop();
@@ -429,14 +451,21 @@ public class AI_Boss01 : MonoBehaviour
 		base.GetComponent<Rigidbody>().AddForce(attackdir * attackforce);
 	}
 
+	/// <summary>
+	/// 抓取受控回调占位方法（Boss 不受抓取影响）。
+	/// </summary>
 	public void Grabed()
 	{
 	}
 
+	/// <summary>
+	/// 根据 0-based 关卡索引设置 Boss 等级，并按分段公式计算血量、攻击力、格挡与经验加成。
+	/// </summary>
 	public void SetLevel(short _level)
 	{
 		level = (short)(_level + 1);
 		plusmaxhp = 0.55f * ((float)level / 3f) + 0.5f;
+		// 攻击力倍率按等级分三档：>=61 级高阶增长、31~60 级固定 2.5 倍、<31 级基础线性增长
 		if (level >= 61)
 		{
 			pluspower = 0.05f * ((float)level / 3f) + 3.5f;
@@ -454,11 +483,14 @@ public class AI_Boss01 : MonoBehaviour
 		hp = maxhp;
 	}
 
+	/// <summary>
+	/// 石化持续协程：定身 2.5 秒后按 petrify_rate 判定直接击杀，未命中则恢复 unit 层（8）与原始贴图。
+	/// </summary>
 	public IEnumerator Petrify()
 	{
-		int _rate = Random.Range(0, 100);
+		int petrifyRoll = Random.Range(0, 100);
 		yield return new WaitForSeconds(2.5f);
-		if (petrify_rate > (float)_rate)
+		if (petrify_rate > (float)petrifyRoll)
 		{
 			Dead(0);
 			yield break;
@@ -469,6 +501,10 @@ public class AI_Boss01 : MonoBehaviour
 		script_hpbar.Damaged(maxhp, hp, mytransform, 0.4f, 0);
 	}
 
+	/// <summary>
+	/// 处理 Boss 死亡：掉落武器、销毁相关对象并结算经验/宝箱/击杀记录；
+	/// 若为变身前形态（enemykind == 9）则原地召唤二阶段 Boss。
+	/// </summary>
 	public void Dead(int _kind)
 	{
 		monmovestat = -4;
@@ -494,6 +530,7 @@ public class AI_Boss01 : MonoBehaviour
 		{
 			Object.Destroy(ef_secondweapon.gameObject);
 		}
+		// enemykind == 9 为二阶段变身前形态，死亡后不结算通关奖励而是直接切换为 boss[0]
 		if (enemykind != 9)
 		{
 			script_cha.GainExp(haveExp);
@@ -507,6 +544,9 @@ public class AI_Boss01 : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 攻击动画事件回调：开启副武器伤害判定并触发受击震屏。
+	/// </summary>
 	public void Impact2()
 	{
 		ef_secondweapon.GetComponent<WeaponDamage>().PressDamage(power[currentAtk]);
@@ -514,12 +554,19 @@ public class AI_Boss01 : MonoBehaviour
 		script_cam.Hitcam();
 	}
 
+	/// <summary>
+	/// 攻击动画事件回调：开启副武器伤害判定（无震屏）。
+	/// </summary>
 	public void Impact()
 	{
 		ef_secondweapon.GetComponent<WeaponDamage>().PressDamage(power[currentAtk]);
 		ef_secondweapon.gameObject.SetActive(true);
 	}
 
+	/// <summary>
+	/// 定时 AI 决策（每 0.5 秒调用）：检测与目标距离、首次靠近时播放 Boss 切入特写、
+	/// 在攻击射程内随机选择三套招式（b_attack1~3）或远离时开启方向指示箭头追击。
+	/// </summary>
 	public void SetDir()
 	{
 		if (!life)
@@ -644,6 +691,10 @@ public class AI_Boss01 : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 每帧更新 Boss 动画驱动状态机（倒地、攻击前摇/判定帧与武器特效生成、追击移动）、
+	/// 屏幕外指示箭头位置以及中毒持续扣血计时。
+	/// </summary>
 	private void Update()
 	{
 		if (!life)
@@ -657,10 +708,12 @@ public class AI_Boss01 : MonoBehaviour
 		}
 		if (myanimation.IsPlaying("b_down"))
 		{
+			// 倒地硬直状态
 			monmovestat = -1;
 		}
 		else if (myanimation.IsPlaying("b_attack1") || myanimation.IsPlaying("b_attack2") || myanimation.IsPlaying("b_attack3"))
 		{
+			// 攻击前摇阶段（monmovestat = 11）：转向目标、按配置关闭碰撞体（跳攻）及延时前移
 			impact = false;
 			if (directionVector != Vector3.zero)
 			{
@@ -694,6 +747,7 @@ public class AI_Boss01 : MonoBehaviour
 		}
 		else if (myanimation.IsPlaying("b_attack1_i") || myanimation.IsPlaying("b_attack2_i") || myanimation.IsPlaying("b_attack3_i"))
 		{
+			// 攻击出手/判定阶段（monmovestat = 12）：首帧施加前冲力并生成或复用武器伤害特效
 			monmovestat = 12;
 			if (!impact)
 			{
@@ -704,13 +758,14 @@ public class AI_Boss01 : MonoBehaviour
 				}
 				base.GetComponent<Rigidbody>().AddForce(mytransform.forward * dash[currentAtk]);
 				impact = true;
-				Vector3 position = mytransform.position + Vector3.up * ef_weapon[currentAtk].localPosition.y + mytransform.forward * ef_weapon[currentAtk].localPosition.z + mytransform.right * ef_weapon[currentAtk].localPosition.x;
-				Quaternion rotation = Quaternion.Euler(ef_weapon[currentAtk].eulerAngles.x, ef_weapon[currentAtk].eulerAngles.y + mytransform.eulerAngles.y, ef_weapon[currentAtk].eulerAngles.z);
+				Vector3 weaponEffectPosition = mytransform.position + Vector3.up * ef_weapon[currentAtk].localPosition.y + mytransform.forward * ef_weapon[currentAtk].localPosition.z + mytransform.right * ef_weapon[currentAtk].localPosition.x;
+				Quaternion weaponEffectRotation = Quaternion.Euler(ef_weapon[currentAtk].eulerAngles.x, ef_weapon[currentAtk].eulerAngles.y + mytransform.eulerAngles.y, ef_weapon[currentAtk].eulerAngles.z);
 				if (clone_weapon[currentAtk] == null)
 				{
-					clone_weapon[currentAtk] = (Transform)Object.Instantiate(ef_weapon[currentAtk], position, rotation);
+					clone_weapon[currentAtk] = (Transform)Object.Instantiate(ef_weapon[currentAtk], weaponEffectPosition, weaponEffectRotation);
 					clone_weapon[currentAtk].gameObject.SetActive(true);
 					clone_weapon[currentAtk].GetComponent<WeaponDamage>().PressDamage(power[currentAtk]);
+					// attach_weaponEf >= 1 时特效跟随 Boss，== 2 时同步设置副武器伤害
 					if (attach_weaponEf[currentAtk] >= 1)
 					{
 						clone_weapon[currentAtk].parent = mytransform;
@@ -722,11 +777,12 @@ public class AI_Boss01 : MonoBehaviour
 				}
 				else
 				{
-					clone_weapon[currentAtk].position = position;
-					clone_weapon[currentAtk].rotation = rotation;
+					clone_weapon[currentAtk].position = weaponEffectPosition;
+					clone_weapon[currentAtk].rotation = weaponEffectRotation;
 					clone_weapon[currentAtk].gameObject.SetActive(true);
 				}
 				m_atk_delay = 0f;
+				// 将 Y 坐标归零贴合地面
 				mytransform.position = Vector3.right * mytransform.position.x + Vector3.forward * mytransform.position.z;
 			}
 		}
@@ -746,6 +802,7 @@ public class AI_Boss01 : MonoBehaviour
 			monmovestat = 1;
 			attackstart = false;
 		}
+		// Boss 超出远程射程时，在玩家周围显示指向 Boss 的引导箭头
 		if (showme)
 		{
 			arrowTargetVector = Vector3.Normalize(mytransform.position - cha1.position);
@@ -762,6 +819,7 @@ public class AI_Boss01 : MonoBehaviour
 		{
 			return;
 		}
+		// 中毒持续扣血：每秒整秒切换时结算一次毒伤，结束时还原血条颜色
 		poison_delay -= Time.deltaTime;
 		if (poison_delay < 0f)
 		{

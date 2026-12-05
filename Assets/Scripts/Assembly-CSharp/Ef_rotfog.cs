@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 旋转烟雾扩散特效控制器：激活后持续放大并绕 Y 轴旋转，超过目标高度一半后停止旋转并淡出，达到高度上限后自动失活。
+/// </summary>
 public class Ef_rotfog : MonoBehaviour
 {
 	private float fogheight;
@@ -36,6 +39,7 @@ public class Ef_rotfog : MonoBehaviour
 		targetColor = new Color(0.5f, 0.5f, 0.5f, 0f);
 	}
 
+	/// <summary>激活旋转烟雾并配置最大高度、膨胀速率、旋转角速度、淡出速率及纵横缩放比。</summary>
 	public void RotfogOn(float limit_height, float _scale_speed, int _rot_speed, int _fogalpha, float _xyratio)
 	{
 		base.gameObject.SetActive(true);
@@ -49,6 +53,7 @@ public class Ef_rotfog : MonoBehaviour
 		plusV = new Vector3(fogspeed, fogspeed * xyratio, fogspeed);
 	}
 
+	/// <summary>前半程旋转放大，后半程持续放大并渐隐，超过目标高度后失活回收。</summary>
 	private void Update()
 	{
 		currentColor = mymaterial.GetColor("_TintColor");

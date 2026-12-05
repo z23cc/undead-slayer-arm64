@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 铁匠铺锻造界面的落锤 4×4 UV 序列帧特效：启用时从 0 弹入缩放，并在播放到第 2 帧时回调 <see cref="UI_forge.Impact"/> 触发锻造火花与音效。
+/// </summary>
 public class Ef_forge_hammer : MonoBehaviour
 {
 	private int framesPerSecond = 20;
@@ -53,6 +56,7 @@ public class Ef_forge_hammer : MonoBehaviour
 		mytransform.localScale = Vector3.zero;
 	}
 
+	/// <summary>开始播放一次落锤序列帧动画并重置命中回调标记。</summary>
 	public void HammerHit()
 	{
 		index = 0;
@@ -62,6 +66,7 @@ public class Ef_forge_hammer : MonoBehaviour
 		anistart = true;
 	}
 
+	/// <summary>平滑放大至目标尺寸，并逐帧推进落锤 UV 序列帧及在第 2 帧触发锻造命中反馈。</summary>
 	private void Update()
 	{
 		mytransform.localScale = Vector3.MoveTowards(mytransform.localScale, Vector3.one * 2f, Time.deltaTime * 15f);

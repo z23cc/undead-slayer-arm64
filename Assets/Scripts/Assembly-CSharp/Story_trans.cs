@@ -1,5 +1,10 @@
 using UnityEngine;
 
+/// <summary>
+/// 跨场景持久化的序章/尾声过场剧情总控脚本（DontDestroyOnLoad）。
+/// 负责串联 Story_1 至 Story_5 的黑屏转场、旁白字幕、电影宽银幕黑边与跳过按钮，
+/// 在首次序章结束时解锁初始双宠物等级并切入世界地图 Map。
+/// </summary>
 public class Story_trans : MonoBehaviour
 {
 	public Texture2D black2;
@@ -35,13 +40,17 @@ public class Story_trans : MonoBehaviour
 		Object.DontDestroyOnLoad(base.transform.gameObject);
 	}
 
+	/// <summary>
+	/// 根据最高通关进度加载对应多语言旁白字幕（-1 为新档开场序章，否则为通关后尾声剧情）。
+	/// </summary>
 	private void Start()
 	{
 		language = PlayerPrefs.GetInt("language");
 		cha1 = GameObject.FindWithTag("Player");
 		horse = GameObject.Find("pet_horse");
 		script_cha = cha1.GetComponent<Cha_Control>();
-		max_stage_index = Crypto.Load_int_key("n06");
+		max_stage_index = Crypto.Load_int_key(SaveKeys.MaxStageIndex);
+		// max_stage_index == -1：新档开场序章（夏侯惇与曹操）；否则为通关尾声（夏侯惇与夏侯渊）
 		if (max_stage_index == -1)
 		{
 			storytxt[0] = Language.intxt[language, 37];
@@ -66,12 +75,18 @@ public class Story_trans : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 触发持续 t 秒的黑屏字幕遮罩，倒计时归零后执行下一幕剧情切换。
+	/// </summary>
 	public void ScreenOn(float t)
 	{
 		b_delay = true;
 		f_delay = t;
 	}
 
+	/// <summary>
+	/// 按当前幕次 story_index（0~7）执行镜头调度、角色脚本切换与过场场景加载。
+	/// </summary>
 	public void Story_Contents()
 	{
 		switch (story_index)
@@ -87,9 +102,9 @@ public class Story_trans : MonoBehaviour
 		{
 			cinema_window = true;
 			cha1.transform.position = Vector3.zero;
-			GameObject gameObject2 = GameObject.Find("npc");
-			gameObject2.transform.position = Vector3.right * -0.1f;
-			Camera.main.GetComponent<Cam_Move>().LookTarget(gameObject2.transform, 25, 10f);
+			GameObject npcObj = GameObject.Find("npc");
+			npcObj.transform.position = Vector3.right * -0.1f;
+			Camera.main.GetComponent<Cam_Move>().LookTarget(npcObj.transform, 25, 10f);
 			script_cha.WakToward(horse.transform.position, false, true);
 			break;
 		}
@@ -104,9 +119,9 @@ public class Story_trans : MonoBehaviour
 		case 5:
 		{
 			Object.Destroy(GameObject.Find("pet_horse_riding"));
-			GameObject gameObject = GameObject.Find("cha1_riding");
-			Object.Destroy(gameObject.GetComponent<Cha_Control_ride_cha_story1>());
-			gameObject.AddComponent<Cha_Control_ride_cha_story2>();
+			GameObject ridingHeroObj = GameObject.Find("cha1_riding");
+			Object.Destroy(ridingHeroObj.GetComponent<Cha_Control_ride_cha_story1>());
+			ridingHeroObj.AddComponent<Cha_Control_ride_cha_story2>();
 			Application.LoadLevel("Story_4");
 			break;
 		}
@@ -117,10 +132,11 @@ public class Story_trans : MonoBehaviour
 			break;
 		case 7:
 			GameObject.Find("Main_Camera").GetComponent<Cam_Move_story>().ShowOff();
+			// 新档首次结束序章时初始化两只宠物的默认等级 {1, 1}
 			if (max_stage_index == -1)
 			{
-				int[] intArray = new int[2] { 1, 1 };
-				PlayerPrefsX.SetIntArray("petgrade", intArray);
+				int[] initialPetGrades = new int[2] { 1, 1 };
+				PlayerPrefsX.SetIntArray("petgrade", initialPetGrades);
 			}
 			Application.LoadLevel("Map");
 			cinema_window = false;
@@ -128,6 +144,9 @@ public class Story_trans : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 驱动黑屏透明度淡入/淡出，并在黑屏延时结束后推进 story_index。
+	/// </summary>
 	private void Update()
 	{
 		if (b_delay)
@@ -150,6 +169,9 @@ public class Story_trans : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 渲染电影上下黑边、过场黑幕旁白、NEXT 跳过按钮（第 4 幕起可用），并在终幕淡出后销毁自身。
+	/// </summary>
 	private void OnGUI()
 	{
 		GUI.skin = basicSkin;

@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// 标题/开场主界面控制器：负责帧率与音频/语言初始化、新游戏全量存档重置、
+/// 旧版本存档升级迁移，以及主菜单、设置弹窗与重置存档确认弹窗的绘制。
+/// </summary>
 public class UI_intro : MonoBehaviour
 {
 	private const int MAXPET = 2;
@@ -82,6 +86,9 @@ public class UI_intro : MonoBehaviour
 
 	private string userdata;
 
+	/// <summary>
+	/// 初始化输入与目标帧率，读取或自动检测系统语言及音频设置，并加载版本配置文本。
+	/// </summary>
 	private void Start()
 	{
 		Input.multiTouchEnabled = false;
@@ -98,6 +105,7 @@ public class UI_intro : MonoBehaviour
 		}
 		else
 		{
+			// 首次进入按系统语言自动选择：中文=1，其余语言默认英文=0
 			if (Application.systemLanguage == SystemLanguage.Chinese || Application.systemLanguage == SystemLanguage.ChineseSimplified || Application.systemLanguage == SystemLanguage.ChineseTraditional)
 			{
 				language = 1;
@@ -108,10 +116,13 @@ public class UI_intro : MonoBehaviour
 			}
 			PlayerPrefs.SetInt("language", language);
 		}
-		TextAsset textAsset = Resources.Load("hsp_version") as TextAsset;
-		string text = textAsset != null ? textAsset.text : "1.0";
+		TextAsset versionAsset = Resources.Load("hsp_version") as TextAsset;
+		string hspVersionText = versionAsset != null ? versionAsset.text : "1.0";
 	}
 
+	/// <summary>
+	/// 主界面开启后将标题 Logo 颜色平滑淡入至不透明。
+	/// </summary>
 	private void Update()
 	{
 		if (guion)
@@ -120,8 +131,12 @@ public class UI_intro : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 初始化全新游戏存档：重置货币、属性、背包、技能、副将、装备种子与成就计数，并进入序章场景。
+	/// </summary>
 	public void InitStat()
 	{
+		// 20 个技能的初始等级均设为 -2（未解锁）
 		for (int i = 0; i < 20; i++)
 		{
 			negative[i] = -2;
@@ -132,61 +147,63 @@ public class UI_intro : MonoBehaviour
 		Crypto.Save_int_key("cashshopkind", 0);
 		PlayerPrefsX.SetVector3("uiCampos", new Vector3(0f, 0.6f, 1f));
 		PlayerPrefs.SetInt("IsContinue", 0);
-		Crypto.Save_int_key("n47", 1);
-		Crypto.Save_int_key("n11", 0);
-		Crypto.Save_int_key("n17", 1200);
-		Crypto.Save_int_key("n24", 5);
-		Crypto.Save_int_key("n09", 4);
-		Crypto.Save_int_key("n03", 3);
-		Crypto.Save_int_key("n42", 3);
-		Crypto.Save_int_key("n06", -1);
-		Crypto.Save_int_key("n10", 0);
-		Crypto.Save_int_key("n12", 1);
-		Crypto.Save_int_key("n16", 3);
-		Crypto.Save_int_key("n14", 0);
-		PlayerPrefsX.SetIntArray("n15", default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int));
-		PlayerPrefsX.SetIntArray("n18", default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int));
-		PlayerPrefsX.SetIntArray("n40", default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int));
-		PlayerPrefsX.SetIntArray("n20", default(int), default(int), default(int), default(int), default(int), default(int));
-		PlayerPrefsX.SetIntArray("n22", negative);
-		PlayerPrefsX.SetIntArray("n23", default(int), default(int));
-		PlayerPrefsX.SetIntArray("n27", default(int), default(int));
-		PlayerPrefsX.SetIntArray("n25", default(int), default(int));
-		Crypto.Save_int_key("n08", 1);
-		Crypto.Save_int_key("n21", 1);
-		Crypto.Save_int_key("n28", 1);
-		Crypto.Save_int_key("n26", 100);
-		Crypto.Save_int_key("n30", 1);
-		Crypto.Save_int_key("n32", 5);
-		Crypto.Save_int_key("n05", 0);
-		Crypto.Save_int_key("n44", 0);
-		Crypto.Save_int_key("n43", 0);
-		PlayerPrefsX.SetIntArray("n13", 12707979, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-		PlayerPrefsX.SetIntArray("n33", 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-		PlayerPrefsX.SetIntArray("n29", default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int));
-		PlayerPrefsX.SetIntArray("n36", default(int), default(int), default(int), default(int), default(int), default(int));
+		Crypto.Save_int_key(SaveKeys.HeroLevel, 1);
+		Crypto.Save_int_key(SaveKeys.HeroExp, 0);
+		Crypto.Save_int_key(SaveKeys.Coin, 1200);
+		Crypto.Save_int_key(SaveKeys.Jade, 5);
+		Crypto.Save_int_key(SaveKeys.GeneralSlotCount, 4);
+		Crypto.Save_int_key(SaveKeys.WeaponSlotCount, 3);
+		Crypto.Save_int_key(SaveKeys.ArmorSlotCount, 3);
+		Crypto.Save_int_key(SaveKeys.MaxStageIndex, -1);
+		Crypto.Save_int_key(SaveKeys.CaveKeyCount, 0);
+		Crypto.Save_int_key(SaveKeys.ReviewPromptFlag, 1);
+		Crypto.Save_int_key(SaveKeys.ReservedInitialCount, 3);
+		Crypto.Save_int_key(SaveKeys.CurrentDifficulty, 0);
+		PlayerPrefsX.SetIntArray(SaveKeys.StageClearGrades, default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int));
+		PlayerPrefsX.SetIntArray(SaveKeys.UnlockedCostumes, default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int));
+		PlayerPrefsX.SetIntArray(SaveKeys.UnlockedWeapons, default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int));
+		PlayerPrefsX.SetIntArray(SaveKeys.TrainingLevels, default(int), default(int), default(int), default(int), default(int), default(int));
+		PlayerPrefsX.SetIntArray(SaveKeys.SkillGrades, negative);
+		PlayerPrefsX.SetIntArray(SaveKeys.PetActiveSkillLevels, default(int), default(int));
+		PlayerPrefsX.SetIntArray(SaveKeys.PetPassiveSkillLevels, default(int), default(int));
+		PlayerPrefsX.SetIntArray(SaveKeys.PetHunger, default(int), default(int));
+		Crypto.Save_int_key(SaveKeys.HitRateLevel, 1);
+		Crypto.Save_int_key(SaveKeys.HpBonusLevel, 1);
+		Crypto.Save_int_key(SaveKeys.EnduranceLevel, 1);
+		Crypto.Save_int_key(SaveKeys.Vitality, 100);
+		Crypto.Save_int_key(SaveKeys.EvasionLevel, 1);
+		Crypto.Save_int_key(SaveKeys.CriticalLevel, 5);
+		Crypto.Save_int_key(SaveKeys.EquippedArmorSlotIndex, 0);
+		Crypto.Save_int_key(SaveKeys.EquippedWeaponSlotIndex, 0);
+		Crypto.Save_int_key(SaveKeys.EquippedArmorAppearanceIndex, 0);
+		PlayerPrefsX.SetIntArray(SaveKeys.GeneralSeeds, 12707979, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+		PlayerPrefsX.SetIntArray(SaveKeys.GeneralHps, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+		PlayerPrefsX.SetIntArray(SaveKeys.GeneralExps, default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int));
+		PlayerPrefsX.SetIntArray(SaveKeys.Accessories, default(int), default(int), default(int), default(int), default(int), default(int));
 		Crypto.Save_int_key("cur_general", 0);
-		Crypto.Save_int_key("n34", 0);
-		Crypto.Save_int_key("n31", 10);
-		Crypto.Save_int_key("n04", 8);
-		Crypto.Save_int_key("n35", 2);
-		Crypto.Save_int_key("n38", 0);
+		Crypto.Save_int_key(SaveKeys.EquippedWeaponKindAndMesh, 0);
+		Crypto.Save_int_key(SaveKeys.EquippedWeaponMaxAtk, 10);
+		Crypto.Save_int_key(SaveKeys.EquippedWeaponMinAtk, 8);
+		Crypto.Save_int_key(SaveKeys.EquippedWeaponAtkSpeedX100, 2);
+		Crypto.Save_int_key(SaveKeys.EquippedWeaponGradeAndSpecial, 0);
 		Crypto.Save_int_key("cur_stage_index", 0);
 		Crypto.Save_int_key("play_kind", 0);
-		Crypto.Save_int_key("n37", -1);
-		Crypto.Save_int_key("n46", 3);
+		Crypto.Save_int_key(SaveKeys.EventStageIndex, -1);
+		Crypto.Save_int_key(SaveKeys.SaveSchemaVersion, 3);
 		Crypto.Save_int_key("generalsearch", 0);
 		Crypto.Save_int_key("caveplay", 0);
 		Crypto.Save_int_key("perfectplay", 0);
 		PlayerPrefsX.SetIntArray("skill_slot", -1, -1, -1, -1, -1);
-		PlayerPrefsX.SetIntArray("n41", 10540, 0, 0, 0, 0, 0, 16040599, 17042599, 18041599, 19041599, 20040599, 21043599, 22042599, 23043599, 24040599, 25046599, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-		PlayerPrefsX.SetIntArray("n45", 10000, 0, 0, 0, 0, 0, 151407, 152408, 153409, 301410, 302411, 303412, 501413, 502414, 503415, 704416, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-		PlayerPrefsX.SetIntArray("n19", default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int));
-		PlayerPrefsX.SetIntArray("n39", 1, 0, 0, 0, 0);
+		// 武器/防具背包种子：索引 0 为初始新手装备，索引 6~15 为预置商店/模板装备编码
+		PlayerPrefsX.SetIntArray(SaveKeys.WeaponSeeds, 10540, 0, 0, 0, 0, 0, 16040599, 17042599, 18041599, 19041599, 20040599, 21043599, 22042599, 23043599, 24040599, 25046599, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+		PlayerPrefsX.SetIntArray(SaveKeys.ArmorSeeds, 10000, 0, 0, 0, 0, 0, 151407, 152408, 153409, 301410, 302411, 303412, 501413, 502414, 503415, 704416, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+		PlayerPrefsX.SetIntArray(SaveKeys.WeaponEnhanceLevels, default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int));
+		PlayerPrefsX.SetIntArray(SaveKeys.GemCounts, 1, 0, 0, 0, 0);
 		PlayerPrefsX.SetIntArray("treasure", default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int));
-		int[] array = new int[30];
-		array[27] = 1;
-		PlayerPrefsX.SetIntArray("staff", array);
+		// 初始解锁 27 号副将图鉴标记（与 GeneralSeeds[0] = 12707979 对应）
+		int[] initialStaffFlags = new int[30];
+		initialStaffFlags[27] = 1;
+		PlayerPrefsX.SetIntArray("staff", initialStaffFlags);
 		PlayerPrefsX.SetIntArray("archive", default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int));
 		PlayerPrefsX.SetIntArray("bosskill", default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int));
 		PlayerPrefsX.SetIntArray("skill_use", default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int), default(int));
@@ -208,11 +225,17 @@ public class UI_intro : MonoBehaviour
 		Application.LoadLevel("Story");
 	}
 
+	/// <summary>
+	/// 开启标题界面交互与 Logo 淡入（由开场动画回调）。
+	/// </summary>
 	public void StartGUI()
 	{
 		guion = true;
 	}
 
+	/// <summary>
+	/// 绘制标题 Logo、新游戏/继续游戏按钮（含旧版存档结构 v3 迁移）、音量与语言设置弹窗以及重置确认弹窗。
+	/// </summary>
 	private void OnGUI()
 	{
 		GUI.skin = basicSkin;
@@ -253,18 +276,19 @@ public class UI_intro : MonoBehaviour
 			}
 			else if (GUI.Button(Crypto.Rect2(160f, 216f, 160f, 40f), Language.intxt[language, 58], bt_start))
 			{
+				// 旧版本存档（<3）迁移至架构版本 3：将旧英雄等级超过 99 级的部分按每 100 级折算 1 级并封顶 199 级
 				if (iscontinue < 3)
 				{
 					iscontinue = 3;
-					Crypto.Save_int_key("n46", 3);
+					Crypto.Save_int_key(SaveKeys.SaveSchemaVersion, 3);
 					PlayerPrefs.SetInt("IsContinue", 3);
-					int num = Crypto.Load_int_key("n07");
-					if (num > 99)
+					int migratedHeroLevel = Crypto.Load_int_key(SaveKeys.LegacyHeroLevel);
+					if (migratedHeroLevel > 99)
 					{
-						num = 99 + (num - 99) / 100;
-						num = Mathf.Min(num, 199);
+						migratedHeroLevel = 99 + (migratedHeroLevel - 99) / 100;
+						migratedHeroLevel = Mathf.Min(migratedHeroLevel, 199);
 					}
-					Crypto.Save_int_key("n47", num);
+					Crypto.Save_int_key(SaveKeys.HeroLevel, migratedHeroLevel);
 				}
 				TimeControl.InitStart();
 				Application.LoadLevel("Map");
@@ -274,6 +298,7 @@ public class UI_intro : MonoBehaviour
 		if (option)
 		{
 			GUI.enabled = true;
+			// 将屏幕鼠标 X 坐标映射到 480 逻辑宽度的滑条区间 [214, 340]（跨度 126）
 			if (slideon)
 			{
 				vol_bgm = (Input.mousePosition.x * (480f / (float)Screen.width) - 214f) / 126f;

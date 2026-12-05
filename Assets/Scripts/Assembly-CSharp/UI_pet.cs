@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// 宠物养成界面控制器（基于 OnGUI 绘制）。
+/// 管理绝影马（索引 0）与铜雀鹰（索引 1）的选择、3D 模型展示、喂食恢复精力（0~5）以及被动特性/主动战斗技能的升级。
+/// </summary>
 public class UI_pet : MonoBehaviour
 {
 	private const int MAXPET = 2;
@@ -98,12 +102,18 @@ public class UI_pet : MonoBehaviour
 
 	private bool warning_hungry;
 
+	/// <summary>
+	/// 界面激活时同步最新的金币与玉余额。
+	/// </summary>
 	private void OnEnable()
 	{
-		coin = Crypto.Load_int_key("n17");
-		jade = Crypto.Load_int_key("n24");
+		coin = Crypto.Load_int_key(SaveKeys.Coin);
+		jade = Crypto.Load_int_key(SaveKeys.Jade);
 	}
 
+	/// <summary>
+	/// 读取宠物技能数据库、精力值与技能等级存档，检查饥饿警告并启动警告图标闪烁定时器。
+	/// </summary>
 	private void Start()
 	{
 		language = PlayerPrefs.GetInt("language");
@@ -112,9 +122,9 @@ public class UI_pet : MonoBehaviour
 		bg_posX_r = 480;
 		icon_posY = 340;
 		cost_feed = 20;
-		pet_activeskill = PlayerPrefsX.GetIntArray("n23");
-		pet_passiveskill = PlayerPrefsX.GetIntArray("n27");
-		pet_hunger = PlayerPrefsX.GetIntArray("n25");
+		pet_activeskill = PlayerPrefsX.GetIntArray(SaveKeys.PetActiveSkillLevels);
+		pet_passiveskill = PlayerPrefsX.GetIntArray(SaveKeys.PetPassiveSkillLevels);
+		pet_hunger = PlayerPrefsX.GetIntArray(SaveKeys.PetHunger);
 		for (int i = 0; i < 2; i++)
 		{
 			if (pet_hunger[i] <= 0)
@@ -130,17 +140,26 @@ public class UI_pet : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 定时在 0 与 1 之间翻转标记，驱动宠物饥饿警示图标闪烁。
+	/// </summary>
 	private void Warning_iconsize()
 	{
 		icon_size = (icon_size + 1) % 2;
 	}
 
+	/// <summary>
+	/// 启动短时提示弹窗的自动关闭倒计时。
+	/// </summary>
 	public void Delay(float t)
 	{
 		b_delay = true;
 		f_delay = t;
 	}
 
+	/// <summary>
+	/// 更新短时提示倒计时以及左侧人物背景与底部培养栏的滑入动画。
+	/// </summary>
 	private void Update()
 	{
 		if (b_delay)
@@ -180,6 +199,9 @@ public class UI_pet : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 绘制宠物主界面、宠物选择/培养详情视图以及喂食、技能升级、余额不足和帮助弹窗。
+	/// </summary>
 	private void OnGUI()
 	{
 		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
@@ -207,6 +229,7 @@ public class UI_pet : MonoBehaviour
 		{
 			GUI.enabled = false;
 		}
+		// menu_kind：0=宠物选择菜单，1=当前选中宠物的培养界面
 		if (menu_kind == 0)
 		{
 			if (warning_hungry)
@@ -245,6 +268,7 @@ public class UI_pet : MonoBehaviour
 		}
 		else if (menu_kind == 1)
 		{
+			// 将选中宠物的 3D 模型移至 Z = -1 前景层展示，返回时移回 Z = 1 隐藏
 			pet_mesh[currentpet].position = new Vector3(pet_mesh[currentpet].position.x, pet_mesh[currentpet].position.y, -1f);
 			if (GUI.Button(Crypto.Rect2(370f, 158f, 64f, 32f), Language.intxt[language, 3], bt_yesno))
 			{
@@ -320,21 +344,23 @@ public class UI_pet : MonoBehaviour
 				GUI.DrawTexture(Crypto.Rect2(98f, icon_posY + 66, 16f, 16f), cost_icon);
 				GUI.Label(Crypto.Rect2(94f, icon_posY + 66, 64f, 14f), "\t  " + cost_feed, "txt12_w");
 			}
-			int num = cost_feed * (5 - pet_hunger[currentpet]);
-			if (num > 0)
+			// 一键补满至 5 点精力所需的金币总额
+			int fullFeedCost = cost_feed * (5 - pet_hunger[currentpet]);
+			if (fullFeedCost > 0)
 			{
 				GUI.DrawTexture(Crypto.Rect2(174f, icon_posY + 66, 16f, 16f), cost_icon);
-				GUI.Label(Crypto.Rect2(170f, icon_posY + 66, 64f, 14f), "\t  " + num, "txt12_w");
+				GUI.Label(Crypto.Rect2(170f, icon_posY + 66, 64f, 14f), "\t  " + fullFeedCost, "txt12_w");
 			}
-			for (int l = 0; l < 2; l++)
+			// 0=被动特性升级，1=主动战斗技能升级（等级索引 0~9 共 10 级）
+			for (int skillTypeIndex = 0; skillTypeIndex < 2; skillTypeIndex++)
 			{
-				if (GUI.Button(Crypto.Rect2(l * 76 + 246, icon_posY, 64f, 64f), string.Empty, bt_petkind))
+				if (GUI.Button(Crypto.Rect2(skillTypeIndex * 76 + 246, icon_posY, 64f, 64f), string.Empty, bt_petkind))
 				{
 					if (sound_UI != null)
 					{
 						script_soundUI.SoundOn(0);
 					}
-					switch (l)
+					switch (skillTypeIndex)
 					{
 					case 0:
 						if (pet_passiveskill[currentpet] < 9)
@@ -356,7 +382,7 @@ public class UI_pet : MonoBehaviour
 						break;
 					}
 				}
-				GUI.DrawTexture(Crypto.Rect2(l * 76 + 246, icon_posY, 64f, 64f), skill_stat[l + currentpet * 2]);
+				GUI.DrawTexture(Crypto.Rect2(skillTypeIndex * 76 + 246, icon_posY, 64f, 64f), skill_stat[skillTypeIndex + currentpet * 2]);
 			}
 			if (pet_passiveskill[currentpet] < 9)
 			{
@@ -398,6 +424,7 @@ public class UI_pet : MonoBehaviour
 			return;
 		}
 		GUI.enabled = true;
+		// confirm 弹窗状态机：1=单次喂食，2=一键补满精力，3=升级被动特性，4=升级主动技能，5=金币不足，6=玉不足，7=已达上限提示，10=精力说明
 		switch (confirm)
 		{
 		case 1:
@@ -419,13 +446,13 @@ public class UI_pet : MonoBehaviour
 				{
 					coin -= cost_feed;
 					pet_hunger[currentpet] = Mathf.Min(5, pet_hunger[currentpet] + 1);
-					PlayerPrefsX.SetIntArray("n25", pet_hunger);
+					PlayerPrefsX.SetIntArray(SaveKeys.PetHunger, pet_hunger);
 					warning_hungry = false;
 					confirm = 0;
 				}
-				for (int n = 0; n < 2; n++)
+				for (int petIndex = 0; petIndex < 2; petIndex++)
 				{
-					if (pet_hunger[n] <= 0)
+					if (pet_hunger[petIndex] <= 0)
 					{
 						warning_hungry = true;
 					}
@@ -459,7 +486,7 @@ public class UI_pet : MonoBehaviour
 				{
 					coin -= cost_feed * (5 - pet_hunger[currentpet]);
 					pet_hunger[currentpet] = 5;
-					PlayerPrefsX.SetIntArray("n25", pet_hunger);
+					PlayerPrefsX.SetIntArray(SaveKeys.PetHunger, pet_hunger);
 					confirm = 0;
 				}
 			}
@@ -495,7 +522,7 @@ public class UI_pet : MonoBehaviour
 						}
 						jade -= ps[currentpet, pet_passiveskill[currentpet]]._price;
 						pet_passiveskill[currentpet]++;
-						PlayerPrefsX.SetIntArray("n27", pet_passiveskill);
+						PlayerPrefsX.SetIntArray(SaveKeys.PetPassiveSkillLevels, pet_passiveskill);
 						PurchaseLog.LogOn(Language.intxt[language, 234] + " (2)\t" + Language.intxt[language, 231]);
 					}
 					confirm = 0;
@@ -541,7 +568,7 @@ public class UI_pet : MonoBehaviour
 						}
 						jade -= ps[currentpet, pet_activeskill[currentpet]]._price;
 						pet_activeskill[currentpet]++;
-						PlayerPrefsX.SetIntArray("n23", pet_activeskill);
+						PlayerPrefsX.SetIntArray(SaveKeys.PetActiveSkillLevels, pet_activeskill);
 						PurchaseLog.LogOn(Language.intxt[language, 234] + " (2)\t" + Language.intxt[language, 232]);
 					}
 					confirm = 0;

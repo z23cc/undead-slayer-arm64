@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 怪物战斗特效与共享对象池管理器：负责预创建并复用怪物阴影、血条、受击闪光、飙血、地面血迹、伤害飘字与掉落宝箱，并提供受击/击飞动画参数配置。
+/// </summary>
 public class Monster_efs : MonoBehaviour
 {
 	private const int MONNUM = 15;
@@ -108,13 +111,14 @@ public class Monster_efs : MonoBehaviour
 
 	private float limit_y_f = 2.5f;
 
+	/// <summary>预初始化血条、阴影、伤害飘字、受击/飙血/血迹特效及掉落物对象池。</summary>
 	private void Awake()
 	{
 		mytransform = base.transform;
 		for (int i = 0; i < 15; i++)
 		{
 			c_hpbar[i] = CreatHpbar(hpsize, false, false);
-			c_hpbar[i].position = Vector3.one * 4f;
+			c_hpbar[i].position = Vector3.one * 4f; // 空闲血条停放在 y > 2 的待命位置
 			c_shadow[i] = (Transform)Object.Instantiate(shadow, originpos, Quaternion.identity);
 			c_shadow[i].gameObject.SetActive(false);
 		}
@@ -136,6 +140,7 @@ public class Monster_efs : MonoBehaviour
 		}
 	}
 
+	/// <summary>绑定刷怪管理器、初始化抓取飙血特效，并配置 7 类敌人的受控动画速率与击飞力度表。</summary>
 	private void Start()
 	{
 		if (!story)
@@ -195,6 +200,7 @@ public class Monster_efs : MonoBehaviour
 		force_kick[6] = -100;
 	}
 
+	/// <summary>设置掉落物生成位置的可落点边界范围。</summary>
 	public void RestrictArea(float _limit_x, float _limit_y_b, float _limit_y_f)
 	{
 		limit_x = _limit_x;
@@ -202,11 +208,13 @@ public class Monster_efs : MonoBehaviour
 		limit_y_f = _limit_y_f;
 	}
 
+	/// <summary>随机返回一条怪物惨叫音效。</summary>
 	public AudioClip ScreamSFX()
 	{
 		return snd_scream[Random.Range(0, 4)];
 	}
 
+	/// <summary>按主角武器属性批量切换飙血特效材质（0=普通/暗，1=火，2=冰，3=雷）。</summary>
 	public void BloodAttribute(int _index)
 	{
 		if (ef_attribute != _index)
@@ -219,6 +227,7 @@ public class Monster_efs : MonoBehaviour
 		ef_attribute = _index;
 	}
 
+	/// <summary>怪物死亡回调：通知刷怪器处理死亡结算，并在地面生成随机朝向的血迹贴花。</summary>
 	public void EnemyDead(int _destroy, Vector3 _pos, Texture _tex, Vector3 _scale, Vector3 _forcedir)
 	{
 		if (!story)
@@ -236,10 +245,12 @@ public class Monster_efs : MonoBehaviour
 		index_destroy = (index_destroy + 1) % 10;
 	}
 
+	/// <summary>从阴影对象池分配一个空闲阴影并绑定到目标怪物，返回池索引。</summary>
 	public int CreatShadow(Transform _mon, float _size)
 	{
 		for (int i = 0; i < 15; i++)
 		{
+			// 停放在 y > 2 处表示该阴影槽位当前空闲
 			if (c_shadow[i].position.y > 2f)
 			{
 				selectshadow = i;
@@ -252,17 +263,20 @@ public class Monster_efs : MonoBehaviour
 		return selectshadow;
 	}
 
+	/// <summary>按池索引回收指定怪物的地面阴影。</summary>
 	public void DestroyShadow(int _index)
 	{
 		c_shadow[_index].GetComponent<Shadow>().Finish();
 	}
 
+	/// <summary>从飘字池取出下一个伤害数字并在指定位置弹出。</summary>
 	public void SetDamageNum(Vector3 _pos, short _damage, Vector3 _dir)
 	{
 		c_damagenum[count_damagenum].GetComponent<DamageNum>().TextOn(_pos, _damage, _dir);
 		count_damagenum = (count_damagenum + 1) % 10;
 	}
 
+	/// <summary>在受击点同时触发定向飙血特效与随机旋转的命中闪光特效。</summary>
 	public void CreatBlood(Vector3 _pos, Vector3 _dir)
 	{
 		c_ef_blood[index_ef].gameObject.SetActive(true);
@@ -277,6 +291,7 @@ public class Monster_efs : MonoBehaviour
 		index_ef = (index_ef + 1) % 10;
 	}
 
+	/// <summary>仅在受击点触发命中闪光特效（不生成飙血）。</summary>
 	public void CreatBlood_Only(Vector3 _pos, Vector3 _dir)
 	{
 		c_ef_hit[index_ef].gameObject.SetActive(true);
@@ -285,6 +300,7 @@ public class Monster_efs : MonoBehaviour
 		index_ef = (index_ef + 1) % 10;
 	}
 
+	/// <summary>在指定位置和朝向激活投技/抓取专用的放大飙血特效。</summary>
 	public void CreatGrabBlood(Vector3 _pos, Quaternion _dir)
 	{
 		grab_blood.gameObject.SetActive(true);
@@ -292,60 +308,63 @@ public class Monster_efs : MonoBehaviour
 		grab_blood.rotation = _dir;
 	}
 
+	/// <summary>动态构建地面血迹贴花四边形网格，并按 2×2 图集象限索引设置 UV。</summary>
 	public Transform SplitOn(int _rnduv)
 	{
-		Vector2 vector = Vector2.zero;
+		Vector2 uvOffset = Vector2.zero;
 		switch (_rnduv)
 		{
 		case 0:
-			vector = Vector2.up * 0.5f;
+			uvOffset = Vector2.up * 0.5f;
 			break;
 		case 1:
-			vector = Vector2.one * 0.5f;
+			uvOffset = Vector2.one * 0.5f;
 			break;
 		case 2:
-			vector = Vector2.zero * 0.5f;
+			uvOffset = Vector2.zero * 0.5f;
 			break;
 		case 3:
-			vector = Vector2.right * 0.5f;
+			uvOffset = Vector2.right * 0.5f;
 			break;
 		}
-		GameObject gameObject = new GameObject("split");
-		MeshFilter meshFilter = gameObject.AddComponent<MeshFilter>();
-		Mesh mesh = new Mesh();
-		gameObject.AddComponent<MeshRenderer>();
-		float num = Random.Range(0.15f, 0.2f);
-		mesh.vertices = new Vector3[4]
+		GameObject splitObject = new GameObject("split");
+		MeshFilter splitMeshFilter = splitObject.AddComponent<MeshFilter>();
+		Mesh splitMesh = new Mesh();
+		splitObject.AddComponent<MeshRenderer>();
+		float halfSize = Random.Range(0.15f, 0.2f);
+		splitMesh.vertices = new Vector3[4]
 		{
-			new Vector3(0f - num, 0.005f, num),
-			new Vector3(num, 0.005f, num),
-			new Vector3(0f - num, 0.005f, 0f - num),
-			new Vector3(num, 0.005f, 0f - num)
+			new Vector3(0f - halfSize, 0.005f, halfSize),
+			new Vector3(halfSize, 0.005f, halfSize),
+			new Vector3(0f - halfSize, 0.005f, 0f - halfSize),
+			new Vector3(halfSize, 0.005f, 0f - halfSize)
 		};
-		mesh.name = "splitmesh";
-		mesh.uv = new Vector2[4]
+		splitMesh.name = "splitmesh";
+		splitMesh.uv = new Vector2[4]
 		{
-			Vector2.up * 0.5f + vector,
-			Vector2.one * 0.5f + vector,
-			Vector2.zero + vector,
-			Vector2.right * 0.5f + vector
+			Vector2.up * 0.5f + uvOffset,
+			Vector2.one * 0.5f + uvOffset,
+			Vector2.zero + uvOffset,
+			Vector2.right * 0.5f + uvOffset
 		};
-		mesh.triangles = new int[6] { 0, 1, 2, 2, 1, 3 };
-		mesh.RecalculateNormals();
-		Renderer renderer = gameObject.GetComponent<Renderer>();
-		renderer.receiveShadows = false;
-		renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-		renderer.sharedMaterial = split_material;
-		renderer.sharedMaterial.renderQueue = 2002;
-		meshFilter.mesh = mesh;
-		gameObject.AddComponent<Ef_split1>();
-		return gameObject.transform;
+		splitMesh.triangles = new int[6] { 0, 1, 2, 2, 1, 3 };
+		splitMesh.RecalculateNormals();
+		Renderer splitRenderer = splitObject.GetComponent<Renderer>();
+		splitRenderer.receiveShadows = false;
+		splitRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+		splitRenderer.sharedMaterial = split_material;
+		splitRenderer.sharedMaterial.renderQueue = 2002;
+		splitMeshFilter.mesh = splitMesh;
+		splitObject.AddComponent<Ef_split1>();
+		return splitObject.transform;
 	}
 
+	/// <summary>方向箭头预留接口（当前版本为空实现）。</summary>
 	public void DirectionArrow()
 	{
 	}
 
+	/// <summary>从血条对象池查找并返回一个处于待命状态（y > 2）的血条。</summary>
 	public Transform SetHpbar()
 	{
 		for (int i = 0; i < 15; i++)
@@ -359,118 +378,123 @@ public class Monster_efs : MonoBehaviour
 		return selecthpbar;
 	}
 
+	/// <summary>动态构建单位血条四边形网格，并根据是否炮台/友军挂载对应控制脚本与图集 UV。</summary>
 	public Transform CreatHpbar(Vector2 _size, bool _turretmode, bool _ally)
 	{
-		GameObject gameObject = new GameObject("hp_bar");
-		MeshFilter meshFilter = gameObject.AddComponent<MeshFilter>();
-		Mesh mesh = new Mesh();
-		gameObject.AddComponent<MeshRenderer>();
-		mesh.vertices = new Vector3[4]
+		GameObject hpBarObject = new GameObject("hp_bar");
+		MeshFilter hpBarMeshFilter = hpBarObject.AddComponent<MeshFilter>();
+		Mesh hpBarMesh = new Mesh();
+		hpBarObject.AddComponent<MeshRenderer>();
+		hpBarMesh.vertices = new Vector3[4]
 		{
 			new Vector3(0f - _size.x, _size.y, 0f) * 0.5f,
 			new Vector3(_size.x, _size.y, 0f) * 0.5f,
 			new Vector3(0f - _size.x, 0f - _size.y, -0.02f) * 0.5f,
 			new Vector3(_size.x, 0f - _size.y, -0.02f) * 0.5f
 		};
-		float num = 0f;
+		// 敌军血条位于贴图底部（V=0..0.25），友军血条位于顶部（V=0.75..1.0）
+		float uvOffsetY = 0f;
 		if (_ally)
 		{
-			num = 0.75f;
+			uvOffsetY = 0.75f;
 		}
-		mesh.uv = new Vector2[4]
+		hpBarMesh.uv = new Vector2[4]
 		{
-			new Vector2(0f, 0.25f + num),
-			new Vector2(0.5f, 0.25f + num),
-			new Vector2(0f, num),
-			new Vector2(0.5f, num)
+			new Vector2(0f, 0.25f + uvOffsetY),
+			new Vector2(0.5f, 0.25f + uvOffsetY),
+			new Vector2(0f, uvOffsetY),
+			new Vector2(0.5f, uvOffsetY)
 		};
-		Renderer renderer = gameObject.GetComponent<Renderer>();
-		renderer.receiveShadows = false;
-		renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-		renderer.sharedMaterial = hp_bar;
-		mesh.triangles = new int[6] { 0, 1, 2, 2, 1, 3 };
-		mesh.RecalculateNormals();
-		meshFilter.mesh = mesh;
-		gameObject.transform.parent = mytransform;
+		Renderer hpBarRenderer = hpBarObject.GetComponent<Renderer>();
+		hpBarRenderer.receiveShadows = false;
+		hpBarRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+		hpBarRenderer.sharedMaterial = hp_bar;
+		hpBarMesh.triangles = new int[6] { 0, 1, 2, 2, 1, 3 };
+		hpBarMesh.RecalculateNormals();
+		hpBarMeshFilter.mesh = hpBarMesh;
+		hpBarObject.transform.parent = mytransform;
 		if (!_turretmode)
 		{
-			gameObject.AddComponent<Hp_bar>();
+			hpBarObject.AddComponent<Hp_bar>();
 		}
 		else
 		{
-			gameObject.AddComponent<Hp_bar_fixed>();
+			hpBarObject.AddComponent<Hp_bar_fixed>();
 		}
-		return gameObject.transform;
+		return hpBarObject.transform;
 	}
 
+	/// <summary>按千分比概率掷骰生成战场掉落物并更新 4×4 图标 UV（0=金币，1=怒气，2=回血，3=魂，4=勾玉）。</summary>
 	public void SetItemBox(int _level, Vector3 _pos)
 	{
 		if (!infinitymode)
 		{
-			int num = Random.Range(0, 1000);
-			int num2 = -1;
+			int dropRoll = Random.Range(0, 1000);
+			int itemType = -1;
 			if (!story)
 			{
-				num2 = ((num < 2) ? 4 : ((num < 30) ? 3 : ((num < 70) ? 2 : ((num < 120) ? 1 : ((num >= 200) ? (-1) : 0)))));
+				// 概率区间：[0,2)=勾玉0.2%，[2,30)=魂2.8%，[30,70)=回血4%，[70,120)=怒气5%，[120,200)=金币8%，[200,1000)=无掉落
+				itemType = ((dropRoll < 2) ? 4 : ((dropRoll < 30) ? 3 : ((dropRoll < 70) ? 2 : ((dropRoll < 120) ? 1 : ((dropRoll >= 200) ? (-1) : 0)))));
 			}
-			if (num2 >= 0)
+			if (itemType >= 0)
 			{
-				int num3 = num2 % 4;
-				int num4 = num2 / 4;
-				Vector2 vector = new Vector2((float)num3 * 0.25f, 0.75f - (float)num4 * 0.25f);
+				int atlasCol = itemType % 4;
+				int atlasRow = itemType / 4;
+				Vector2 uvOrigin = new Vector2((float)atlasCol * 0.25f, 0.75f - (float)atlasRow * 0.25f);
 				m_item[count_item].uv = new Vector2[4]
 				{
-					vector + Vector2.up * 0.25f,
-					vector + Vector2.one * 0.25f,
-					vector,
-					vector + Vector2.right * 0.25f
+					uvOrigin + Vector2.up * 0.25f,
+					uvOrigin + Vector2.one * 0.25f,
+					uvOrigin,
+					uvOrigin + Vector2.right * 0.25f
 				};
 				_pos[0] = Mathf.Clamp(_pos[0], 0f - limit_x, limit_x);
 				_pos[2] = Mathf.Clamp(_pos[2], limit_y_b, limit_y_f);
 				c_item[count_item].position = _pos + Vector3.up * 0.1f;
-				c_item[count_item].GetComponent<Itemdrop>().Whatsindex(num2, _level);
+				c_item[count_item].GetComponent<Itemdrop>().Whatsindex(itemType, _level);
 				c_item[count_item].gameObject.SetActive(true);
 				count_item = (count_item + 1) % 10;
 			}
 		}
 	}
 
+	/// <summary>动态构建单个可拾取掉落物的网格、球形触发器与 <see cref="Itemdrop"/> 组件并登记到对象池。</summary>
 	public Transform CreatItemBox()
 	{
-		GameObject gameObject = new GameObject("itemBox");
-		MeshFilter meshFilter = gameObject.AddComponent<MeshFilter>();
-		Mesh mesh = new Mesh();
-		gameObject.AddComponent<MeshRenderer>();
-		mesh.vertices = new Vector3[4]
+		GameObject itemBoxObject = new GameObject("itemBox");
+		MeshFilter itemMeshFilter = itemBoxObject.AddComponent<MeshFilter>();
+		Mesh itemMesh = new Mesh();
+		itemBoxObject.AddComponent<MeshRenderer>();
+		itemMesh.vertices = new Vector3[4]
 		{
 			new Vector3(-0.035f, 0.05f, 0.05f),
 			new Vector3(0.035f, 0.05f, 0.05f),
 			Vector3.right * -0.035f,
 			Vector3.right * 0.035f
 		};
-		mesh.uv = new Vector2[4]
+		itemMesh.uv = new Vector2[4]
 		{
 			Vector2.up,
 			Vector2.one,
 			Vector2.zero,
 			Vector2.right
 		};
-		Renderer renderer = gameObject.GetComponent<Renderer>();
-		renderer.receiveShadows = false;
-		renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-		renderer.sharedMaterial = item_material;
-		SphereCollider sphereCollider = gameObject.AddComponent<SphereCollider>();
-		sphereCollider.radius = 0.08f;
-		sphereCollider.enabled = false;
-		sphereCollider.isTrigger = true;
-		mesh.triangles = new int[6] { 0, 1, 2, 2, 1, 3 };
-		mesh.RecalculateNormals();
-		meshFilter.mesh = mesh;
-		m_item[count_item] = mesh;
+		Renderer itemRenderer = itemBoxObject.GetComponent<Renderer>();
+		itemRenderer.receiveShadows = false;
+		itemRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+		itemRenderer.sharedMaterial = item_material;
+		SphereCollider pickupCollider = itemBoxObject.AddComponent<SphereCollider>();
+		pickupCollider.radius = 0.08f;
+		pickupCollider.enabled = false;
+		pickupCollider.isTrigger = true;
+		itemMesh.triangles = new int[6] { 0, 1, 2, 2, 1, 3 };
+		itemMesh.RecalculateNormals();
+		itemMeshFilter.mesh = itemMesh;
+		m_item[count_item] = itemMesh;
 		count_item++;
-		gameObject.transform.parent = mytransform;
-		gameObject.layer = 13;
-		gameObject.AddComponent<Itemdrop>();
-		return gameObject.transform;
+		itemBoxObject.transform.parent = mytransform;
+		itemBoxObject.layer = 13; // 掉落物专用物理层
+		itemBoxObject.AddComponent<Itemdrop>();
+		return itemBoxObject.transform;
 	}
 }

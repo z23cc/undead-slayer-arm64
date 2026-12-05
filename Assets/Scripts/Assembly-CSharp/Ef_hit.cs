@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 攻击命中瞬间的拉伸闪光特效（渲染队列 4051）：在 0.25 秒内横向收窄并沿 Z 轴拉长，结束后重置缩放与位置并失活回收。
+/// </summary>
 public class Ef_hit : MonoBehaviour
 {
 	private Transform mytransform;
@@ -21,6 +24,7 @@ public class Ef_hit : MonoBehaviour
 		base.GetComponent<Renderer>().sharedMaterial.renderQueue = 4051;
 	}
 
+	/// <summary>在 0.25 秒显示期内按 <c>growVector</c> 拉伸形变，超时后归位对象池待命点。</summary>
 	private void Update()
 	{
 		if (showdelay < 0.25f)

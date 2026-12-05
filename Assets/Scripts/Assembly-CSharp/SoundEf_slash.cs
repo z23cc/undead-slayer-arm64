@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 战斗打击与格挡音效播放器：根据打击类型播放破防、格挡、随机斩击、重击、突刺或分裂音效，并对普通斩击施加 0.05 秒节流避免重叠爆音。
+/// </summary>
 public class SoundEf_slash : MonoBehaviour
 {
 	private float delay;
@@ -25,6 +28,9 @@ public class SoundEf_slash : MonoBehaviour
 		myaudio = base.GetComponent<AudioSource>();
 	}
 
+	/// <summary>
+	/// 按打击类型播放对应音效：-1=破防，0=格挡，1=随机两段斩击（受 0.05s 冷却限制），2=重击，3=突刺，4=分裂。
+	/// </summary>
 	public void SoundOn(int soundkind)
 	{
 		switch (soundkind)

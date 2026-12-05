@@ -1,6 +1,10 @@
 using System.Collections;
 using UnityEngine;
 
+/// <summary>
+/// 战斗场景主角与出战副将的核心控制器。
+/// 负责触控移动、双击翻滚、滑屏擒拿、长按蓄力 EX 连招、6 种武器流派普通连段、副将切换、战马/飞鹰宠物状态机，以及受击、格挡与装备特效结算。
+/// </summary>
 public class Cha_Control : MonoBehaviour
 {
 	private Quaternion rotate;
@@ -65,6 +69,12 @@ public class Cha_Control : MonoBehaviour
 
 	public bool rideon;
 
+	/// <summary>
+	/// 角色行为状态码，供输入判定与敌人 AI 共用：
+	/// -1=受击/弹刀/闪避硬直；0=待机；1=行走；2=奔跑；3=长跑冲刺蓄力；5=换将完成；11~13=普攻连段；17=未对准目标；19=冲刺斩/蓄力起手；
+	/// 53=翻滚或擒拿突进（&gt;50免疫受击）；100~103=换将与EX连招；110~114=技能与擒拿处决；151=跳斩滞空；
+	/// 180~214=宠物骑乘与飞鹰状态；222=旋风斩；300=锁定控制；500=死亡。
+	/// </summary>
 	public int chamovestat;
 
 	public int maxatk;
@@ -391,6 +401,7 @@ public class Cha_Control : MonoBehaviour
 
 	private int selequip_hp;
 
+	/// <summary>初始化组件引用、按关卡玩法设置活动边界，并加载角色属性与饰品被动加成。</summary>
 	private void Awake()
 	{
 		myanimation = base.GetComponent<Animation>();
@@ -398,19 +409,20 @@ public class Cha_Control : MonoBehaviour
 		myrigidbody = base.GetComponent<Rigidbody>();
 		mycollider = base.GetComponent<Collider>() as SphereCollider;
 		myaudio = base.GetComponent<AudioSource>();
-		cur_weapon = Crypto.Load_int_key("n44");
-		int num = Crypto.Load_int_key("play_kind");
+		cur_weapon = Crypto.Load_int_key(SaveKeys.EquippedWeaponSlotIndex);
+		// play_kind：7=攻城战，6=护送马车（均使用窄长纵深地图），<=5=常规方形战场
+		int playMode = Crypto.Load_int_key("play_kind");
 		if (Application.loadedLevelName == "Story")
 		{
 			story_scene = true;
 		}
-		if (num == 7)
+		if (playMode == 7)
 		{
 			limit_x = 1.1f;
 			limit_y_b = -0.34f;
 			limit_y_f = 9.26f;
 		}
-		else if (num > 5)
+		else if (playMode > 5)
 		{
 			limit_x = 1.1f;
 			limit_y_b = -0.34f;
@@ -423,24 +435,25 @@ public class Cha_Control : MonoBehaviour
 			limit_y_f = 2.5f;
 		}
 		GameObject.FindWithTag("efs_mon").GetComponent<Monster_efs>().RestrictArea(limit_x, limit_y_b, limit_y_f);
-		accessory = PlayerPrefsX.GetIntArray("n36");
-		current_costume = Crypto.Load_int_key("n05");
-		level = Crypto.Load_int_key("n47");
-		exp = Crypto.Load_int_key("n11");
-		maxatk = Crypto.Load_int_key("n31");
-		minatk = Crypto.Load_int_key("n04");
-		atkspd = (float)Crypto.Load_int_key("n35") * 0.01f;
-		hpplus = Crypto.Load_int_key("n21");
-		hitrate = Crypto.Load_int_key("n08");
-		vitality = Crypto.Load_int_key("n26");
-		evasion = Crypto.Load_int_key("n30");
-		endurance = Crypto.Load_int_key("n28");
-		critical = Crypto.Load_int_key("n32");
+		accessory = PlayerPrefsX.GetIntArray(SaveKeys.Accessories);
+		current_costume = Crypto.Load_int_key(SaveKeys.EquippedArmorSlotIndex);
+		level = Crypto.Load_int_key(SaveKeys.HeroLevel);
+		exp = Crypto.Load_int_key(SaveKeys.HeroExp);
+		maxatk = Crypto.Load_int_key(SaveKeys.EquippedWeaponMaxAtk);
+		minatk = Crypto.Load_int_key(SaveKeys.EquippedWeaponMinAtk);
+		atkspd = (float)Crypto.Load_int_key(SaveKeys.EquippedWeaponAtkSpeedX100) * 0.01f;
+		hpplus = Crypto.Load_int_key(SaveKeys.HpBonusLevel);
+		hitrate = Crypto.Load_int_key(SaveKeys.HitRateLevel);
+		vitality = Crypto.Load_int_key(SaveKeys.Vitality);
+		evasion = Crypto.Load_int_key(SaveKeys.EvasionLevel);
+		endurance = Crypto.Load_int_key(SaveKeys.EnduranceLevel);
+		critical = Crypto.Load_int_key(SaveKeys.CriticalLevel);
 		maxsp = vitality;
 		script_cam = Camera.main.GetComponent<Cam_Move>();
 		if (!story_scene)
 		{
 			script_ui = GameObject.FindWithTag("ui").GetComponent<UI_Ingame>();
+			// 饰品被动加成：0=攻击+10%，1=防御+20%，2=初始灵魂加成，4=SP回复+20%，5=攻速+0.02
 			if (accessory[0] > 0)
 			{
 				maxatk = (int)((float)maxatk * 1.1f);
@@ -497,6 +510,7 @@ public class Cha_Control : MonoBehaviour
 		script_eagle = pet_eagle.GetComponent<Pet_eagle>();
 		script_horse = pet_horse.GetComponent<Pet_horse>();
 		script_sound = GameObject.FindWithTag("sound").GetComponent<SoundEf_slash>();
+		// 主角基础最大生命值 = 95 + 等级 * 5 + 生命强化加成
 		cha_maxhp = 95 + level * 5;
 		cha_maxhp += hpplus;
 		maxhp = cha_maxhp;
@@ -505,6 +519,7 @@ public class Cha_Control : MonoBehaviour
 		sp = maxsp;
 	}
 
+	/// <summary>预创建烟尘特效池、配置各动作动画速率与混合层级，并初始化装备词条或剧情关卡参数。</summary>
 	private void Start()
 	{
 		script_skill.Set_R_hand(dummy_weapon);
@@ -654,9 +669,9 @@ public class Cha_Control : MonoBehaviour
 		rotate = Quaternion.identity;
 		combotime = 1f;
 		script_txtef = txtef.GetComponent<Txt_effect>();
-		Transform transform = (Transform)Object.Instantiate(shadow, mytransform.position, mytransform.rotation);
+		Transform shadowTransform = (Transform)Object.Instantiate(shadow, mytransform.position, mytransform.rotation);
 		bip01 = mytransform.Find("Bip01");
-		transform.GetComponent<Shadow>().Pickparent(bip01, 1f);
+		shadowTransform.GetComponent<Shadow>().Pickparent(bip01, 1f);
 		mytransform.rotation = Quaternion.Euler(0f, 40f, 0f);
 		collider_dodge = new Vector3(0f, 0.05f, 0.05f);
 		collider_fly = new Vector3(0f, 0.05f, 0.32f);
@@ -667,14 +682,16 @@ public class Cha_Control : MonoBehaviour
 		{
 			Costume_Special();
 			InvokeRepeating("SpRecover", 3f, 3f);
-			weapon_kind = Crypto.Load_int_key("n34");
+			weapon_kind = Crypto.Load_int_key(SaveKeys.EquippedWeaponKindAndMesh);
+			// 编码格式为 weaponKind * 100 + meshKind，取百位以上得到武器流派
 			weapon_kind = (int)((float)weapon_kind * 0.01f);
-			int num = Crypto.Load_int_key("n38");
-			if (num >= 20)
+			// 编码格式为 grade * 10 + specialKind，2 星及以上（>=20）才启用武器特殊词条
+			int weaponGradeAndSpecial = Crypto.Load_int_key(SaveKeys.EquippedWeaponGradeAndSpecial);
+			if (weaponGradeAndSpecial >= 20)
 			{
-				special_kind = num % 10;
+				special_kind = weaponGradeAndSpecial % 10;
 				special_kind_origin = special_kind;
-				special_amount = num / 10;
+				special_amount = weaponGradeAndSpecial / 10;
 				Weapon_Special();
 			}
 			script_skill.SetBaseDamage((float)maxatk * skillboost);
@@ -711,12 +728,14 @@ public class Cha_Control : MonoBehaviour
 		isplaycha = false;
 	}
 
+	/// <summary>场景加载完成回调：开放玩家操作，并在未达到指定关卡进度时移除飞鹰宠物。</summary>
 	public void LoadingFinish()
 	{
-		int num = Crypto.Load_int_key("n06");
+		int maxStageIndex = Crypto.Load_int_key(SaveKeys.MaxStageIndex);
 		pet_ing = true;
 		PetSkillFinish(0);
-		if (num < 5)
+		// 未解锁第 6 关（索引 5）前禁用飞鹰
+		if (maxStageIndex < 5)
 		{
 			Object.Destroy(pet_eagle.gameObject);
 			noeagle = true;
@@ -725,6 +744,7 @@ public class Cha_Control : MonoBehaviour
 		cur_difficulty = script_ui.cur_difficulty;
 	}
 
+	/// <summary>每 3 秒周期回复 SP；穿戴 6 号及以上防具/时装时为主角额外回复 1 点生命。</summary>
 	public void SpRecover()
 	{
 		Spcharge(spplus_amount * 3f);
@@ -738,6 +758,7 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>按增益量提升 5 段普通攻击动画的播放速率。</summary>
 	public void AttackSpeedUp(float _amount)
 	{
 		_amount *= 0.02f;
@@ -748,6 +769,7 @@ public class Cha_Control : MonoBehaviour
 		myanimation["attack5"].speed += _amount;
 	}
 
+	/// <summary>调整基础移动速度并同步奔跑动画播放速率。</summary>
 	public void MoveSpeedUp(float _amount)
 	{
 		myanimation["run"].speed = _amount * 1.25f;
@@ -755,25 +777,27 @@ public class Cha_Control : MonoBehaviour
 		movespeed = movespeed_origin;
 	}
 
+	/// <summary>解码防具种子：舍去低 2 位外观码后，依次提取品级、特殊词条类型与防御加成值。</summary>
 	public void SetUpArmor(int _index)
 	{
 		_index /= 100;
-		int[] array = new int[2];
+		int[] armorDigits = new int[2];
 		for (int i = 0; i < 2; i++)
 		{
-			array[i] = _index % 10;
+			armorDigits[i] = _index % 10;
 			_index /= 10;
 		}
-		selequip_grade = array[0];
-		selequip_special = array[1];
+		selequip_grade = armorDigits[0];
+		selequip_special = armorDigits[1];
 		selequip_hp = _index;
 	}
 
+	/// <summary>应用当前穿戴防具的防御值与特殊词条（1=道具回复增强，2=经验倍率，3=攻速提升）。</summary>
 	public void Costume_Special()
 	{
-		int[] intArray = PlayerPrefsX.GetIntArray("n45");
-		int upArmor = intArray[current_costume];
-		SetUpArmor(upArmor);
+		int[] armorSeeds = PlayerPrefsX.GetIntArray(SaveKeys.ArmorSeeds);
+		int equippedArmorSeed = armorSeeds[current_costume];
+		SetUpArmor(equippedArmorSeed);
 		defence += selequip_hp;
 		origin_defence = defence;
 		switch (selequip_special)
@@ -790,6 +814,7 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>按武器特殊词条配置挥砍属性与被动加成（-1=无属性，0=火，1=冰，2=雷，3=暗，4=破防率，5=击杀回SP，6=技伤倍率）。</summary>
 	public void Weapon_Special()
 	{
 		switch (special_kind)
@@ -846,6 +871,7 @@ public class Cha_Control : MonoBehaviour
 		myaudio.PlayOneShot(snd_swing);
 	}
 
+	/// <summary>配置本场出战副将的武器、体型缩放、基础属性与语音剪辑。</summary>
 	public void Set_General(short _weapon, short _kind, short _maxhp, short _maxatk, short _def, float _atkspd, short _unique, int _hp, short _voice)
 	{
 		general_weapon = _weapon;
@@ -864,6 +890,7 @@ public class Cha_Control : MonoBehaviour
 		{
 			dummy_general.localScale = Vector3.one * 1.1f;
 		}
+		// 3 号饰品：副将攻击力 +10%
 		if (accessory[3] > 0)
 		{
 			g_atk = (short)((float)g_atk * 1.1f);
@@ -874,6 +901,7 @@ public class Cha_Control : MonoBehaviour
 		g_skillyell[1] = Resources.Load("general_skillyell" + _voice + "b") as AudioClip;
 	}
 
+	/// <summary>换将过渡动画结束回调：切入副将时切换其武器模型、时装与体型缩放。</summary>
 	public void ChangeFinish(bool _generalin, bool _jumpatk)
 	{
 		change_cha = false;
@@ -903,6 +931,7 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>任务失败处理：播放死亡动画并标记角色已阵亡。</summary>
 	public void MissionFail()
 	{
 		myanimation.Play("dead");
@@ -910,8 +939,10 @@ public class Cha_Control : MonoBehaviour
 		life = false;
 	}
 
+	/// <summary>在主角与副将之间切换出战角色，同步切换战斗属性、武器流派与进退场斩击特效。</summary>
 	public void GeneralOnOff(bool _general, short _dead)
 	{
+		// 主动换将消耗 10 点 SP；副将阵亡强制换回时不消耗
 		if (_dead == 0)
 		{
 			Spcharge(-10f);
@@ -1012,10 +1043,12 @@ public class Cha_Control : MonoBehaviour
 		chamovestat = 100;
 	}
 
+	/// <summary>按武器流派（0刀剑/1双刀/2长枪/3弓箭/4棍拳/5法杖）动态替换攻击与移动动画、碰撞体参数及连招偏移基数。</summary>
 	public void ChangeCharacter(int _weapon_kind)
 	{
 		switch (_weapon_kind)
 		{
+		// 0: 刀剑流派（attackkind_factor = 0）
 		case 0:
 		{
 			collider_center = new Vector3(0f, 0.05f, 0.17f);
@@ -1037,6 +1070,7 @@ public class Cha_Control : MonoBehaviour
 			myanimation["run"].speed = 0.6f;
 			break;
 		}
+		// 1: 双刀流派（attackkind_factor = 10）
 		case 1:
 		{
 			collider_center = new Vector3(0f, 0.05f, 0.16f);
@@ -1059,6 +1093,7 @@ public class Cha_Control : MonoBehaviour
 			myanimation["run"].speed = 0.6f;
 			break;
 		}
+		// 2: 长枪/重武器流派（attackkind_factor = 20）
 		case 2:
 		{
 			collider_center = new Vector3(0f, 0.05f, 0.2f);
@@ -1088,6 +1123,7 @@ public class Cha_Control : MonoBehaviour
 			}
 			break;
 		}
+		// 3: 弓箭流派（attackkind_factor = 30）
 		case 3:
 		{
 			collider_center = new Vector3(0f, 0.05f, 0.25f);
@@ -1109,6 +1145,7 @@ public class Cha_Control : MonoBehaviour
 			myanimation["run"].speed = 0.6f;
 			break;
 		}
+		// 4: 棍/拳套流派（attackkind_factor = 40）
 		case 4:
 		{
 			collider_center = new Vector3(0f, 0.05f, 0.2f);
@@ -1130,6 +1167,7 @@ public class Cha_Control : MonoBehaviour
 			myanimation["run"].speed = 0.6f;
 			break;
 		}
+		// 5: 法杖/魔法流派（attackkind_factor = 50）
 		case 5:
 		{
 			collider_center = new Vector3(0f, 0.05f, 0.25f);
@@ -1179,6 +1217,7 @@ public class Cha_Control : MonoBehaviour
 		battlestyle = _weapon_kind;
 	}
 
+	/// <summary>锁定玩家控制并隐藏武器（用于剧情演出或关卡结算）。</summary>
 	public void StopControl()
 	{
 		isplaycha = false;
@@ -1194,6 +1233,7 @@ public class Cha_Control : MonoBehaviour
 		target_invincibility = 10f;
 	}
 
+	/// <summary>恢复玩家控制并重新显示武器与飞鹰宠物。</summary>
 	public void StartControl()
 	{
 		isplaycha = true;
@@ -1206,6 +1246,7 @@ public class Cha_Control : MonoBehaviour
 		target_invincibility = 0f;
 	}
 
+	/// <summary>角色复活：回满主角生命与 SP、触发清场冲击波与 3 秒无敌，并累计复活次数。</summary>
 	public void Resurection()
 	{
 		life = true;
@@ -1231,11 +1272,12 @@ public class Cha_Control : MonoBehaviour
 		isinvincibility = false;
 		Invincibility(3f);
 		script_skill.BoomOn(0, true);
-		int num = Crypto.Load_int_key("resurrection");
-		num++;
-		Crypto.Save_int_key("resurrection", num);
+		int resurrectionCount = Crypto.Load_int_key("resurrection");
+		resurrectionCount++;
+		Crypto.Save_int_key("resurrection", resurrectionCount);
 	}
 
+	/// <summary>召唤飞鹰升空作战：切换空中动画队列、提升攻击力并切换空中攻击判定范围。</summary>
 	public void Fly()
 	{
 		myaudio.PlayOneShot(snd_skillstart);
@@ -1243,13 +1285,13 @@ public class Cha_Control : MonoBehaviour
 		currentPet = 1;
 		myanimation.Stop();
 		myanimation.Play("jump_changeweapon");
-		AnimationState animationState = myanimation.PlayQueued("jump_changeweapon_i");
-		animationState.speed = myanimation["jump_changeweapon_i"].speed;
-		animationState = myanimation.PlayQueued("eagle_start");
-		animationState.speed = myanimation["eagle_start"].speed;
-		animationState = myanimation.PlayQueued("eagle");
-		animationState.speed = myanimation["eagle"].speed;
-		animationState.wrapMode = WrapMode.Loop;
+		AnimationState queuedAnimState = myanimation.PlayQueued("jump_changeweapon_i");
+		queuedAnimState.speed = myanimation["jump_changeweapon_i"].speed;
+		queuedAnimState = myanimation.PlayQueued("eagle_start");
+		queuedAnimState.speed = myanimation["eagle_start"].speed;
+		queuedAnimState = myanimation.PlayQueued("eagle");
+		queuedAnimState.speed = myanimation["eagle"].speed;
+		queuedAnimState.wrapMode = WrapMode.Loop;
 		movespeed = 0.3f;
 		if (!noeagle)
 		{
@@ -1261,6 +1303,7 @@ public class Cha_Control : MonoBehaviour
 		mycollider.center = collider_fly;
 	}
 
+	/// <summary>在最小与最大攻击力间随机生成本次攻击伤害；允许暴击时按暴击率取满攻击并显示暴击飘字。</summary>
 	public void RndAtk(bool _critical)
 	{
 		atk = Random.Range(minatk, maxatk + 1);
@@ -1271,6 +1314,7 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>写入宠物被动自动拾取概率及战马/飞鹰的攻击力加成百分比。</summary>
 	public void SetPetSkillLV(int _autorate, int _attack_horse, int _attack_eagle)
 	{
 		autorate = _autorate;
@@ -1278,16 +1322,18 @@ public class Cha_Control : MonoBehaviour
 		attack_eagle = _attack_eagle;
 	}
 
+	/// <summary>按自动拾取概率（autorate%）触发飞鹰自动飞向掉落物拾取。</summary>
 	public void FindItem(Transform _finditem)
 	{
-		int num = Random.Range(0, 100);
-		if (num < autorate)
+		int autoPickupRoll = Random.Range(0, 100);
+		if (autoPickupRoll < autorate)
 		{
 			pet_eagle.gameObject.SetActive(true);
 			script_eagle.GetItem(_finditem);
 		}
 	}
 
+	/// <summary>从循环对象池激活烟尘特效（0=脚步尘，1=角色朝向突刺气浪，2=Bip01 骨骼朝向气浪）。</summary>
 	public void FogOn(int _kind)
 	{
 		switch (_kind)
@@ -1315,6 +1361,7 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>召唤战马进入骑乘作战状态：提高移速与攻击力并切换马上攻击碰撞体。</summary>
 	public void CallHorse()
 	{
 		myaudio.PlayOneShot(snd_skillstart);
@@ -1338,6 +1385,7 @@ public class Cha_Control : MonoBehaviour
 		mycollider.center = collider_horse;
 	}
 
+	/// <summary>结束宠物技能（0=下马，1=降落飞鹰），播放落地换武器动画并还原基础攻击力。</summary>
 	public void PetSkillFinish(int i)
 	{
 		curruntattack = attackkind_factor;
@@ -1367,6 +1415,7 @@ public class Cha_Control : MonoBehaviour
 		ResetAtk();
 	}
 
+	/// <summary>剧情模式下驱动主角朝指定世界坐标行走或奔跑。</summary>
 	public void WakToward(Vector3 _pos, bool _run, bool _ride)
 	{
 		myanimation.Stop();
@@ -1389,16 +1438,18 @@ public class Cha_Control : MonoBehaviour
 		directionVector = targetpos - mytransform.position;
 	}
 
+	/// <summary>剧情演出用的上马待机切换。</summary>
 	public void RideHorse()
 	{
 		pet_ing = true;
 		myanimation.Stop();
 		myanimation.Play("ride_s");
-		AnimationState animationState = myanimation.PlayQueued("ride1");
-		animationState.speed = 0f;
+		AnimationState rideAnimState = myanimation.PlayQueued("ride1");
+		rideAnimState.speed = 0f;
 		movespeed = 0.8f;
 	}
 
+	/// <summary>当敌人（Layer 8）进入索敌触发器时，按当前状态自动触发普攻、马上攻击、飞鹰射击或擒拿。</summary>
 	private void OnTriggerEnter(Collider other)
 	{
 		if (other.gameObject.layer == 8)
@@ -1425,6 +1476,7 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>朝目标敌人执行普通 5 段连招或冲刺斩，按武器流派偏移（attackkind_factor）分发对应动作与判定特效。</summary>
 	public void AttackOn(Vector3 monpos)
 	{
 		attack_rising = false;
@@ -1433,6 +1485,7 @@ public class Cha_Control : MonoBehaviour
 		magnitude_attackdir = attackVector.magnitude;
 		attackVector /= magnitude_attackdir;
 		attackDot = Vector3.Dot(attackVector, directionVector);
+		// 目标朝向与当前移动方向偏差过大时暂不出招，避免背身误触发攻击
 		if (magnitude_attackdir > 0.2f)
 		{
 			if (attackDot < 0.5f)
@@ -1450,6 +1503,7 @@ public class Cha_Control : MonoBehaviour
 		}
 		RndAtk(true);
 		speedfactor = 5.2f;
+		// chamovestat == 3 为长跑 3 秒后的冲刺蓄力状态，触发冲刺斩(-1)；否则在连击窗口内 5 段循环
 		if (chamovestat == 3)
 		{
 			curruntattack = -1;
@@ -1463,16 +1517,16 @@ public class Cha_Control : MonoBehaviour
 		{
 			curruntattack = attackkind_factor;
 		}
-		int num = Random.Range(0, 5);
-		if (num < 2)
+		int yellIndex = Random.Range(0, 5);
+		if (yellIndex < 2)
 		{
 			if (!general)
 			{
-				myaudio.clip = yell[num];
+				myaudio.clip = yell[yellIndex];
 			}
 			else
 			{
-				myaudio.clip = g_yell[num];
+				myaudio.clip = g_yell[yellIndex];
 			}
 			myaudio.Play();
 		}
@@ -1480,6 +1534,7 @@ public class Cha_Control : MonoBehaviour
 		FogOn(0);
 		switch (curruntattack)
 		{
+		// -1: 长跑冲刺斩
 		case -1:
 			chamovestat = 19;
 			pressdelay = 0f;
@@ -1495,6 +1550,7 @@ public class Cha_Control : MonoBehaviour
 			curruntattack = attackkind_factor;
 			script_cam.ZoomIn(3, 22, 0.2f);
 			break;
+		// 0~4: 刀剑 5 连段
 		case 0:
 			chamovestat = 11;
 			myanimation.Play("attack1");
@@ -1546,6 +1602,7 @@ public class Cha_Control : MonoBehaviour
 			ef_swing1.position = mytransform.position + Vector3.up * 0.055f;
 			script_swing.SwingOn(0.21f - atkspd, 2, 2, 20, 1, 150);
 			break;
+		// 10~14: 双刀 5 连段
 		case 10:
 			chamovestat = 11;
 			myanimation.Play("attack1");
@@ -1610,6 +1667,7 @@ public class Cha_Control : MonoBehaviour
 			ef_swing2.position = mytransform.position + mytransform.right * 0.07f + Vector3.up * 0.055f;
 			script_swing_sub.SwingOn(0.4f - atkspd, 2, 2, 20, 1, 0);
 			break;
+		// 20~24: 长枪/重武器 5 连段
 		case 20:
 			attack_rising = true;
 			chamovestat = 11;
@@ -1666,6 +1724,7 @@ public class Cha_Control : MonoBehaviour
 			ef_swing1.position = mytransform.position + Vector3.up * 0.1f;
 			script_swing.SwingOn(0.4f - atkspd, 2, 2, 20, 1, 200);
 			break;
+		// 30~34: 弓箭 5 连段（延迟 Invoke 齐射箭矢并附带后坐力）
 		case 30:
 			chamovestat = 11;
 			myanimation.Play("attack1");
@@ -1711,6 +1770,7 @@ public class Cha_Control : MonoBehaviour
 			Invoke("Arrow_shoot", 0.8f - atkspd);
 			myrigidbody.AddForce(attackVector * -30f);
 			break;
+		// 40~44: 棍/拳套 5 连段（近身突刺与气功弹配合）
 		case 40:
 			chamovestat = 11;
 			myanimation.Play("attack1");
@@ -1755,6 +1815,7 @@ public class Cha_Control : MonoBehaviour
 			script_splash.SplashOn(true, 0.05f, 0.6f - atkspd);
 			myrigidbody.AddForce(attackVector * 120f);
 			break;
+		// 50~54: 法杖/魔法 5 连段（延迟发射魔法枪与火焰喷发）
 		case 50:
 			chamovestat = 11;
 			myanimation.Play("attack1");
@@ -1821,6 +1882,7 @@ public class Cha_Control : MonoBehaviour
 		magicspear.gameObject.SetActive(true);
 	}
 
+	/// <summary>骑马奔袭状态（chamovestat == 212）下交替触发 2 段马上横扫攻击。</summary>
 	public void Attack_spear(Vector3 monpos)
 	{
 		if (chamovestat == 212)
@@ -1839,10 +1901,10 @@ public class Cha_Control : MonoBehaviour
 			{
 				curruntattack = 0;
 			}
-			int num = Random.Range(0, 5);
-			if (num < 2)
+			int yellIndex = Random.Range(0, 5);
+			if (yellIndex < 2)
 			{
-				myaudio.clip = yell[num];
+				myaudio.clip = yell[yellIndex];
 				myaudio.Play();
 			}
 			switch (curruntattack)
@@ -1867,6 +1929,7 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>飞鹰滞空状态（chamovestat == 203）下朝目标敌人发射单支空中箭矢。</summary>
 	public void Attack_arrow(Vector3 monpos)
 	{
 		if (chamovestat == 203)
@@ -1885,6 +1948,7 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>发动擒拿技：消耗 50 点 SP，按敌人类型（kind 0~6）播放对应的三段式擒拿与处决动画并拉近镜头。</summary>
 	public void Grab(int kind, Vector3 monpos)
 	{
 		float delay = 0f;
@@ -1894,10 +1958,10 @@ public class Cha_Control : MonoBehaviour
 		mycollider.enabled = false;
 		Spcharge(-50f);
 		chamovestat = 112;
-		Vector3 vector = monpos - mytransform.position;
-		if (vector != Vector3.zero)
+		Vector3 toTargetDir = monpos - mytransform.position;
+		if (toTargetDir != Vector3.zero)
 		{
-			mytransform.forward = new Vector3(vector.x, 0f, vector.z);
+			mytransform.forward = new Vector3(toTargetDir.x, 0f, toTargetDir.z);
 		}
 		SwingStart();
 		switch (kind)
@@ -1962,6 +2026,7 @@ public class Cha_Control : MonoBehaviour
 		script_cam.ZoomIn(5, 13, delay);
 	}
 
+	/// <summary>擒拿过程中每帧将主角平滑对齐至目标敌人位置与朝向。</summary>
 	public void Grabfinish(Vector3 monpos, Vector3 lookat)
 	{
 		mytransform.position = Vector3.Lerp(base.transform.position, monpos, Time.deltaTime * 15f);
@@ -1977,6 +2042,7 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>进入技能释放状态并播放对应角色技能语音。</summary>
 	public void SkillStart()
 	{
 		skill_ing = true;
@@ -1991,16 +2057,18 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>受击结算：_damageVector.y 承载原始伤害，XZ 为击退方向；依次判定无敌、自动闪避、扣血/极限计数与抗击倒。</summary>
 	public void Damaged(Vector3 _damageVector)
 	{
+		// 无敌或处于翻滚/技能/骑乘等受保护状态（chamovestat > 50）时免疫伤害
 		if (isinvincibility || chamovestat > 50)
 		{
 			return;
 		}
-		int num = Random.Range(0, 100);
+		int evasionRoll = Random.Range(0, 100);
 		damage = (int)_damageVector.y;
 		_damageVector[1] = 0f;
-		if (evasion >= num && chamovestat >= 0)
+		if (evasion >= evasionRoll && chamovestat >= 0)
 		{
 			chamovestat = -1;
 			script_txtef.TxtEfOn(1);
@@ -2018,6 +2086,7 @@ public class Cha_Control : MonoBehaviour
 		{
 			chamovestat = -1;
 			screen_effect.gameObject.SetActive(true);
+			// cur_difficulty == 2 为极限受击次数模式（3 击即败），交由 UI 计数而不扣常规血量
 			if (cur_difficulty == 2)
 			{
 				script_ui.Damaged();
@@ -2032,7 +2101,7 @@ public class Cha_Control : MonoBehaviour
 				cha_hp -= Mathf.Max(1, damage - defence);
 				hp = cha_hp;
 			}
-			int num2 = Random.Range(0, 100);
+			int knockdownRoll = Random.Range(0, 100);
 			script_cam.ZoomIn(5, 22, 0.2f);
 			myrigidbody.mass = 2f;
 			combotime = 0f;
@@ -2061,7 +2130,7 @@ public class Cha_Control : MonoBehaviour
 					hp = 95;
 				}
 			}
-			else if (num2 > endurance)
+			else if (knockdownRoll > endurance)
 			{
 				myanimation.Stop();
 				myanimation.Play("behitdown");
@@ -2087,6 +2156,7 @@ public class Cha_Control : MonoBehaviour
 		ResetPower();
 	}
 
+	/// <summary>按当前武器流派强制取消所有待触发的挥砍特效与延迟发射回调。</summary>
 	public void CancelAtk()
 	{
 		switch (battlestyle)
@@ -2119,6 +2189,7 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>攻击命中敌人格挡时的结算：按武器破防几率（guard_break）触发破防，否则自身弹刀硬直。</summary>
 	public void Blocked(Vector3 _monpos)
 	{
 		if (chamovestat >= 0 && !rideon)
@@ -2149,6 +2220,7 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>拾取掉落物结算（0=金币，1=SP回复，2=HP回复，3=灵魂，4=曲玉）。</summary>
 	public void GetItem(int _kind, int _level)
 	{
 		script_getitem.TwirlOn(4, 4, 20, false);
@@ -2157,8 +2229,8 @@ public class Cha_Control : MonoBehaviour
 		{
 		case 0:
 		{
-			int a = (short)(1.34f * (float)_level + 2f);
-			script_ui.GainCoin(a);
+			int coinReward = (short)(1.34f * (float)_level + 2f);
+			script_ui.GainCoin(coinReward);
 			break;
 		}
 		case 1:
@@ -2176,6 +2248,7 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>获取经验并在超过 level * 100 阈值时升级（等级上限 199，每级主角血量上限 +5）。</summary>
 	public void GainExp(float _amount)
 	{
 		if (level >= 199)
@@ -2189,11 +2262,12 @@ public class Cha_Control : MonoBehaviour
 			level++;
 			exp = 0f;
 			cha_maxhp += 5;
-			Crypto.Save_int_key("n47", level);
-			Crypto.Save_int_key("n11", (int)exp);
+			Crypto.Save_int_key(SaveKeys.HeroLevel, level);
+			Crypto.Save_int_key(SaveKeys.HeroExp, (int)exp);
 		}
 	}
 
+	/// <summary>开启持续 t 秒的无敌状态并临时将命中率提升至 200。</summary>
 	public void Invincibility(float t)
 	{
 		if (life)
@@ -2205,6 +2279,7 @@ public class Cha_Control : MonoBehaviour
 		hitrate = 200;
 	}
 
+	/// <summary>为当前出战角色（主角或副将）恢复生命值，播放治疗粒子并刷新血条 UI。</summary>
 	public void Heal(int a)
 	{
 		pt_heal.GetComponent<LegacyParticleEmitter>().emit = true;
@@ -2234,6 +2309,7 @@ public class Cha_Control : MonoBehaviour
 		pt_heal.GetComponent<LegacyParticleEmitter>().emit = false;
 	}
 
+	/// <summary>按倍率临时提升攻击力并将命中率拉满（用于宠物骑乘或技能爆发）。</summary>
 	public void AttakUp(float _factor)
 	{
 		maxatk = (int)((float)(minatk + maxatk) * 0.5f * _factor);
@@ -2241,6 +2317,7 @@ public class Cha_Control : MonoBehaviour
 		hitrate = 200;
 	}
 
+	/// <summary>恢复原始攻击力与命中率。</summary>
 	public void ResetAtk()
 	{
 		maxatk = origin_maxattack;
@@ -2248,18 +2325,21 @@ public class Cha_Control : MonoBehaviour
 		hitrate = origin_hitrate;
 	}
 
+	/// <summary>临时将防御力提升至 2.4 倍并赋予霸体（抗击倒 200）。</summary>
 	public void DefenceUp()
 	{
 		defence = (int)((float)defence * 2.4f);
 		endurance = 200;
 	}
 
+	/// <summary>恢复原始防御力与抗击倒值。</summary>
 	public void ResetDef()
 	{
 		defence = origin_defence;
 		endurance = origin_endurance;
 	}
 
+	/// <summary>增减当前 SP 值（不超过上限 maxsp）并刷新 UI 能量条。</summary>
 	public void Spcharge(float a)
 	{
 		sp = Mathf.Min(sp + a, maxsp);
@@ -2273,6 +2353,7 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>击杀敌人回调：触发武器回 SP（词条 5）及 6 号及以上高阶武器的击杀吸血被动。</summary>
 	public void KillEnemy()
 	{
 		if (special_kind == 5)
@@ -2285,6 +2366,7 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>主角长按触屏进入 EX 蓄力姿态，并通知 UI 显示蓄力进度条。</summary>
 	public void Exstart()
 	{
 		if (!general)
@@ -2311,6 +2393,7 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>蓄力满后由 UI 回调释放 EX 重击（attackex2_impact），后续可在 QTE 窗口追击二段/三段 EX 连招。</summary>
 	public void Eximpact()
 	{
 		script_swingex2.SwingOn(0f, 2, 2, 20, 1, 0);
@@ -2323,6 +2406,7 @@ public class Cha_Control : MonoBehaviour
 		prevPoint = currentTouchPos;
 	}
 
+	/// <summary>中途松手或受击时取消未完成的 EX 蓄力，重置蓄力槽并退回闪避过渡动作。</summary>
 	public void ResetPower()
 	{
 		if (!general && exstart)
@@ -2343,9 +2427,14 @@ public class Cha_Control : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 每帧主循环：更新无敌计时、处理剧情自动寻路或玩家触控输入（点击移动、双击翻滚、快滑擒拿、长按蓄力 EX），
+	/// 并依据当前播放动画驱动 chamovestat 状态机与移动减速、战场边界裁剪。
+	/// </summary>
 	private void Update()
 	{
 		chapos = mytransform.position;
+		// 1. 无敌计时器更新，结束后恢复原始命中率并关闭无敌特效
 		if (isinvincibility)
 		{
 			if (delay_invincibility < target_invincibility)
@@ -2360,6 +2449,7 @@ public class Cha_Control : MonoBehaviour
 				delay_invincibility = 0f;
 			}
 		}
+		// 2. 剧情演出自动移动或玩家触控/点击输入解析
 		if (!isplaycha)
 		{
 			if (targetpos != Vector3.zero)
@@ -2438,6 +2528,7 @@ public class Cha_Control : MonoBehaviour
 				tempdir[1] = 0f;
 				magnitude_temp = tempdir.magnitude;
 				tempdir /= magnitude_temp;
+				// 短时间内原地双击（dubbleclick < 0.3s 且位移 < 0.1）消耗 SP 触发翻滚闪避
 				if (dubbleclick < 0.3f && chamovestat < 50 && chamovestat >= 0 && !(sp < weaponweight * 2f) && Vector3.Distance(currentTouchPos, prevPoint) < 0.1f)
 				{
 					directionVector = tempdir;
@@ -2473,6 +2564,7 @@ public class Cha_Control : MonoBehaviour
 					speedfactor = 6.5f;
 				}
 			}
+			// 非攻击硬直时持续按住：>0.3s 触发 EX 蓄力；<0.1s 内快滑 >0.2 且 SP>=50 触发擒拿突进
 			if (chamovestat < 19)
 			{
 				pressdelay += Time.deltaTime;
@@ -2488,12 +2580,12 @@ public class Cha_Control : MonoBehaviour
 					chamovestat = 53;
 					myanimation.Play("grabstart");
 					myaudio.PlayOneShot(snd_skillstart);
-					Vector3 vector = Vector3.Normalize(currentTouchPos - prevPoint);
-					if (vector != Vector3.zero)
+					Vector3 swipeDirection = Vector3.Normalize(currentTouchPos - prevPoint);
+					if (swipeDirection != Vector3.zero)
 					{
-						mytransform.rotation = Quaternion.LookRotation(vector);
+						mytransform.rotation = Quaternion.LookRotation(swipeDirection);
 					}
-					myrigidbody.AddForce(vector * 300f);
+					myrigidbody.AddForce(swipeDirection * 300f);
 					mycollider.radius = 0.1f;
 					mycollider.center = collider_dodge;
 					mycollider.enabled = false;
@@ -2512,6 +2604,7 @@ public class Cha_Control : MonoBehaviour
 			ResetPower();
 		}
 		dubbleclick += 2f * Time.deltaTime;
+		// 3. 按当前播放动画驱动 chamovestat 状态机（优先级：死亡 > 换将 > 宠物骑乘 > 技能 > 擒拿 > 常规动作）
 		if (myanimation.IsPlaying("dead"))
 		{
 			mycollider.enabled = false;
@@ -2772,6 +2865,7 @@ public class Cha_Control : MonoBehaviour
 		}
 		else if (myanimation.IsPlaying("attackex2_impact"))
 		{
+			// EX 一段冲击后的 QTE 窗口（0.5s~0.7s 内点击触发二段突进 attackex1，0.3s 时亮起引导圈）
 			if (!general)
 			{
 				commendDelay += Time.deltaTime;
@@ -2828,6 +2922,7 @@ public class Cha_Control : MonoBehaviour
 		}
 		else if (myanimation.IsPlaying("attackex1_impact"))
 		{
+			// EX 二段冲击后的 QTE 窗口（0.5s~0.7s 内点击触发三段升龙斩 riseattack）
 			fogdelay = 0.15f;
 			commendDelay += Time.deltaTime;
 			if (!helper && commendDelay > 0.3f)
@@ -2923,6 +3018,7 @@ public class Cha_Control : MonoBehaviour
 			movespeed = movespeed_origin;
 			if (chamovestat == 2)
 			{
+				// 持续奔跑满 3 秒进入长跑冲刺态（chamovestat = 3），扩大索敌半径并触发冲刺斩
 				if (longdash < 3f)
 				{
 					longdash += Time.deltaTime;
@@ -2964,6 +3060,7 @@ public class Cha_Control : MonoBehaviour
 		{
 			chamovestat = 0;
 		}
+		// 4. 允许自由移动的时段（待机/移动/骑乘/旋风斩）：衰减连击计时与速度惯性，并裁剪在战场边界内
 		if (!myanimation.isPlaying || chamovestat <= 10 || chamovestat > 200)
 		{
 			combotime -= 2f * Time.deltaTime;

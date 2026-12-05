@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 角色突进技能（DeathHand）特效与冲刺控制器：0.4 秒前摇后给父级刚体施加前冲推力并启用渲染、碰撞与粒子，期间每 0.2 秒触发烟雾，1.2 秒后失活复位。
+/// </summary>
 public class DeathHand : MonoBehaviour
 {
 	private float finish_delay = 1.2f;
@@ -56,12 +59,14 @@ public class DeathHand : MonoBehaviour
 		{
 			if (!dash)
 			{
+				// 前摇结束瞬间触发单次前冲推力与判定开启
 				dash = true;
 				myparent.GetComponent<Rigidbody>().AddForce(myparent.forward * 200f);
 				myrenderer.enabled = true;
 				mycollider.enabled = true;
 				pt.GetComponent<LegacyParticleEmitter>().emit = true;
 			}
+			// 冲刺期间每 0.2 秒通知主角生成一次烟雾特效
 			if (fogdelay >= 0.2f)
 			{
 				script_cha.FogOn(1);

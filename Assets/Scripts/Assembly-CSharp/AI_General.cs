@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// 友军副将（辅助武将）AI 控制器，负责随玩家移动巡逻与战场边界限制、自动索敌并周期性释放特殊武器攻击、
+/// 处理受击减伤与霸体无敌时间、更新副将 HUD 血条 UV 以及阵亡退场与复活逻辑。
+/// </summary>
 public class AI_General : MonoBehaviour
 {
 	private Transform mytransform;
@@ -94,6 +98,9 @@ public class AI_General : MonoBehaviour
 
 	private Cam_Move script_cam;
 
+	/// <summary>
+	/// 缓存常用组件并初始化基础动画的速度与混合层级。
+	/// </summary>
 	private void Awake()
 	{
 		mytransform = base.transform;
@@ -109,6 +116,9 @@ public class AI_General : MonoBehaviour
 		myanimation["m_attack1_i"].layer = 1;
 	}
 
+	/// <summary>
+	/// 绑定玩家引用、启动随机巡逻点刷新定时器，并在界面层创建副将专属血条。
+	/// </summary>
 	private void Start()
 	{
 		cha1 = GameObject.FindWithTag("Player").transform;
@@ -120,11 +130,15 @@ public class AI_General : MonoBehaviour
 		script_cam = Camera.main.GetComponent<Cam_Move>();
 	}
 
+	/// <summary>
+	/// 按外部传入的武将属性初始化攻击力、防御力、生命值、攻速、品阶及特殊武器配置。
+	/// </summary>
 	public void Set_stat(int _power, int _defence, int _mhp, int _hp, int _dash, float _speed, float _atkspeed, int _grade, short _unique, bool _efattach)
 	{
 		grade = _grade;
 		unique = _unique;
 		efattach = _efattach;
+		// unique 为 -1 表示无特殊武器，将 atkcount 置为 -1 使其永不触发特殊攻击分支
 		if (unique == -1)
 		{
 			atkcount = -1;
@@ -146,11 +160,17 @@ public class AI_General : MonoBehaviour
 		myanimation["move"].speed = runspeed;
 	}
 
+	/// <summary>
+	/// 触发副将特写镜头，使主摄像机临时聚焦当前副将。
+	/// </summary>
 	public void CallGeneral()
 	{
 		script_cam.LookTarget(mytransform, 30, 2f);
 	}
 
+	/// <summary>
+	/// 每秒刷新一次玩家前方的随机巡逻点，根据与玩家的距离切换追随或待机，并钳制在战场边界内。
+	/// </summary>
 	public void SetRndPosition()
 	{
 		rndpos = Random.onUnitSphere * 0.2f + cha1.position + cha1.forward * 0.3f;
@@ -158,6 +178,7 @@ public class AI_General : MonoBehaviour
 		distance_cha = Vector3.Distance(mytransform.position, cha1.position);
 		if (distance_cha > 0.35f)
 		{
+			// 距离玩家超过 0.35 时优先奔跑追随玩家，期间暂不主动接敌
 			myanimation.CrossFade("move");
 			showme = true;
 		}
@@ -167,6 +188,7 @@ public class AI_General : MonoBehaviour
 			myanimation.CrossFade("idle");
 			showme = false;
 		}
+		// 限制副将坐标不超出战场范围（X: [-2.6, 2.6], Z: [-2.5, 2.5]）
 		if ((double)Mathf.Abs(mytransform.position.x) > 2.6)
 		{
 			fb = Mathf.Abs(mytransform.position.x) / mytransform.position.x;
@@ -179,6 +201,9 @@ public class AI_General : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 处理副将受击：_damageVector 的 y 分量携带原始伤害值，x/z 分量表示击退方向。
+	/// </summary>
 	public void Damaged(Vector3 _damageVector)
 	{
 		if (superarmor || !life)
@@ -192,6 +217,7 @@ public class AI_General : MonoBehaviour
 		damage = Mathf.Max(1, damage - defence);
 		hp -= damage;
 		mycollider.enabled = false;
+		// 受击后进入 3.5 秒霸体/无敌保护窗口，防止连续秒杀
 		delay_invicibility = 3.5f;
 		superarmor = true;
 		HPgaugeSet();
@@ -216,12 +242,18 @@ public class AI_General : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 按当前血量比例平移血条网格 UV（满血偏移 0，空血偏移 0.25）。
+	/// </summary>
 	public void HPgaugeSet()
 	{
 		hp_length = (1f - (float)hp / (float)maxhp) * 0.25f;
 		gauge_hp.UvMove(Vector2.right * hp_length);
 	}
 
+	/// <summary>
+	/// 将副将满血复活并传送至玩家当前位置重新投入战斗。
+	/// </summary>
 	public void HPfull()
 	{
 		g_hp.gameObject.SetActive(true);
@@ -236,6 +268,9 @@ public class AI_General : MonoBehaviour
 		mycollider.enabled = true;
 	}
 
+	/// <summary>
+	/// 索敌触发器进入回调：检测到敌方单位（Layer 8）时朝其发起攻击并暂时关闭索敌碰撞体。
+	/// </summary>
 	private void OnTriggerEnter(Collider other)
 	{
 		if (other.gameObject.layer == 8)
@@ -245,6 +280,9 @@ public class AI_General : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 朝指定敌人坐标发起攻击，并按武将品阶累加攻击计数以周期性触发特殊武器攻击。
+	/// </summary>
 	public void AttackOn(Vector3 _enemypos)
 	{
 		if (!life || showme || call)
@@ -255,6 +293,7 @@ public class AI_General : MonoBehaviour
 		{
 			if (unique >= 0)
 			{
+				// 每 (5 - grade) 次攻击循环回 0，触发一次特殊武器攻击
 				atkcount = (atkcount + 1) % (5 - grade);
 			}
 			directionVector = _enemypos - mytransform.position;
@@ -267,6 +306,9 @@ public class AI_General : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 逐帧推进副将阵亡退场计时、霸体/召唤计时以及由当前播放动画驱动的攻击与移动状态机。
+	/// </summary>
 	private void Update()
 	{
 		if (disable)
@@ -275,6 +317,7 @@ public class AI_General : MonoBehaviour
 		}
 		if (!life)
 		{
+			// 阵亡动画播放 2 秒后移出视野上方并彻底停用更新
 			delay_invicibility += Time.deltaTime;
 			if (delay_invicibility > 2f)
 			{
@@ -304,6 +347,7 @@ public class AI_General : MonoBehaviour
 				call = false;
 			}
 		}
+		// generalmovestat 状态值：0 移动/待机，1 攻击前摇与冲刺，2 攻击判定帧（生成武器碰撞特效）
 		if (myanimation.IsPlaying("down"))
 		{
 			attack_start = true;
@@ -317,6 +361,7 @@ public class AI_General : MonoBehaviour
 			generalmovestat = 2;
 			if (atkcount != 0)
 			{
+				// 普通攻击分支：生成或复用常规武器特效，并以 Rigidbody.mass 传递伤害值
 				efpos = mytransform.position + Vector3.up * ef_weapon.localPosition.y + mytransform.forward * ef_weapon.localPosition.z + mytransform.right * ef_weapon.localPosition.x;
 				efrot = Quaternion.Euler(ef_weapon.eulerAngles.x, ef_weapon.eulerAngles.y + mytransform.eulerAngles.y, ef_weapon.eulerAngles.z);
 				if (c_weapon == null)
@@ -338,6 +383,7 @@ public class AI_General : MonoBehaviour
 			}
 			else
 			{
+				// 特殊攻击分支（atkcount == 0）：释放特殊武器特效 sp_selweapon
 				efpos = mytransform.position + Vector3.up * sp_selweapon.localPosition.y + mytransform.forward * sp_selweapon.localPosition.z + mytransform.right * sp_selweapon.localPosition.x;
 				efrot = Quaternion.Euler(sp_selweapon.eulerAngles.x, sp_selweapon.eulerAngles.y + mytransform.eulerAngles.y, sp_selweapon.eulerAngles.z);
 				if (c_spweapon == null)
@@ -360,6 +406,7 @@ public class AI_General : MonoBehaviour
 			{
 				generalmovestat = 1;
 				base.GetComponent<Rigidbody>().AddForce(directionVector * dash);
+				// 释放特殊攻击前摇期间赋予 1.5 秒霸体防止被打断
 				if (atkcount == 0)
 				{
 					delay_invicibility = 1.5f;

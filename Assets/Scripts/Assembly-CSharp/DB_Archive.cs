@@ -1,11 +1,27 @@
 using UnityEngine;
 
+/// <summary>
+/// 成就系统静态数据表组件，在 Awake 中初始化全部 76 项成就的文本索引、奖励与达成条件。
+/// </summary>
 public class DB_Archive : MonoBehaviour
 {
+	/// <summary>
+	/// 成就配置数组（共 76 项）。
+	/// </summary>
 	public archive[] aci = new archive[76];
 
+	/// <summary>
+	/// 初始化 76 项成就配置：
+	/// _name(1~76) 与 _info(81~156) 对应 Language_Archive.txt_arch 索引；
+	/// _reward_kind：1=金币，2=曲玉；
+	/// _require_kind：成就条件类型（1 击杀，2 特攻击杀，3 阵亡，4 复活，5 EX 攻击，6 五星副将，
+	/// 7 关卡进度，8 指定 Boss 击杀，9 战宠召唤，10 指定技能使用，11 武将搜索，12 四星以上副将，
+	/// 13 习得技能，14 满级技能，15 封印洞穴，16 完美三星，18 充值，19 解锁服装，20 全成就）；
+	/// _require_kind_sub：条件子索引（无子索引时为 -1）。
+	/// </summary>
 	private void Awake()
 	{
+		// 关卡进度成就（0~3）
 		aci[0]._name = 1;
 		aci[0]._info = 81;
 		aci[0]._reward_kind = 1;
@@ -34,6 +50,7 @@ public class DB_Archive : MonoBehaviour
 		aci[3]._require_kind = 7;
 		aci[3]._require_kind_sub = -1;
 		aci[3]._require_amount = 90;
+		// 累计击杀成就（4~7）
 		aci[4]._name = 5;
 		aci[4]._info = 85;
 		aci[4]._reward_kind = 1;
@@ -62,6 +79,7 @@ public class DB_Archive : MonoBehaviour
 		aci[7]._require_kind = 1;
 		aci[7]._require_kind_sub = -1;
 		aci[7]._require_amount = 10000;
+		// 特殊攻击击杀成就（8~11）
 		aci[8]._name = 9;
 		aci[8]._info = 89;
 		aci[8]._reward_kind = 1;
@@ -90,6 +108,7 @@ public class DB_Archive : MonoBehaviour
 		aci[11]._require_kind = 2;
 		aci[11]._require_kind_sub = -1;
 		aci[11]._require_amount = 1000;
+		// 阵亡与复活成就（12~16）
 		aci[12]._name = 13;
 		aci[12]._info = 93;
 		aci[12]._reward_kind = 1;
@@ -125,6 +144,7 @@ public class DB_Archive : MonoBehaviour
 		aci[16]._require_kind = 4;
 		aci[16]._require_kind_sub = -1;
 		aci[16]._require_amount = 100;
+		// EX 攻击次数成就（17~19）
 		aci[17]._name = 18;
 		aci[17]._info = 98;
 		aci[17]._reward_kind = 2;
@@ -146,6 +166,7 @@ public class DB_Archive : MonoBehaviour
 		aci[19]._require_kind = 5;
 		aci[19]._require_kind_sub = -1;
 		aci[19]._require_amount = 1000;
+		// 指定 Boss 击杀成就（20~29，子索引 1~10 对应各章节 Boss）
 		aci[20]._name = 21;
 		aci[20]._info = 101;
 		aci[20]._reward_kind = 1;
@@ -216,6 +237,7 @@ public class DB_Archive : MonoBehaviour
 		aci[29]._require_kind = 8;
 		aci[29]._require_kind_sub = 10;
 		aci[29]._require_amount = 5;
+		// 战宠召唤成就（30~31，子索引 0 绝影，1 铜雀）
 		aci[30]._name = 31;
 		aci[30]._info = 111;
 		aci[30]._reward_kind = 1;
@@ -230,6 +252,7 @@ public class DB_Archive : MonoBehaviour
 		aci[31]._require_kind = 9;
 		aci[31]._require_kind_sub = 1;
 		aci[31]._require_amount = 50;
+		// 服装解锁成就（32~34）
 		aci[32]._name = 33;
 		aci[32]._info = 113;
 		aci[32]._reward_kind = 2;
@@ -251,6 +274,7 @@ public class DB_Archive : MonoBehaviour
 		aci[34]._require_kind = 19;
 		aci[34]._require_kind_sub = -1;
 		aci[34]._require_amount = 10;
+		// 武将探索与高星副将收集成就（35~39）
 		aci[35]._name = 36;
 		aci[35]._info = 116;
 		aci[35]._reward_kind = 2;
@@ -286,6 +310,7 @@ public class DB_Archive : MonoBehaviour
 		aci[39]._require_kind = 12;
 		aci[39]._require_kind_sub = -1;
 		aci[39]._require_amount = 5;
+		// 技能学习与满级强化成就（40~45）
 		aci[40]._name = 41;
 		aci[40]._info = 121;
 		aci[40]._reward_kind = 1;
@@ -328,6 +353,7 @@ public class DB_Archive : MonoBehaviour
 		aci[45]._require_kind = 14;
 		aci[45]._require_kind_sub = -1;
 		aci[45]._require_amount = 10;
+		// 指定主动技能累计施放 100 次成就（46~65，子索引 0~19 对应 20 个角色技能）
 		aci[46]._name = 47;
 		aci[46]._info = 127;
 		aci[46]._reward_kind = 1;
@@ -468,6 +494,7 @@ public class DB_Archive : MonoBehaviour
 		aci[65]._require_kind = 10;
 		aci[65]._require_kind_sub = 19;
 		aci[65]._require_amount = 100;
+		// 充值与全成就达成（66~68）
 		aci[66]._name = 67;
 		aci[66]._info = 147;
 		aci[66]._reward_kind = 1;
@@ -489,6 +516,7 @@ public class DB_Archive : MonoBehaviour
 		aci[68]._require_kind = 20;
 		aci[68]._require_kind_sub = -1;
 		aci[68]._require_amount = 1;
+		// 封印洞穴与完美三星通关成就（69~75）
 		aci[69]._name = 70;
 		aci[69]._info = 150;
 		aci[69]._reward_kind = 1;

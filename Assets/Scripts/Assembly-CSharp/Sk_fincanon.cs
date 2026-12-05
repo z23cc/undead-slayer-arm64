@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 浮游炮激光技能（Fin Cannon）控制器，按时间轴依次控制炮台展开、周期性多段光束判定与收缩退场。
+/// </summary>
 public class Sk_fincanon : MonoBehaviour
 {
 	public Transform beam;
@@ -27,9 +30,13 @@ public class Sk_fincanon : MonoBehaviour
 
 	private void Start()
 	{
+		// 将本体刚体 mass（技能伤害值）同步给光束碰撞体
 		beam.GetComponent<Rigidbody>().mass = base.GetComponent<Rigidbody>().mass;
 	}
 
+	/// <summary>
+	/// 激活时重置缩放与光束状态，并启动每 0.2 秒一次的多段伤害刷新定时器。
+	/// </summary>
 	private void OnEnable()
 	{
 		mytransform.localScale = Vector3.one * 1.5f;
@@ -43,6 +50,9 @@ public class Sk_fincanon : MonoBehaviour
 		base.GetComponent<Animation>().Play("wait");
 	}
 
+	/// <summary>
+	/// 定时回调：在 0.5 秒后通过快速开关光束胶囊碰撞体触发多段连续命中判定。
+	/// </summary>
 	public void Shoot()
 	{
 		if (delay > 0.5f)
@@ -52,6 +62,9 @@ public class Sk_fincanon : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 按时间轴推进技能各阶段：0.2s 脱手展开 -> 0.8s 拉伸光束 -> 1.0s 全力照射 -> 2.2s 停判收束 -> 3.4s 回收隐藏。
+	/// </summary>
 	private void Update()
 	{
 		delay += Time.deltaTime;

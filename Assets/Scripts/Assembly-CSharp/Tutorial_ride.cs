@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 骑马关卡双页图文教学弹窗（IMGUI）：展示 guide90/guide91 操作指南与多语言文案，翻至末页点击确认后恢复时间流速、隐藏弹窗并播放武将语音。
+/// </summary>
 public class Tutorial_ride : MonoBehaviour
 {
 	private Texture guide_img;
@@ -22,6 +25,7 @@ public class Tutorial_ride : MonoBehaviour
 
 	private void OnGUI()
 	{
+		// 960x640 基准缩放绘制教学框（文案索引 389/390，按钮 4=确认，47=下一页）
 		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
 		GUI.skin = basicSkin;
 		GUI.depth = 0;

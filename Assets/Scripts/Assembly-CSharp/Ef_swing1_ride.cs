@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 骑乘状态下的武器挥砍 UV 序列帧特效与受击判定控制器（与 <see cref="Ef_swing1"/> 结构一致，但不回调主角 <c>SwingStart</c>）。
+/// </summary>
 public class Ef_swing1_ride : MonoBehaviour
 {
 	private int uvAnimationTileX;
@@ -56,12 +59,13 @@ public class Ef_swing1_ride : MonoBehaviour
 		mycollider = base.GetComponent<Collider>();
 	}
 
+	/// <summary>绑定坐骑/角色根节点刚体与命中粒子脚本，忽略与自身碰撞并初始化为关闭状态。</summary>
 	private void Start()
 	{
-		GameObject gameObject = base.transform.root.gameObject;
-		cha_rigidbody = gameObject.GetComponent<Rigidbody>();
+		GameObject ownerObject = base.transform.root.gameObject;
+		cha_rigidbody = ownerObject.GetComponent<Rigidbody>();
 		script_pthit = pt_hit.GetComponent<Pt_hit>();
-		Physics.IgnoreCollision(gameObject.GetComponent<Collider>(), mycollider);
+		Physics.IgnoreCollision(ownerObject.GetComponent<Collider>(), mycollider);
 		starttime = 0f;
 		myrenderer.enabled = false;
 		mycollider.isTrigger = true;
@@ -70,9 +74,10 @@ public class Ef_swing1_ride : MonoBehaviour
 		base.gameObject.SetActive(false);
 	}
 
+	/// <summary>启动一次骑乘挥砍特效并配置延迟、UV 网格参数、命中帧与推力。</summary>
 	public void SwingOn(float _delay, int cnt_x, int cnt_y, int uvspeed, int impact, int _addforce)
 	{
-		base.gameObject.layer = 20;
+		base.gameObject.layer = 20; // 默认普通攻击判定层
 		base.gameObject.SetActive(true);
 		delay = _delay;
 		efon = true;
@@ -85,14 +90,15 @@ public class Ef_swing1_ride : MonoBehaviour
 		size = new Vector2(1f / (float)uvAnimationTileX, 1f / (float)uvAnimationTileY);
 		if (layerchange)
 		{
-			int num = Random.Range(0, 100);
-			if (num < rndefamount)
+			int procRoll = Random.Range(0, 100);
+			if (procRoll < rndefamount)
 			{
 				base.gameObject.layer = layerindex;
 			}
 		}
 	}
 
+	/// <summary>强制停止骑乘挥砍特效并复位渲染、碰撞及播放进度。</summary>
 	public void SwingOff()
 	{
 		efon = false;
@@ -105,6 +111,7 @@ public class Ef_swing1_ride : MonoBehaviour
 		starttime = 0f;
 	}
 
+	/// <summary>处理起手延迟、前冲施力，并逐帧更新 UV 序列帧与命中窗口触发器。</summary>
 	private void Update()
 	{
 		if (efon)

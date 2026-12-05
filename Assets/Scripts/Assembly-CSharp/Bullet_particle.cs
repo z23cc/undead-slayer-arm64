@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 基于时间轴控制粒子发射与可选碰撞体的技能弹体组件：在 [start_delay, active_delay) 区间内开启发射与判定，到达 disable_delay 后失活。
+/// </summary>
 public class Bullet_particle : MonoBehaviour
 {
 	public float start_delay;
@@ -46,6 +49,7 @@ public class Bullet_particle : MonoBehaviour
 		}
 		if (current_time >= active_delay)
 		{
+			// 超过有效判定窗口：停止粒子发射并关闭碰撞体，等待已发射粒子自然消散
 			myemitter.emit = false;
 			if (colliderexist)
 			{

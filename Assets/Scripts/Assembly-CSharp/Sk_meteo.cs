@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 陨石坠落技能弹体控制器：沿斜下方高速坠落，触地瞬间启用伤害碰撞体并触发地面爆炸贴图（Ef_boom），停留 2 秒后关闭粒子并失活回收。
+/// </summary>
 public class Sk_meteo : MonoBehaviour
 {
 	private Transform mytransform;
@@ -44,6 +47,7 @@ public class Sk_meteo : MonoBehaviour
 			}
 			else
 			{
+				// 陨石触地：激活碰撞体并在落点播放类型 0 爆炸贴图特效
 				mycollider.enabled = true;
 				falldown = false;
 				currentpos[1] = 0f;

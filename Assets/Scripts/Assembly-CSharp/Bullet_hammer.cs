@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 重锤砸地冲击波特效与判定控制器：启用时前移 postune，随后横向扩张、纵向压缩并淡出 _TintColor；Y 缩放低于 4 时关闭碰撞，低于 1 时移出回收。
+/// </summary>
 public class Bullet_hammer : MonoBehaviour
 {
 	private Transform mytransform;
@@ -37,6 +40,7 @@ public class Bullet_hammer : MonoBehaviour
 
 	private void Update()
 	{
+		// 按 growVector=(0.8, -2, 0.8) 横向扩散且纵向压扁，逐步关闭碰撞并失活
 		mytransform.localScale += growVector * Time.deltaTime * 7f;
 		if (mytransform.localScale.y < 1f)
 		{

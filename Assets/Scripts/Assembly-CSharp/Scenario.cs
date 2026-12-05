@@ -1,5 +1,10 @@
 using UnityEngine;
 
+/// <summary>
+/// 世界地图与关卡前后的 AVG 剧情对白播放器。
+/// 负责按 DB_Scenario 与 Language_Scenario 演出左右双角色立绘的滑入、换图、震动与退场动画，
+/// 渲染电影黑边、插图图标及对话框，并在剧情结束后回调 UI_map.ScenarioFinish。
+/// </summary>
 public class Scenario : MonoBehaviour
 {
 	private DB_Scenario script_db;
@@ -68,6 +73,9 @@ public class Scenario : MonoBehaviour
 		language = PlayerPrefs.GetInt("language");
 	}
 
+	/// <summary>
+	/// 激活剧情面板并从第 0 条对白开始播放指定编号/难度的剧情段。
+	/// </summary>
 	public void SceneStart(int _difficulty)
 	{
 		base.gameObject.SetActive(true);
@@ -79,6 +87,9 @@ public class Scenario : MonoBehaviour
 		disappear = false;
 	}
 
+	/// <summary>
+	/// 解析并应用指定序号的剧情指令，根据 showef 控制说话人立绘入场、替换、震动、对侧退场及结束状态。
+	/// </summary>
 	public void NextScene(short _scenenum)
 	{
 		targetposX[0] = 20f;
@@ -86,14 +97,17 @@ public class Scenario : MonoBehaviour
 		pos_idx = script_db.sn[cur_difficulty, _scenenum]._pos;
 		showef = script_db.sn[cur_difficulty, _scenenum]._showef;
 		extraimg_num = script_db.sn[cur_difficulty, _scenenum]._extraimg;
+		// extraimg_num > 1000 时表示附加提示插图资源编号，<= 1000 则作为结束回调事件码传递给 UI_map
 		if (extraimg_num > 1000)
 		{
 			extraimg = Resources.Load("extraimg" + extraimg_num) as Texture2D;
 		}
+		// 对侧无立绘时将当前说话人居中偏左（X=80）展示
 		if (portrait[(pos_idx + 1) % 2] == null)
 		{
 			targetposX[pos_idx] = 80f;
 		}
+		// showef 演出类型：0=直接切换说话人，1=新立绘入场/延时换人，2=说话人震动，3=对侧离场，4/5=终句标记（5 附带换图）
 		if (showef >= 4)
 		{
 			finish = 1;
@@ -154,24 +168,34 @@ public class Scenario : MonoBehaviour
 		portrait[pos_idx] = Resources.Load(script_db.sn[cur_difficulty, _scenenum]._chaimg) as Texture2D;
 	}
 
+	/// <summary>
+	/// 开启过渡延时计时器，到期后在 Update 中完成换图、清场、停震或结束回调。
+	/// </summary>
 	public void Delay(float _time)
 	{
 		b_delay = true;
 		f_delay = _time;
 	}
 
+	/// <summary>
+	/// 立绘受惊/强调时的水平左右抖动回调。
+	/// </summary>
 	private void ShakePos()
 	{
 		dx = -dx;
 		movetowardX[pos_idx] = temptowardX + (float)dx;
 	}
 
+	/// <summary>
+	/// 监听点击推进对白、处理演出延时回调并平滑插值立绘位置与对话框展开高度。
+	/// </summary>
 	private void Update()
 	{
 		if (input_delay < 0f)
 		{
 			if (Input.GetMouseButtonDown(0) && finish != 2)
 			{
+				// finish: 0=正常对白，1=终句待确认退场，2=正在播放收尾退场动画
 				if (finish == 1)
 				{
 					Delay(0.5f);
@@ -226,11 +250,11 @@ public class Scenario : MonoBehaviour
 		}
 		if (finish == 2)
 		{
-			for (short num = 0; num < 2; num++)
+			for (short slotIndex = 0; slotIndex < 2; slotIndex++)
 			{
-				if (portrait[num] != null)
+				if (portrait[slotIndex] != null)
 				{
-					currentposX[num] = Mathf.MoveTowards(currentposX[num], startposX[num], Time.deltaTime * 1500f);
+					currentposX[slotIndex] = Mathf.MoveTowards(currentposX[slotIndex], startposX[slotIndex], Time.deltaTime * 1500f);
 				}
 			}
 		}
@@ -244,6 +268,9 @@ public class Scenario : MonoBehaviour
 		txtboxscale = Mathf.MoveTowards(txtboxscale, 64f, Time.deltaTime * 500f);
 	}
 
+	/// <summary>
+	/// 绘制剧情黑边、左右立绘（非当前说话人置灰）、附加插图及底部对白框文本。
+	/// </summary>
 	private void OnGUI()
 	{
 		GUI.depth = -1;
@@ -251,15 +278,15 @@ public class Scenario : MonoBehaviour
 		GUI.matrix = Matrix4x4.Scale(new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
 		GUI.DrawTexture(Crypto.Rect2(0f, 0f, 480f, 64f), black);
 		GUI.DrawTexture(Crypto.Rect2(0f, 256f, 480f, 74f), black);
-		for (short num = 0; num < 2; num++)
+		for (short slotIndex = 0; slotIndex < 2; slotIndex++)
 		{
-			if (portrait[num] != null)
+			if (portrait[slotIndex] != null)
 			{
-				if (num != pos_idx)
+				if (slotIndex != pos_idx)
 				{
 					GUI.color = Color.gray;
 				}
-				GUI.DrawTexture(Crypto.Rect2(currentposX[num], 0f, 300f, 300f), portrait[num]);
+				GUI.DrawTexture(Crypto.Rect2(currentposX[slotIndex], 0f, 300f, 300f), portrait[slotIndex]);
 			}
 			GUI.color = Color.white;
 		}

@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 网格 UV 数字显示组件：将最多 3 位整数拆位并映射到数字纹理图集的指定字块（索引 0~9 为数字，10 为空白），支持两种贴图缩放样式并隐藏前导零。
+/// </summary>
 public class ImageNumber : MonoBehaviour
 {
 	private const int NUMBERSCALE = 3;
@@ -33,6 +36,9 @@ public class ImageNumber : MonoBehaviour
 	{
 	}
 
+	/// <summary>
+	/// 更新当前数字位（_digit：0=个位，1=十位，2=百位）的网格 UV；_imagekind 为 0 使用 1/8 格标准图块，为 1 使用缩小一半且 V 偏移 +0.25 的小号图块。
+	/// </summary>
 	public void ImageNum(int _num, int _digit, int _imagekind)
 	{
 		thismesh = GetComponent<MeshFilter>().mesh;
@@ -48,6 +54,7 @@ public class ImageNumber : MonoBehaviour
 		}
 		finalnum = number[_digit];
 		imagenumber = imagesetUV[finalnum];
+		// 高位前导零替换为索引 10 空白图块（数值为 0 时保留个位显示 0）
 		if ((_num != 0 || _digit != 0) && _digit >= size_a && finalnum == 0)
 		{
 			imagenumber = imagesetUV[10];

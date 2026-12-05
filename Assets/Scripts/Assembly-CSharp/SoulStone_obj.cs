@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 骑马关卡（Stage_ride）跑道障碍物控制器：沿 -Z 方向高速移向玩家，撞击玩家触发破碎特效并使其摔落，撞击敌方层（Layer 8）或越界后归位回收。
+/// </summary>
 public class SoulStone_obj : MonoBehaviour
 {
 	private Transform mytransform;
@@ -23,6 +26,7 @@ public class SoulStone_obj : MonoBehaviour
 
 	private void OnTriggerEnter(Collider other)
 	{
+		// 撞到玩家：生成破碎特效并令骑乘角色摔倒；撞到 Layer 8（敌方层）：仅破碎回收
 		if (other == cha1.GetComponent<Collider>())
 		{
 			Object.Instantiate(obj_break, mytransform.position, mytransform.rotation);

@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 玩家前方的地面冲击波/火柱特效控制器：支持延迟显现、短暂伤害判定窗口及透明度渐隐回收。
+/// </summary>
 public class Ef_splash : MonoBehaviour
 {
 	public Transform rising_fire;
@@ -42,6 +45,7 @@ public class Ef_splash : MonoBehaviour
 		base.gameObject.SetActive(false);
 	}
 
+	/// <summary>预约在延迟时间后激活地面冲击波特效。</summary>
 	public void SplashOn(bool col, float _dis, float _delay)
 	{
 		collidsionOn = col;
@@ -51,6 +55,7 @@ public class Ef_splash : MonoBehaviour
 		Invoke("ShowOn", _delay);
 	}
 
+	/// <summary>立即关闭冲击波特效并取消尚未触发的延迟调用。</summary>
 	public void SplashOff()
 	{
 		if (mycollider.enabled)
@@ -61,6 +66,7 @@ public class Ef_splash : MonoBehaviour
 		CancelInvoke("ShowOn");
 	}
 
+	/// <summary>延迟回调（由 Invoke 调用）：将冲击波定位到主角前方并开启渲染、火焰子特效与可选碰撞体。</summary>
 	public void ShowOn()
 	{
 		base.gameObject.SetActive(true);
@@ -76,6 +82,7 @@ public class Ef_splash : MonoBehaviour
 		showon = true;
 	}
 
+	/// <summary>按倒计时阶段控制碰撞窗口（前 0.2s）、淡出阶段（最后 0.5s）与结束回收。</summary>
 	private void Update()
 	{
 		if (!showon)

@@ -1,6 +1,9 @@
 using System;
 using UnityEngine;
 
+/// <summary>
+/// 头部注视控制器（HeadLookController）的骨骼弯曲段配置类，保存起止骨骼、弯曲权重、角度限制及运行时参考方向缓存。
+/// </summary>
 [Serializable]
 public class BendingSegment
 {

@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 灵剑（御剑）技能 3 阶控制器，召唤 4 把环绕编队灵剑轮流突刺敌人，累计出击 24 次后结束技能。
+/// </summary>
 public class SpiritSword3 : MonoBehaviour
 {
 	public Transform sword;
@@ -51,6 +54,9 @@ public class SpiritSword3 : MonoBehaviour
 		hitcount = 0;
 	}
 
+	/// <summary>
+	/// 检测到敌人（layer 8）进入索敌范围后轮流派出一把 3 阶灵剑，累计发射 24 次后收剑隐藏。
+	/// </summary>
 	private void OnTriggerEnter(Collider other)
 	{
 		if (other.gameObject.layer != 8 || homing || oldtarget == other.transform)
@@ -76,6 +82,9 @@ public class SpiritSword3 : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 每帧跟随玩家位置与朝向：先依次召唤 4 把编队灵剑并分配阵位，随后以 0.3 秒间隔循环开启索敌。
+	/// </summary>
 	private void Update()
 	{
 		if (!creatfinish)
@@ -122,6 +131,7 @@ public class SpiritSword3 : MonoBehaviour
 		}
 		else
 		{
+			// 持续超过 1 秒未索敌成功时重置触发器并清除上次目标缓存
 			start_delay -= Time.deltaTime;
 			if (start_delay < -2f)
 			{

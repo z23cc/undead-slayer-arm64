@@ -1,11 +1,22 @@
 using UnityEngine;
 
+/// <summary>
+/// 角色修炼属性升级配置表组件，定义 6 项修炼属性从 0 级到 10 级的数值容量与金币升级价格。
+/// </summary>
 public class DB_EquipItem : MonoBehaviour
 {
+	/// <summary>
+	/// 修炼属性二维配置表：[属性类别 0~5, 等级 0~10]；
+	/// 类别索引：0=命中，1=韧性，2=暴击，3=闪避，4=生命加成，5=体力上限。
+	/// </summary>
 	public equipitem[,] ei = new equipitem[6, 11];
 
+	/// <summary>
+	/// 初始化 6 项修炼属性各 11 个等级（0~10 级）的名称文本 ID、属性容量与金币花费。
+	/// </summary>
 	private void Awake()
 	{
+		// 0：命中（名称文本 ID 247）
 		ei[0, 0]._name = 247;
 		ei[0, 0]._grade = 0;
 		ei[0, 0]._capacity = 1;
@@ -50,6 +61,7 @@ public class DB_EquipItem : MonoBehaviour
 		ei[0, 10]._grade = 10;
 		ei[0, 10]._capacity = 39;
 		ei[0, 10]._price = 10900;
+		// 1：韧性（名称文本 ID 249）
 		ei[1, 0]._name = 249;
 		ei[1, 0]._grade = 0;
 		ei[1, 0]._capacity = 1;
@@ -94,6 +106,7 @@ public class DB_EquipItem : MonoBehaviour
 		ei[1, 10]._grade = 10;
 		ei[1, 10]._capacity = 39;
 		ei[1, 10]._price = 10900;
+		// 2：暴击（名称文本 ID 250）
 		ei[2, 0]._name = 250;
 		ei[2, 0]._grade = 0;
 		ei[2, 0]._capacity = 5;
@@ -138,6 +151,7 @@ public class DB_EquipItem : MonoBehaviour
 		ei[2, 10]._grade = 10;
 		ei[2, 10]._capacity = 43;
 		ei[2, 10]._price = 10900;
+		// 3：闪避（名称文本 ID 251）
 		ei[3, 0]._name = 251;
 		ei[3, 0]._grade = 0;
 		ei[3, 0]._capacity = 1;
@@ -182,6 +196,7 @@ public class DB_EquipItem : MonoBehaviour
 		ei[3, 10]._grade = 10;
 		ei[3, 10]._capacity = 39;
 		ei[3, 10]._price = 10900;
+		// 4：生命加成（名称文本 ID 248）
 		ei[4, 0]._name = 248;
 		ei[4, 0]._grade = 0;
 		ei[4, 0]._capacity = 0;
@@ -226,6 +241,7 @@ public class DB_EquipItem : MonoBehaviour
 		ei[4, 10]._grade = 10;
 		ei[4, 10]._capacity = 100;
 		ei[4, 10]._price = 10900;
+		// 5：体力上限（名称文本 ID 252）
 		ei[5, 0]._name = 252;
 		ei[5, 0]._grade = 0;
 		ei[5, 0]._capacity = 100;

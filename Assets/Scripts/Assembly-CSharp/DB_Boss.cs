@@ -1,11 +1,20 @@
 using UnityEngine;
 
+/// <summary>
+/// Boss 静态数值配置表组件，存储全部 12 名 Boss 的生命、三段攻击力、动作速度与碰撞控制参数。
+/// </summary>
 public class DB_Boss : MonoBehaviour
 {
 	private const int MAXMON = 12;
 
+	/// <summary>
+	/// 12 名 Boss 的基础属性与 AI 动作参数表（由 AI_Boss01 按 enemykind 索引读取）。
+	/// </summary>
 	public bossmonster[] boss = new bossmonster[12];
 
+	/// <summary>
+	/// 初始化 12 名 Boss（索引 0~11）的血量、三段攻击威力/射程/冲刺力/位移向量、特效挂点、碰撞体开关及动画倍速。
+	/// </summary>
 	private void Awake()
 	{
 		boss[0]._level = 1;

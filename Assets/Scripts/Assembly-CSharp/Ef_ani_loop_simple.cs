@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 轻量级无碰撞 UV 序列帧特效组件：支持共享/独立材质切换、循环播放，以及开启 <c>timetune</c> 时抵消 <see cref="Time.timeScale"/> 实现真实时间播放。
+/// </summary>
 public class Ef_ani_loop_simple : MonoBehaviour
 {
 	public int uvAnimationTileX = 4;
@@ -54,6 +57,7 @@ public class Ef_ani_loop_simple : MonoBehaviour
 		}
 	}
 
+	/// <summary>推进 UV 序列帧并在非循环模式结束时复位失活。</summary>
 	private void Update()
 	{
 		if (!myrenderer.enabled)
@@ -66,6 +70,7 @@ public class Ef_ani_loop_simple : MonoBehaviour
 		}
 		else if (Time.timeScale != 0f)
 		{
+			// 抵消慢动作时间缩放，保持特效按真实流逝时间播放
 			starttime += Time.deltaTime / Time.timeScale;
 		}
 		index = (int)(starttime * (float)framesPerSecond);

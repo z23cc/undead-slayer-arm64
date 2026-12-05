@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 灵剑/飞剑技能的单把追踪飞剑控制器：激活后先沿 Z 轴拉伸成型，发射后脱离父节点持续转向追击敌人，触地后隐藏回收。
+/// </summary>
 public class SpiritSword_p : MonoBehaviour
 {
 	private bool fireon;
@@ -32,6 +35,7 @@ public class SpiritSword_p : MonoBehaviour
 		dt = 0f;
 	}
 
+	/// <summary>解锁发射状态：脱离父物体并启用碰撞体与拖尾，锁定指定敌人开始追踪。</summary>
 	public void FireSword(Transform enemy)
 	{
 		mycollider.enabled = true;
@@ -45,6 +49,7 @@ public class SpiritSword_p : MonoBehaviour
 	{
 		if (fireon)
 		{
+			// 仍在空中时逐步加大转向系数 dt（上限 10）并朝目标持续追踪；落至 Y<=0 后失活回收
 			if (mytransform.position.y > 0f)
 			{
 				if (dt < 10f)

@@ -1,3 +1,6 @@
+/// <summary>
+/// 成就配置数据结构体，定义成就名称/说明文本索引、奖励类型与数量以及达成条件类型与目标数值。
+/// </summary>
 public struct archive
 {
 	public short _name;

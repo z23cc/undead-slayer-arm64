@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 11 号 Boss 范围爆炸技能特效与多段伤害判定控制器：激活后滚动材质 UV、先快速扩张后减速缩放，周期性开关碰撞体造成多段打击并在超时后回收。
+/// </summary>
 public class Bomb_b11 : MonoBehaviour
 {
 	public float uvspeed = 1f;
@@ -42,6 +45,7 @@ public class Bomb_b11 : MonoBehaviour
 		mytransform.GetChild(0).GetComponent<LegacyParticleEmitter>().emit = true;
 	}
 
+	/// <summary>通过瞬时关开碰撞体重新触发 OnTriggerEnter，实现多段持续命中判定。</summary>
 	private void DanceHit()
 	{
 		mycollider.enabled = false;

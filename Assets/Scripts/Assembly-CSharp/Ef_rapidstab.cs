@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 连续突刺技能的 UV 序列帧特效控制器：延迟显现后缓慢前移，并按固定帧间隔间歇开启伤害碰撞体直至完成指定循环次数。
+/// </summary>
 public class Ef_rapidstab : MonoBehaviour
 {
 	private int index;
@@ -51,6 +54,7 @@ public class Ef_rapidstab : MonoBehaviour
 		lastframe = uvAnimationTileX * uvAnimationTileY;
 	}
 
+	/// <summary>处理起手等待、匀速前推、序列帧更新以及按 <c>damagerate</c> 间隔开关伤害触发器。</summary>
 	private void Update()
 	{
 		if (!show)
@@ -68,12 +72,13 @@ public class Ef_rapidstab : MonoBehaviour
 		mytransform.position += mytransform.forward * Time.deltaTime * 0.1f;
 		starttime += Time.deltaTime;
 		index = (int)(starttime * (float)framesPerSecond);
-		float num = index % uvAnimationTileX;
-		int num2 = index / uvAnimationTileX;
+		float tileCol = index % uvAnimationTileX;
+		int tileRow = index / uvAnimationTileX;
 		if (index == oldindex)
 		{
 			return;
 		}
+		// 按指定帧间隔周期性开启碰撞盒以产生多段突刺伤害
 		if (index % damagerate == 1)
 		{
 			mycollider.enabled = true;
@@ -103,7 +108,7 @@ public class Ef_rapidstab : MonoBehaviour
 			oldindex = -1;
 			starttime = 0f;
 		}
-		offset = new Vector2(num * size.x, 1f - size.y - (float)num2 * size.y);
+		offset = new Vector2(tileCol * size.x, 1f - size.y - (float)tileRow * size.y);
 		myrenderer.sharedMaterial.SetTextureOffset("_MainTex", offset);
 		myrenderer.sharedMaterial.SetTextureScale("_MainTex", size);
 		oldindex = index;

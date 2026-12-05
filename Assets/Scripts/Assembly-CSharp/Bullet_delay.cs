@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 延迟显现并放大扩张的弹幕/技能判定体：在 show_delay 到达后启用碰撞体与渲染并从 0.1 倍放大至原尺寸，在 disable_delay 时失活并复位。
+/// </summary>
 public class Bullet_delay : MonoBehaviour
 {
 	public float show_delay;
@@ -46,6 +49,7 @@ public class Bullet_delay : MonoBehaviour
 		current_time += Time.deltaTime;
 		if (current_time >= disable_delay)
 		{
+			// 到达生命周期终点，关闭判定与渲染并重置缩放至初始 0.1 倍
 			base.gameObject.SetActive(false);
 			current_time = 0f;
 			renderOn = false;

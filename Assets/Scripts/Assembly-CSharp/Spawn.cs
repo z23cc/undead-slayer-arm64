@@ -1,5 +1,10 @@
 using UnityEngine;
 
+/// <summary>
+/// 战斗场景核心关卡构建与刷怪控制器。
+/// 负责按关卡玩法（常规清怪、敌将讨伐、马车护送、敌阵攻城、无尽模式）初始化地图、建筑与出战副将，
+/// 并管理波次刷怪状态机、Boss 登场/击杀统计、召唤雾效、敌人残骸/魂石对象池及副将离线回血存档。
+/// </summary>
 public class Spawn : MonoBehaviour
 {
 	private const int ENEMY_POOL = 16;
@@ -172,19 +177,23 @@ public class Spawn : MonoBehaviour
 
 	private Vector3 summonpos = Vector3.zero;
 
+	/// <summary>
+	/// 读取关卡、难度、玩法类型与副将配置，实例化场景地图、攻城/护送实体及副将属性与头像 UI。
+	/// </summary>
 	private void Awake()
 	{
 		bosskill = PlayerPrefsX.GetIntArray("bosskill");
-		cur_difficulty = Crypto.Load_int_key("n14");
+		cur_difficulty = Crypto.Load_int_key(SaveKeys.CurrentDifficulty);
 		script_stageDB = GetComponent<DB_Stage>();
-		int num = Crypto.Load_int_key("cur_stage_kind");
+		int stageKind = Crypto.Load_int_key("cur_stage_kind");
 		cur_stage_index = (short)Crypto.Load_int_key("cur_stage_index");
 		infinity_stage_index = (short)(cur_stage_index % 90);
 		play_kind = Crypto.Load_int_key("play_kind");
 		cur_general = Crypto.Load_int_key("cur_general");
 		script_generalstat = GetComponent<General_Stat>();
 		script_iconskill = GameObject.FindWithTag("icon_skill").GetComponent<Icon_Skill>();
-		if (num == 11)
+		// cur_stage_kind == 11 为无尽模式；play_kind: 6=护送马车, 7=敌阵攻城, <=5=常规方形战场
+		if (stageKind == 11)
 		{
 			cur_difficulty = 0;
 			infinitymode = true;
@@ -228,7 +237,7 @@ public class Spawn : MonoBehaviour
 		{
 			finalstage = script_stageDB.st[cur_stage_index]._stagenum;
 		}
-		c_stage = (Transform)Object.Instantiate(stage[num - 1 + mapline], Vector3.zero, Quaternion.identity);
+		c_stage = (Transform)Object.Instantiate(stage[stageKind - 1 + mapline], Vector3.zero, Quaternion.identity);
 		c_stage.name = "stage";
 		c_stage.GetComponent<AudioSource>().volume = PlayerPrefs.GetFloat("vol_bgm");
 		rewardkind = script_stageDB.st[infinity_stage_index]._reward;
@@ -262,51 +271,56 @@ public class Spawn : MonoBehaviour
 		if (cur_general != -1)
 		{
 			script_DBgeneral = GetComponent<DB_General>();
-			int[] array = new int[6];
-			array = PlayerPrefsX.GetIntArray("n13");
-			general_hp = PlayerPrefsX.GetIntArray("n33");
-			int general = array[cur_general];
-			script_generalstat.SetGeneral(general);
-			short general_kind = script_generalstat.general_kind;
-			short g_maxhp = script_generalstat.g_maxhp;
+			int[] generalSeeds = new int[6];
+			generalSeeds = PlayerPrefsX.GetIntArray(SaveKeys.GeneralSeeds);
+			general_hp = PlayerPrefsX.GetIntArray(SaveKeys.GeneralHps);
+			int generalSeed = generalSeeds[cur_general];
+			script_generalstat.SetGeneral(generalSeed);
+			short generalKind = script_generalstat.general_kind;
+			short generalMaxHp = script_generalstat.g_maxhp;
 			g_grade = script_generalstat.g_grade;
-			int num2 = general_hp[cur_general];
-			if (num2 > g_maxhp)
+			int currentGeneralHp = general_hp[cur_general];
+			if (currentGeneralHp > generalMaxHp)
 			{
-				num2 = g_maxhp;
+				currentGeneralHp = generalMaxHp;
 			}
 			general_index = script_generalstat.general_index;
-			short g_maxatk = script_generalstat.g_maxatk;
-			float g_atkspd = script_generalstat.g_atkspd;
-			float cooltime = script_DBgeneral.gs[general_index]._cooltime - g_atkspd * 40f;
-			short soulcost = script_DBgeneral.gs[general_index]._soulcost;
-			short voice = script_DBgeneral.gs[general_index]._voice;
-			GameObject gameObject = GameObject.FindWithTag("Player");
-			gameObject.GetComponent<Cha_Control>().Set_General(script_DBgeneral.gs[general_index]._weapon, general_kind, g_maxhp, g_maxatk, script_generalstat.g_def, g_atkspd, script_generalstat.g_unique, num2, voice);
+			short generalMaxAtk = script_generalstat.g_maxatk;
+			float generalAtkSpeed = script_generalstat.g_atkspd;
+			float skillCooldown = script_DBgeneral.gs[general_index]._cooltime - generalAtkSpeed * 40f;
+			short soulCost = script_DBgeneral.gs[general_index]._soulcost;
+			short voiceId = script_DBgeneral.gs[general_index]._voice;
+			GameObject playerObj = GameObject.FindWithTag("Player");
+			playerObj.GetComponent<Cha_Control>().Set_General(script_DBgeneral.gs[general_index]._weapon, generalKind, generalMaxHp, generalMaxAtk, script_generalstat.g_def, generalAtkSpeed, script_generalstat.g_unique, currentGeneralHp, voiceId);
+			// 2 星及以上副将才拥有专属技能图标，低星副将销毁技能子节点
 			if (g_grade < 2)
 			{
 				Object.Destroy(general_portrait.GetChild(0).gameObject);
 			}
 			else
 			{
-				gameObject.GetComponent<Cha_Skill>().Set_General_Skill(g_maxatk, script_DBgeneral.gs[general_index]._skillatk, script_DBgeneral.gs[general_index]._skillkind);
-				script_iconskill.Set_General(soulcost, cooltime, general_kind);
+				playerObj.GetComponent<Cha_Skill>().Set_General_Skill(generalMaxAtk, script_DBgeneral.gs[general_index]._skillatk, script_DBgeneral.gs[general_index]._skillkind);
+				script_iconskill.Set_General(soulCost, skillCooldown, generalKind);
 			}
 			general_portrait.gameObject.SetActive(true);
 			prt_general = Resources.Load("prt_general" + (general_index + 1)) as Texture;
 			prt_cha = Resources.Load("prt_cha") as Texture;
 			general_portrait.GetComponent<Renderer>().material.mainTexture = prt_general;
-			general_portrait.GetChild(0).GetComponent<Icon_Skill_p>().SkillKind(0, general_index, false, soulcost);
+			general_portrait.GetChild(0).GetComponent<Icon_Skill_p>().SkillKind(0, general_index, false, soulCost);
 			if (cur_difficulty != 2)
 			{
 				g_hpgauge = GameObject.FindWithTag("p_plan").GetComponent<MakeUI>().CreatCustomPlane(new Vector2(0.24f, 0.08f), 0f, new Vector3(-1.39f, 2.36f, 1.8f), new Vector2(0.75f, 0.625f), new Vector2(0.875f, 0.6875f), "general_hp", "Gauge_UV", 0.1f, 0);
 				script_g_hpgauge = g_hpgauge.GetComponent<Gauge_UV>();
-				g_hp_length = (1f - (float)num2 / (float)g_maxhp) * 0.125f;
+				// 血条 UV 满槽偏移宽度为 0.125f，按损失生命比例右移 UV
+				g_hp_length = (1f - (float)currentGeneralHp / (float)generalMaxHp) * 0.125f;
 				script_g_hpgauge.UvMove(Vector2.right * g_hp_length);
 			}
 		}
 	}
 
+	/// <summary>
+	/// 预生成敌人死亡残骸（人型/兽型各 3 个）与魂石粒子对象池，并读取累计击杀与擒拿统计。
+	/// </summary>
 	private void Start()
 	{
 		for (int i = 0; i < 3; i++)
@@ -322,6 +336,9 @@ public class Spawn : MonoBehaviour
 		grappling = Crypto.Load_int_key("grappling");
 	}
 
+	/// <summary>
+	/// 攻城战中防御塔或兵营被摧毁时递减计数；全部摧毁后加速友军战车冲锋。
+	/// </summary>
 	public void TowerBreak(bool istower)
 	{
 		if (istower)
@@ -338,6 +355,9 @@ public class Spawn : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 按当前玩法选取下一个敌人刷新坐标：马车战围绕马车两侧、攻城战轮询存活兵营、常规战在 8 个刷怪点中去重随机。
+	/// </summary>
 	public Vector3 SetRndPoint()
 	{
 		if (play_kind == 6)
@@ -346,18 +366,19 @@ public class Spawn : MonoBehaviour
 		}
 		else if (play_kind == 7)
 		{
-			int num = 0;
+			int foundBarrackCount = 0;
 			for (int i = 0; i < 6; i++)
 			{
 				rndpoint = (rndpoint + 1) % 6;
 				if (c_barrack[rndpoint] != null)
 				{
 					temprndpos = c_barrack[rndpoint].position;
-					num++;
+					foundBarrackCount++;
 					break;
 				}
 			}
-			if (num == 0)
+			// 所有兵营均已摧毁时停止继续刷兵
+			if (foundBarrackCount == 0)
 			{
 				regen = -1;
 			}
@@ -375,6 +396,9 @@ public class Spawn : MonoBehaviour
 		return temprndpos;
 	}
 
+	/// <summary>
+	/// 处理敌人阵亡结算：更新存活数与波次切换、按残骸类型复用碎尸对象池、累计击杀/擒拿数并在掉落魂石时触发粒子特效。
+	/// </summary>
 	public void EnemyDead(int _destroy, Vector3 _pos, Texture _tex, Vector3 _scale, Vector3 _forcedir)
 	{
 		monnum--;
@@ -383,6 +407,7 @@ public class Spawn : MonoBehaviour
 			script_IngameUI.WaveSet(wave);
 			wave++;
 		}
+		// _destroy: 2=人型碎尸(池0~2), 1=兽型碎尸(池3~5), 3=复用最近池位并全池轮转, 其余=擒拿/特殊击杀
 		switch (_destroy)
 		{
 		case 2:
@@ -422,6 +447,9 @@ public class Spawn : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 切换主角与出战副将时的头像、副将技能图标显隐及副将血条 UV 刷新。
+	/// </summary>
 	public void CallGeneral(bool _general, int _hp, int _maxhp)
 	{
 		if (!_general)
@@ -459,6 +487,9 @@ public class Spawn : MonoBehaviour
 		c_stage.GetComponent<AudioSource>().Play();
 	}
 
+	/// <summary>
+	/// 启动新一波刷怪，从关卡表加载本波 Boss 序列与三种基础杂兵预制体。
+	/// </summary>
 	public void RegenStart()
 	{
 		bosscount = script_stageDB.st[infinity_stage_index]._bosscount;
@@ -475,6 +506,9 @@ public class Spawn : MonoBehaviour
 		enemyset[2] = enemy_source[script_stageDB.st[infinity_stage_index]._mainmon];
 	}
 
+	/// <summary>
+	/// 动态提升刷怪频率与波次阶梯，并按波次偏移替换当前杂兵组合。
+	/// </summary>
 	public void EnemyChange()
 	{
 		if (set_spawndelay > 0.5f)
@@ -487,17 +521,23 @@ public class Spawn : MonoBehaviour
 		}
 		for (int i = 0; i < 3; i++)
 		{
-			int num = wave + i + cur_stage_index % 10 - 1;
-			enemyset[i] = enemy_source[num];
+			int enemySourceIndex = wave + i + cur_stage_index % 10 - 1;
+			enemyset[i] = enemy_source[enemySourceIndex];
 		}
 	}
 
+	/// <summary>
+	/// 在指定位置替换为 0 号 Boss（如变身/阶段切换场景）。
+	/// </summary>
 	public void ChangeBoss(Vector3 _pos, Quaternion _rot)
 	{
 		clone_Boss = (Transform)Object.Instantiate(boss[0], _pos, _rot);
 		clone_Boss.GetComponent<AI_Boss01>().SetLevel(cur_stage_index);
 	}
 
+	/// <summary>
+	/// 在随机刷怪点生成指定种类的 Boss 并按当前关卡索引初始化等级。
+	/// </summary>
 	public void BossAppear(short _kind)
 	{
 		rndpos = SetRndPoint();
@@ -507,6 +547,9 @@ public class Spawn : MonoBehaviour
 		countdown = true;
 	}
 
+	/// <summary>
+	/// 触发 Boss 出场立绘特写切入演出。
+	/// </summary>
 	public void BossCutin(int _enemykind)
 	{
 		cut_boss.gameObject.SetActive(true);
@@ -524,6 +567,9 @@ public class Spawn : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 启动 Boss 召唤小怪协程（每隔 0.5 秒调用一次 Summon_p，共召唤 _amount 只）。
+	/// </summary>
 	public void Summon(int _amount, Vector3 _summonpos)
 	{
 		CancelInvoke("Summon_p");
@@ -532,16 +578,19 @@ public class Spawn : MonoBehaviour
 		InvokeRepeating("Summon_p", 0.1f, 0.5f);
 	}
 
+	/// <summary>
+	/// 单次召唤回调：在召唤中心附近半径 0.3f 的地面上释放召唤雾并生成 1 名杂兵。
+	/// </summary>
 	public void Summon_p()
 	{
 		if (monnum < maxEnemyNum)
 		{
-			Vector3 position = summonpos + Random.onUnitSphere * 0.3f;
-			position[1] = 0f;
-			pt_summonfog.position = position;
+			Vector3 summonSpawnPos = summonpos + Random.onUnitSphere * 0.3f;
+			summonSpawnPos[1] = 0f;
+			pt_summonfog.position = summonSpawnPos;
 			pt_summonfog.GetComponent<LegacyParticleEmitter>().emit = true;
 			spawnenemy = enemyset[Random.Range(0, 2)];
-			clone_enemy = (Transform)Object.Instantiate(spawnenemy, position, Quaternion.Euler(0f, Random.Range(0, 360), 0f));
+			clone_enemy = (Transform)Object.Instantiate(spawnenemy, summonSpawnPos, Quaternion.Euler(0f, Random.Range(0, 360), 0f));
 			clone_enemy.name = "enemy";
 			clone_enemy.GetComponent<AI_Enemy01>().SetLevel(cur_stage_index, play_kind, true);
 			monnum++;
@@ -555,8 +604,12 @@ public class Spawn : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 记录 Boss 击杀图鉴统计；非无尽模式下所有待击败 Boss 清零后触发胜利结算（波次码 100）。
+	/// </summary>
 	public void BossKill(int _enemykind)
 	{
+		// 0 号特殊 Boss 计入索引 9 的统计槽位
 		if (_enemykind == 0)
 		{
 			bosskill[9]++;
@@ -582,21 +635,27 @@ public class Spawn : MonoBehaviour
 		wave = finalstage;
 	}
 
+	/// <summary>
+	/// 按距离上次记录经过的分钟数结算所有副将自然回血（0.2 HP/分钟），并保存当前出战副将剩余血量。
+	/// </summary>
 	public void GeneralHP()
 	{
 		if (cur_general != -1)
 		{
-			int num = TimeControl.SubtractDelay(1);
+			int elapsedMinutes = TimeControl.SubtractDelay(1);
 			for (int i = 0; i < 6; i++)
 			{
-				general_hp[i] += (int)((float)num * 0.2f);
+				general_hp[i] += (int)((float)elapsedMinutes * 0.2f);
 			}
 			general_hp[cur_general] = GameObject.FindWithTag("Player").GetComponent<Cha_Control>().g_hp;
-			PlayerPrefsX.SetIntArray("n33", general_hp);
+			PlayerPrefsX.SetIntArray(SaveKeys.GeneralHps, general_hp);
 			TimeControl.SetDelay(1);
 		}
 	}
 
+	/// <summary>
+	/// 副将阵亡处理：隐藏技能与血条、保存血量并显示阵亡图标。
+	/// </summary>
 	public void GeneralDead()
 	{
 		if (g_grade >= 2)
@@ -611,6 +670,9 @@ public class Spawn : MonoBehaviour
 		icon_dead.gameObject.SetActive(true);
 	}
 
+	/// <summary>
+	/// 攻城战定时友军增援状态机：第 0 拍复位战车，第 1~7 拍左右交替刷新友军小兵，超过 12 拍重置循环。
+	/// </summary>
 	public void RegenAlly()
 	{
 		if (allycount == 0)
@@ -633,8 +695,12 @@ public class Spawn : MonoBehaviour
 		allycount++;
 	}
 
+	/// <summary>
+	/// 刷怪主循环：驱动初始三怪登场、按间隔与权重持续补怪、Boss 登场与无尽波次推进，以及残余 5 怪内的倒计时提示。
+	/// </summary>
 	private void Update()
 	{
+		// regen 状态机：0=开波首刷，1=持续刷怪，-1=停止刷怪，-2=本波出怪完毕等待清场
 		if (regen == 0)
 		{
 			for (int i = 0; i < 3; i++)
@@ -661,6 +727,7 @@ public class Spawn : MonoBehaviour
 				if (monnum < maxEnemyNum)
 				{
 					rndpos = SetRndPoint();
+					// 杂兵刷新概率权重：基础怪1 45%，基础怪2 35%，主力怪 20%
 					enemykind = Random.Range(0, 100);
 					if (enemykind < 45)
 					{
@@ -714,6 +781,7 @@ public class Spawn : MonoBehaviour
 						bosscount--;
 						if (bosscount <= 0)
 						{
+							// 无尽模式每清完一波 Boss 后关卡等级 +3，并按 90 关表循环取模
 							cur_stage_index += 3;
 							infinity_stage_index = (short)(cur_stage_index % 90);
 							regen = -2;
@@ -734,6 +802,7 @@ public class Spawn : MonoBehaviour
 		}
 		else if (monnum <= 5 && !countdown)
 		{
+			// 剩余杂兵 <= 5 时依次标记倒计时箭标，并改名防止 GameObject.Find("enemy") 重复命中
 			for (int j = 0; j < monnum; j++)
 			{
 				last_mon = GameObject.Find("enemy");

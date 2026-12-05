@@ -1,11 +1,21 @@
 using UnityEngine;
 
+/// <summary>
+/// 普通敌人静态数值配置表组件，存储 16 种杂兵的基础属性、移动/攻击参数与体型分类。
+/// </summary>
 public class DB_Monster : MonoBehaviour
 {
 	private const int MAXMON = 16;
 
+	/// <summary>
+	/// 16 种普通敌人的属性数组（由 AI_Enemy01 / AI_StoryEnemy 按 enemykind 索引读取）。
+	/// </summary>
 	public monster[] enemy = new monster[16];
 
+	/// <summary>
+	/// 初始化 16 种普通敌人的生命、攻击、经验、格挡率、射程、移速、冲锋值及动画倍速；
+	/// _sizekind：10=标准体型，20=大型；_kind：1=非人形/兽类召唤动画，2=人形召唤动画。
+	/// </summary>
 	private void Awake()
 	{
 		enemy[0]._level = 1;

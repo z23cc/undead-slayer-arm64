@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 附加特效延时关闭组件，激活时播放 "uvU_rotY" 动画并在 3 秒倒计时结束后隐藏对象与停止动画。
+/// </summary>
 public class Delay_extraEf : MonoBehaviour
 {
 	private float dis_delay;

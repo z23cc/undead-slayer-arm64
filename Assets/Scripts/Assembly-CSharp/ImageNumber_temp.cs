@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 早期/临时版图集数字 UV 计算组件：将最多 4 位整数逐位拆解，并按 5×2 图集网格返回对应数字的 UV 起点数组。
+/// </summary>
 public class ImageNumber_temp : MonoBehaviour
 {
 	private const int SIZE = 6;
@@ -26,6 +29,7 @@ public class ImageNumber_temp : MonoBehaviour
 	{
 	}
 
+	/// <summary>拆解传入整数的各位数字，计算各位在 5×2 数字图集中的左下角 UV 坐标并写入 imagenumber。</summary>
 	public Vector2[] ImageNum(int a)
 	{
 		size_a = 0;
@@ -41,10 +45,11 @@ public class ImageNumber_temp : MonoBehaviour
 		for (int j = 0; j < size_a; j++)
 		{
 			index = number[j];
-			Vector2 vector = new Vector2(1f / (float)uvAnimationTileX, 1f / (float)uvAnimationTileY);
-			float num = index % uvAnimationTileX;
-			int num2 = index / uvAnimationTileX;
-			imagenumber[j] = new Vector2(num * vector.x, 1f - vector.y - (float)num2 * vector.y);
+			Vector2 tileSize = new Vector2(1f / (float)uvAnimationTileX, 1f / (float)uvAnimationTileY);
+			float columnIndex = index % uvAnimationTileX;
+			int rowIndex = index / uvAnimationTileX;
+			// UV V 轴自底向上，因此从顶部 (1 - tileSize.y) 逐行向下偏移
+			imagenumber[j] = new Vector2(columnIndex * tileSize.x, 1f - tileSize.y - (float)rowIndex * tileSize.y);
 		}
 		return imagenumber;
 	}

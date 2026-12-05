@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 升龙剑/剑气技能投射物组件，每帧沿世界 Y 轴向上匀速缓升。
+/// </summary>
 public class Bullet_sword : MonoBehaviour
 {
 	private Transform mytransform;

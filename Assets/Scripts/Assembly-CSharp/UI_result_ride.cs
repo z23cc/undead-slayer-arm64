@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// 骑马收集金币奖励关结算界面控制器：统计拾取金币、击杀收益、受击损失与坐骑被动加成，
+/// 播放结算面板滑入与金币入账流程，并在返回世界地图时清理跨场景保留的骑乘角色对象。
+/// </summary>
 public class UI_result_ride : MonoBehaviour
 {
 	private float show_delay;
@@ -48,30 +52,41 @@ public class UI_result_ride : MonoBehaviour
 
 	private Cha_Control_ride_cha script_cha;
 
+	/// <summary>
+	/// 恢复正常时间流速。
+	/// </summary>
 	private void Awake()
 	{
 		Time.timeScale = 1f;
 	}
 
+	/// <summary>
+	/// 读取资产、语言音量与坐骑被动等级，并从骑乘主角脚本汇总金币、击杀、受击损耗及宠物加成。
+	/// </summary>
 	private void Start()
 	{
-		pet_passiveskill = PlayerPrefsX.GetIntArray("n27");
+		pet_passiveskill = PlayerPrefsX.GetIntArray(SaveKeys.PetPassiveSkillLevels);
 		language = PlayerPrefs.GetInt("language");
 		base.GetComponent<AudioSource>().volume = PlayerPrefs.GetFloat("vol_bgm");
 		AudioListener.volume = PlayerPrefs.GetFloat("vol_master");
-		coin = Crypto.Load_int_key("n17");
-		jade = Crypto.Load_int_key("n24");
+		coin = Crypto.Load_int_key(SaveKeys.Coin);
+		jade = Crypto.Load_int_key(SaveKeys.Jade);
 		script_cha = GameObject.FindWithTag("Player").GetComponent<Cha_Control_ride_cha>();
 		getcoin = script_cha.amount_soulstone;
 		getcoin_og = getcoin;
 		count_monster = script_cha.count_monster;
 		count_coin = script_cha.count_coin;
 		count_behit = script_cha.count_behit;
+		// 每击杀 1 只怪物折合 3 枚金币，理论总收益减去最终剩余即为受击掉落损失
 		count_loss = count_monster * 3 + count_coin - getcoin;
 		count_loss = Mathf.Max(0, count_loss);
+		// 坐骑（索引 0）被动技能每级提供 +10% 金币收益加成
 		getcoin += (int)((float)(getcoin * pet_passiveskill[0]) * 0.1f);
 	}
 
+	/// <summary>
+	/// 驱动面板滑入动画与 1 秒延迟后的金币滚字结算，结算完成后将收益写入存档并显示返回地图按钮。
+	/// </summary>
 	private void Update()
 	{
 		if (getpoint)
@@ -105,6 +120,9 @@ public class UI_result_ride : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 绘制顶部金币/曲玉资产栏、骑马奖励明细面板（含坐骑加成）及返回世界地图按钮。
+	/// </summary>
 	private void OnGUI()
 	{
 		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
@@ -137,6 +155,7 @@ public class UI_result_ride : MonoBehaviour
 			GUI.DrawTexture(Crypto.Rect2(400f, 250f, 64f, 64f), img_map);
 			if (GUI.Button(Crypto.Rect2(400f, 250f, 64f, 64f), Language.intxt[language, 202], bt_empty))
 			{
+				// 返回大地图并销毁从骑乘关卡 DontDestroyOnLoad 携带过来的主角与副将实例
 				Application.LoadLevel("Map");
 				Object.Destroy(GameObject.FindWithTag("Player"));
 				Object.Destroy(GameObject.FindWithTag("general"));

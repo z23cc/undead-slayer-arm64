@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 角色前置 4×4 UV 序列帧斩击冲击波特效：触发时临时脱离主角挂到 <c>Attack_scraps</c> 下独立播完一轮后重新挂回主角。
+/// </summary>
 public class Ef_splash_uv : MonoBehaviour
 {
 	private int uvAnimationTileX = 4;
@@ -36,6 +39,7 @@ public class Ef_splash_uv : MonoBehaviour
 		base.GetComponent<Collider>().enabled = false;
 	}
 
+	/// <summary>脱离主角父节点、放大并定位到主角正前方以开启冲击波渲染与伤害触发器。</summary>
 	public void SplashOn()
 	{
 		base.transform.parent = ascraps.transform;
@@ -48,6 +52,7 @@ public class Ef_splash_uv : MonoBehaviour
 		base.transform.localRotation = Quaternion.identity;
 	}
 
+	/// <summary>按 30 FPS 推进 4×4 UV 序列帧，利用帧索引回绕检测单次播完后隐藏并重新挂回主角。</summary>
 	private void Update()
 	{
 		if (base.GetComponent<Renderer>().enabled)
@@ -57,9 +62,10 @@ public class Ef_splash_uv : MonoBehaviour
 			index = (int)(index % (float)lastframe);
 			var -= (int)index;
 			Vector2 scale = new Vector2(1f / (float)uvAnimationTileX, 1f / (float)uvAnimationTileY);
-			float num = index % (float)uvAnimationTileX;
-			int num2 = (int)index / uvAnimationTileX;
-			Vector2 offset = new Vector2(num * scale.x, 1f - scale.y - (float)num2 * scale.y);
+			float tileCol = index % (float)uvAnimationTileX;
+			int tileRow = (int)index / uvAnimationTileX;
+			Vector2 offset = new Vector2(tileCol * scale.x, 1f - scale.y - (float)tileRow * scale.y);
+			// var 在播过非零帧后变为非零，当 index 再次回绕至 0 时说明完整播放了一轮
 			if (index == 0f && var != 0)
 			{
 				base.GetComponent<Renderer>().enabled = false;

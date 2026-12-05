@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 战斗提示飘字特效控制器：通过切换材质纵向 UV 偏移（每档 0.25）展示不同状态字样，横向展开 0.7 秒后自动隐藏。
+/// </summary>
 public class Txt_effect : MonoBehaviour
 {
 	private Material mymaterial;
@@ -21,6 +24,9 @@ public class Txt_effect : MonoBehaviour
 		startscale = mytransform.localScale;
 	}
 
+	/// <summary>
+	/// 激活并切换到对应状态飘字：0=处决终结，1=闪避，2=暴击（延迟 0.2 秒弹出），3=格挡。
+	/// </summary>
 	public void TxtEfOn(short _index)
 	{
 		base.gameObject.SetActive(true);

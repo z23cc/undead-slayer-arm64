@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 蓄力/聚气技能的贴图纵向滚动特效：延迟显现后抵消时间缩放执行淡入、UV 向下流动与末段淡出，超时后自动归位失活。
+/// </summary>
 public class Ef_energy_gather : MonoBehaviour
 {
 	public Texture[] eftex = new Texture[2];
@@ -48,12 +51,14 @@ public class Ef_energy_gather : MonoBehaviour
 		mymaterial.SetColor("_TintColor", whiteclear);
 	}
 
+	/// <summary>切换聚气贴图并设置本次特效的总持续时长。</summary>
 	public void SetTex(int _index, float _finishdelay)
 	{
 		mymaterial.mainTexture = eftex[_index];
 		finish_delay = _finishdelay;
 	}
 
+	/// <summary>按时间阶段控制显现、最后 0.4 秒淡出与超时回收，并持续滚动贴图 UV 偏移。</summary>
 	private void Update()
 	{
 		if (dt > finish_delay)
@@ -77,6 +82,7 @@ public class Ef_energy_gather : MonoBehaviour
 		dt += Time.deltaTime;
 		if (anistart)
 		{
+			// 除以 Time.timeScale 以保证在技能慢镜期间维持恒定淡变与滚动速率
 			plustimescale = (float)fogalpha / Time.timeScale;
 			currentColor = mymaterial.GetColor("_TintColor");
 			transColor = Color.Lerp(currentColor, targetColor, Time.deltaTime * plustimescale);

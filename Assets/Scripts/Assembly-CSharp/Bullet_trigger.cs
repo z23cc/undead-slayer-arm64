@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 命中触发溅射型投射物控制器：预实例化关联的溅射特效 bullet_splash 并继承刚体质量，前飞中命中敌方层（Layer 8）时激活溅射特效并回收自身。
+/// </summary>
 public class Bullet_trigger : MonoBehaviour
 {
 	public float bullet_speed;
@@ -26,6 +29,7 @@ public class Bullet_trigger : MonoBehaviour
 
 	private void OnTriggerEnter(Collider other)
 	{
+		// Layer 8 为敌方层：在弹体前方 0.1 处激活溅射特效并将本弹体移出隐藏
 		if (other.gameObject.layer == 8)
 		{
 			c_splash.position = mytransform.position + mytransform.forward * 0.1f;

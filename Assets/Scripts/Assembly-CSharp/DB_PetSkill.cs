@@ -1,11 +1,18 @@
 using UnityEngine;
 
+/// <summary>
+/// 宠物技能与被动属性静态配置表，保存绝影马（索引 0）与铜雀鹰（索引 1）各 10 级（0~9）的攻击威力、持续时间、被动加成、升级耗玉及文本索引。
+/// </summary>
 public class DB_PetSkill : MonoBehaviour
 {
 	public petset[,] ps = new petset[2, 10];
 
+	/// <summary>
+	/// 初始化绝影马与铜雀鹰各 10 级的主动技能与被动加成配置表。
+	/// </summary>
 	private void Awake()
 	{
+		// 索引 0：绝影马（0~9 级）；等级 0/2/3 的 _info 分别复用为宠物标题、被动说明与被动属性名文本索引
 		ps[0, 0]._attackpoint = 100;
 		ps[0, 0]._duration = 8f;
 		ps[0, 0]._grade = 0;
@@ -66,6 +73,7 @@ public class DB_PetSkill : MonoBehaviour
 		ps[0, 9]._price = 2;
 		ps[0, 9]._info = 0;
 		ps[0, 9]._passive = 90;
+		// 索引 1：铜雀鹰（0~9 级）
 		ps[1, 0]._attackpoint = 40;
 		ps[1, 0]._duration = 7f;
 		ps[1, 0]._grade = 0;

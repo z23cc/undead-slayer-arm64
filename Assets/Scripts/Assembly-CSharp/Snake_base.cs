@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 蛇形/阵法持续伤害区域载体：启用后由零放大至原尺寸、激活双子节点与粒子并每 0.5 秒刷新碰撞判定，6 秒后收缩停发，8 秒后失活。
+/// </summary>
 public class Snake_base : MonoBehaviour
 {
 	private Transform mytransform;
@@ -24,6 +27,7 @@ public class Snake_base : MonoBehaviour
 		InvokeRepeating("ColliderOn", 0.3f, 0.5f);
 	}
 
+	/// <summary>通过瞬时关开碰撞体周期性触发多段范围伤害。</summary>
 	private void ColliderOn()
 	{
 		mycollider.enabled = false;

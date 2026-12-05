@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 剑舞技能（Sk_SwordDance）多段命中与贴图扫光控制器：沿 U 轴持续滚动材质贴图并按 hitrate 周期开关碰撞体，偏移达 0.9 时结束并移出回收。
+/// </summary>
 public class SwordDance : MonoBehaviour
 {
 	public float uvspeed = 1f;
@@ -27,6 +30,7 @@ public class SwordDance : MonoBehaviour
 		InvokeRepeating("DanceHit", startdelay, hitrate);
 	}
 
+	/// <summary>通过瞬时关开碰撞体周期性触发多段剑舞伤害。</summary>
 	private void DanceHit()
 	{
 		mycollider.enabled = false;

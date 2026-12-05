@@ -1,11 +1,24 @@
 using UnityEngine;
 
+/// <summary>
+/// 武器静态模板数据库组件，初始化 26 把武器的基础攻击、攻速、模型编号、武器流派及曲玉售价。
+/// </summary>
 public class DB_Weapon : MonoBehaviour
 {
+	/// <summary>
+	/// 武器配置数组（0 为初始长剑，1~15 为常规进阶武器，16~25 为曲玉特殊武器）。
+	/// </summary>
 	public weapon[] wi = new weapon[26];
 
+	/// <summary>
+	/// 初始化全部 26 把武器基础模板；
+	/// _name 对应 Language_Costume.txt_cos 文本索引；
+	/// _kind 对应武器流派（0=刀剑，1=双刀，2=长枪）；
+	/// _jadecost 大于 0 表示需用曲玉购买的特殊武器。
+	/// </summary>
 	private void Awake()
 	{
+		// 初始长剑与常规武器（0~15）
 		wi[0]._power = 8;
 		wi[0]._speed = 1f;
 		wi[0]._name = 81;
@@ -118,6 +131,7 @@ public class DB_Weapon : MonoBehaviour
 		wi[15]._mesh = 15;
 		wi[15]._kind = 0;
 		wi[15]._jadecost = 0;
+		// 曲玉特殊武器（16~25）
 		wi[16]._power = 55;
 		wi[16]._speed = 6.5f;
 		wi[16]._name = 71;

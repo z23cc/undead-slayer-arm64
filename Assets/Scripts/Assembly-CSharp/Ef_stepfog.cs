@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 脚步/落地尘雾扩散特效：延迟 0.1 秒后显现并两段式膨胀（达目标高度 80% 后减速缓涨），同时持续淡出并在超过高度上限后重置回收。
+/// </summary>
 public class Ef_stepfog : MonoBehaviour
 {
 	public float fogheight;
@@ -47,6 +50,7 @@ public class Ef_stepfog : MonoBehaviour
 		base.gameObject.SetActive(false);
 	}
 
+	/// <summary>驱动烟尘的延迟显现、透明度渐隐以及两段式缩放膨胀与归位回收。</summary>
 	private void Update()
 	{
 		if (dt < 0.1f)

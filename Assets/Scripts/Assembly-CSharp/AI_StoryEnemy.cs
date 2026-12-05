@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// 剧情序章/教学关卡专属敌人 AI 控制器，固定追击剧情 NPC（NPC1）并轮流施展三段剧情攻击，
+/// 支持玩家受击与格挡判定，阵亡时通知 Spawn_story 推进剧情流程。
+/// </summary>
 public class AI_StoryEnemy : MonoBehaviour
 {
 	public int enemykind;
@@ -82,15 +86,21 @@ public class AI_StoryEnemy : MonoBehaviour
 
 	private monster enemy;
 
+	/// <summary>
+	/// 缓存自身 Transform 引用。
+	/// </summary>
 	private void Awake()
 	{
 		mytransform = base.transform;
 	}
 
+	/// <summary>
+	/// 初始化剧情敌人固定低血量（5 点）与动画层速度，创建隐藏血条和脚底阴影并开始朝目标移动。
+	/// </summary>
 	private void Start()
 	{
-		GameObject gameObject = GameObject.FindWithTag("Respawn");
-		enemy = gameObject.GetComponent<DB_Monster>().enemy[enemykind];
+		GameObject respawnObject = GameObject.FindWithTag("Respawn");
+		enemy = respawnObject.GetComponent<DB_Monster>().enemy[enemykind];
 		maxhp = 5;
 		block = enemy._block;
 		runspeed = enemy._runspeed;
@@ -135,12 +145,19 @@ public class AI_StoryEnemy : MonoBehaviour
 		base.GetComponent<Animation>().Play("move");
 	}
 
+	/// <summary>
+	/// 抓取处决空实现：剧情演出敌人不允许被玩家抓取处决。
+	/// </summary>
 	public void Grabed()
 	{
 	}
 
+	/// <summary>
+	/// 响应玩家攻击碰撞体触发，按攻击层级结算格挡、击退、受击动画及剧情敌人死亡回调。
+	/// </summary>
 	private void OnTriggerEnter(Collider other)
 	{
+		// 仅响应玩家普通/重击/击退等攻击层（Layer >= 20）
 		if (other.gameObject.layer < 20)
 		{
 			return;
@@ -150,36 +167,39 @@ public class AI_StoryEnemy : MonoBehaviour
 		accuracy = script_cha.hitrate;
 		attackstart = false;
 		downhigh2 = script_cha.attack_rising;
-		Vector3 vector = Vector3.Normalize(mytransform.position - chapos);
-		float num = 0f;
-		int num2 = 0;
+		Vector3 knockbackDir = Vector3.Normalize(mytransform.position - chapos);
+		float knockbackForce = 0f;
+		int blockRoll = 0;
 		switch (other.gameObject.layer)
 		{
 		case 20:
-			num = 50f;
-			num2 = Random.Range(0, 100);
+			// Layer 20：普通攻击（随机掷骰参与格挡判定）
+			knockbackForce = 50f;
+			blockRoll = Random.Range(0, 100);
 			damage = script_cha.atk;
 			script_cam.Hitcam();
 			downhigh = false;
 			break;
 		case 21:
-			num = 30f;
-			num2 = 100;
+			// Layer 21：重击（blockRoll 固定为 100 以跳过格挡，强制高浮空）
+			knockbackForce = 30f;
+			blockRoll = 100;
 			damage = script_cha.atk;
 			script_cam.Hitcam2(1f);
 			downhigh = true;
 			break;
 		case 28:
-			num = 50f;
+			// Layer 28：击退攻击
+			knockbackForce = 50f;
 			damage = script_cha.atk;
 			script_cam.Hitcam();
 			movespeed = 0f;
 			break;
 		}
-		if (num2 < block - accuracy && monmovestat >= 0)
+		if (blockRoll < block - accuracy && monmovestat >= 0)
 		{
 			script_cha.Blocked(mytransform.position);
-			base.GetComponent<Rigidbody>().AddForce(vector * 10f);
+			base.GetComponent<Rigidbody>().AddForce(knockbackDir * 10f);
 		}
 		else
 		{
@@ -194,7 +214,7 @@ public class AI_StoryEnemy : MonoBehaviour
 			{
 				base.GetComponent<Animation>().Play("down");
 			}
-			base.GetComponent<Rigidbody>().AddForce(vector * num);
+			base.GetComponent<Rigidbody>().AddForce(knockbackDir * knockbackForce);
 			script_monEf.CreatBlood(mytransform.position, directionVector);
 			hp -= (int)damage;
 			script_hpbar.Damaged(maxhp, hp, mytransform, 0.15f, 0);
@@ -207,13 +227,16 @@ public class AI_StoryEnemy : MonoBehaviour
 			script_sound.SoundOn(4);
 			Object.Destroy(base.gameObject);
 			Object.Destroy(hpbar.gameObject);
-			Vector3 position = mytransform.position;
-			position[1] = 0f;
-			script_monEf.EnemyDead(2, position, originTex, mytransform.localScale, vector);
+			Vector3 deathPosition = mytransform.position;
+			deathPosition[1] = 0f;
+			script_monEf.EnemyDead(2, deathPosition, originTex, mytransform.localScale, knockbackDir);
 			GameObject.FindWithTag("Respawn").GetComponent<Spawn_story>().StoryEnemyDead();
 		}
 	}
 
+	/// <summary>
+	/// 按连击段数索引（0~2）播放对应的剧情攻击前摇及其排队命中动画。
+	/// </summary>
 	public void Attack(int _kind)
 	{
 		switch (_kind)
@@ -221,27 +244,30 @@ public class AI_StoryEnemy : MonoBehaviour
 		case 0:
 		{
 			base.GetComponent<Animation>().Play("story_attack1");
-			AnimationState animationState3 = base.GetComponent<Animation>().PlayQueued("story_attack1_i", QueueMode.CompleteOthers);
-			animationState3.speed = base.GetComponent<Animation>()["story_attack1_i"].speed;
+			AnimationState attack1ImpactState = base.GetComponent<Animation>().PlayQueued("story_attack1_i", QueueMode.CompleteOthers);
+			attack1ImpactState.speed = base.GetComponent<Animation>()["story_attack1_i"].speed;
 			break;
 		}
 		case 1:
 		{
 			base.GetComponent<Animation>().Play("story_attack2");
-			AnimationState animationState2 = base.GetComponent<Animation>().PlayQueued("story_attack2_i", QueueMode.CompleteOthers);
-			animationState2.speed = base.GetComponent<Animation>()["story_attack2_i"].speed;
+			AnimationState attack2ImpactState = base.GetComponent<Animation>().PlayQueued("story_attack2_i", QueueMode.CompleteOthers);
+			attack2ImpactState.speed = base.GetComponent<Animation>()["story_attack2_i"].speed;
 			break;
 		}
 		case 2:
 		{
 			base.GetComponent<Animation>().Play("story_attack3");
-			AnimationState animationState = base.GetComponent<Animation>().PlayQueued("story_attack3_i", QueueMode.CompleteOthers);
-			animationState.speed = base.GetComponent<Animation>()["story_attack3_i"].speed;
+			AnimationState attack3ImpactState = base.GetComponent<Animation>().PlayQueued("story_attack3_i", QueueMode.CompleteOthers);
+			attack3ImpactState.speed = base.GetComponent<Animation>()["story_attack3_i"].speed;
 			break;
 		}
 		}
 	}
 
+	/// <summary>
+	/// 逐帧更新剧情敌人的动画状态机、朝向 NPC 目标的位移与三段攻击触发节奏。
+	/// </summary>
 	private void Update()
 	{
 		if (!life)
@@ -251,6 +277,7 @@ public class AI_StoryEnemy : MonoBehaviour
 		targetpos = target.position;
 		chapos = cha1.position;
 		attackrange = Vector3.Distance(mytransform.position, targetpos);
+		// monmovestat 状态值：-4 死亡，-1 受击倒地，1 移动/停驻，11 攻击前摇，12 攻击命中帧（触发 NPC1 受击）
 		if (base.GetComponent<Animation>().IsPlaying("down_high"))
 		{
 			directionVector = Vector3.Normalize(targetpos - mytransform.position);
@@ -271,6 +298,7 @@ public class AI_StoryEnemy : MonoBehaviour
 				lookrotation = Quaternion.LookRotation(directionVector);
 				mytransform.rotation = Quaternion.Slerp(mytransform.rotation, lookrotation, Time.deltaTime * 6f);
 			}
+			// 首次突进按恒速前移，完成过一次命中后改用 Lerp 紧贴目标
 			if (!dash)
 			{
 				mytransform.position += directionVector * Time.deltaTime * 0.7f;
@@ -313,6 +341,7 @@ public class AI_StoryEnemy : MonoBehaviour
 		{
 			monmovestat = 1;
 		}
+		// 距离判定：超出 1.1 保持追击速度，进入攻击距离 firerange 后轮流发动三段剧情攻击
 		if (attackrange > 1.1f)
 		{
 			movespeed = runspeed;

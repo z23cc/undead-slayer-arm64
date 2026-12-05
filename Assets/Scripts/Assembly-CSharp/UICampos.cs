@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// UI 正交相机初始化组件，启动时设置固定正交投影矩阵并从 PlayerPrefsX 恢复相机坐标。
+/// </summary>
 public class UICampos : MonoBehaviour
 {
 	private void Start()

@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 3 阶灵剑单剑投射物控制器，负责围绕控制器保持四方位悬停编队、向锁定目标直线高速穿刺及结束时升空回收。
+/// </summary>
 public class SpiritSword_p3 : MonoBehaviour
 {
 	private bool fireon;
@@ -45,6 +48,9 @@ public class SpiritSword_p3 : MonoBehaviour
 		mytransform.parent = null;
 	}
 
+	/// <summary>
+	/// 激活攻击碰撞并朝指定敌人当前水平位置发起高速直线穿刺。
+	/// </summary>
 	public void FireSword(Transform _enemy)
 	{
 		mycollider.enabled = true;
@@ -60,6 +66,9 @@ public class SpiritSword_p3 : MonoBehaviour
 		fireon = true;
 	}
 
+	/// <summary>
+	/// 切换为收剑升空消散状态。
+	/// </summary>
 	public void FinishSword()
 	{
 		mycollider.enabled = false;
@@ -68,6 +77,9 @@ public class SpiritSword_p3 : MonoBehaviour
 		finish = true;
 	}
 
+	/// <summary>
+	/// 按编队槽位（0~3）分配相对父节点的四个对角悬停偏移量。
+	/// </summary>
 	public void SetPos(int _index)
 	{
 		switch (_index)
@@ -87,6 +99,9 @@ public class SpiritSword_p3 : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 每帧按当前状态执行升空回收、减速直线穿刺或平滑归位待机。
+	/// </summary>
 	private void Update()
 	{
 		if (finish)
@@ -102,6 +117,7 @@ public class SpiritSword_p3 : MonoBehaviour
 		}
 		else if (fireon)
 		{
+			// f_speed 同时作为穿刺剩余时间与线性衰减速度系数
 			f_speed -= Time.deltaTime;
 			if (f_speed < 0f)
 			{

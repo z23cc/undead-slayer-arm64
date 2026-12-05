@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 主角与副将武器模型管理器，负责加载单手/双持主武器、切换副将武器、临时切换技能远程/投掷武器以及收刀显隐控制。
+/// </summary>
 public class Cha_Weapon : MonoBehaviour
 {
 	private GameObject blade;
@@ -38,11 +41,13 @@ public class Cha_Weapon : MonoBehaviour
 
 	public int dock;
 
+	/// <summary>缓存主手挂点 Transform。</summary>
 	private void Awake()
 	{
 		mytransform = base.transform;
 	}
 
+	/// <summary>非剧情手动装配模式（dock &lt; 2）下自动加载当前装备武器。</summary>
 	private void Start()
 	{
 		if (dock < 2)
@@ -51,12 +56,14 @@ public class Cha_Weapon : MonoBehaviour
 		}
 	}
 
+	/// <summary>剧情模式加载默认 0 号刀剑模型至背部挂点。</summary>
 	public void SetStoryBlade()
 	{
 		blade = Resources.Load("wp_0") as GameObject;
 		current_blade = (Transform)Object.Instantiate(blade.transform, dummy_spine.position, dummy_spine.rotation);
 	}
 
+	/// <summary>从存档读取武器编码（weaponKind * 100 + meshKind）并实例化背部主武器（含双持副武器）。</summary>
 	public void SetStageWeapon()
 	{
 		if (current_blade != null)
@@ -67,12 +74,13 @@ public class Cha_Weapon : MonoBehaviour
 		{
 			Object.Destroy(current_blade2.gameObject);
 		}
-		int num = Crypto.Load_int_key("n34");
-		int num2 = (int)((float)num * 0.01f);
-		blade = Resources.Load("wp_" + num % 100) as GameObject;
+		// 编码规则：百位及以上为武器大类（1=双持刀剑），低两位为外观模型编号
+		int weaponKindAndMesh = Crypto.Load_int_key(SaveKeys.EquippedWeaponKindAndMesh);
+		int weaponKind = (int)((float)weaponKindAndMesh * 0.01f);
+		blade = Resources.Load("wp_" + weaponKindAndMesh % 100) as GameObject;
 		current_blade = (Transform)Object.Instantiate(blade.transform, dummy_spine.position, dummy_spine.rotation);
 		current_blade.parent = dummy_spine;
-		if (num2 == 1)
+		if (weaponKind == 1)
 		{
 			current_blade.position += dummy_spine.forward * 0.01f;
 			current_blade2 = (Transform)Object.Instantiate(blade.transform, dummy_spine.position - dummy_spine.up * 0.03f + dummy_spine.forward * 0.04f + dummy_spine.right * 0.01f, dummy_spine.rotation);
@@ -82,13 +90,14 @@ public class Cha_Weapon : MonoBehaviour
 		if (dock == 1)
 		{
 			current_blade.localScale *= 0.8f;
-			if (num2 == 1)
+			if (weaponKind == 1)
 			{
 				current_blade2.localScale *= 0.8f;
 			}
 		}
 	}
 
+	/// <summary>切换为副将出战时隐藏主角主武器，并加载或显示副将专属武器（_generalkind == 1 为双持）。</summary>
 	public void GeneralWeaponOn(int _generalkind, int _weaponindex)
 	{
 		current_blade.gameObject.SetActive(false);
@@ -117,6 +126,7 @@ public class Cha_Weapon : MonoBehaviour
 		}
 	}
 
+	/// <summary>副将退场时隐藏副将武器并恢复显示主角主武器。</summary>
 	public void GeneralWeaponOff()
 	{
 		if (general_blade != null)
@@ -134,6 +144,7 @@ public class Cha_Weapon : MonoBehaviour
 		}
 	}
 
+	/// <summary>锻造/展示界面按指定外观与单双持类型加载放大版（4.5 倍）预览武器。</summary>
 	public void SetWeapon(int _meshkind, int _weapon_kind)
 	{
 		if (current_blade != null)
@@ -158,6 +169,7 @@ public class Cha_Weapon : MonoBehaviour
 		}
 	}
 
+	/// <summary>临时将手中武器切换为技能道具（0=长矛，1=连弩），同时将主刀剑收至背部挂点。</summary>
 	public void SwitchWepon(int kind, short _changespd, float _finishtime, float _showdelay)
 	{
 		changespd = _changespd;
@@ -166,6 +178,7 @@ public class Cha_Weapon : MonoBehaviour
 		switch (kind)
 		{
 		case 0:
+			// 0: 投掷长矛
 			if (c_spear == null)
 			{
 				c_spear = (Transform)Object.Instantiate(spear, mytransform.position, mytransform.rotation);
@@ -180,6 +193,7 @@ public class Cha_Weapon : MonoBehaviour
 			current_weapon = c_spear;
 			break;
 		case 1:
+			// 1: 射击连弩
 			if (c_bowgun == null)
 			{
 				c_bowgun = (Transform)Object.Instantiate(bowgun, mytransform.position, mytransform.rotation);
@@ -215,6 +229,7 @@ public class Cha_Weapon : MonoBehaviour
 		}
 	}
 
+	/// <summary>丢弃当前临时武器，并将背部主/副刀剑重新装备回双手中。</summary>
 	public void ReturnBlade()
 	{
 		if (current_weapon != null)
@@ -233,6 +248,7 @@ public class Cha_Weapon : MonoBehaviour
 		}
 	}
 
+	/// <summary>隐藏当前所有主角与副将武器渲染器（用于瞬移隐身等技能演出）。</summary>
 	public void HideBlade()
 	{
 		current_blade.GetComponent<Renderer>().enabled = false;
@@ -250,6 +266,7 @@ public class Cha_Weapon : MonoBehaviour
 		}
 	}
 
+	/// <summary>恢复显示当前所有主角与副将武器渲染器。</summary>
 	public void ShowBlade()
 	{
 		current_blade.GetComponent<Renderer>().enabled = true;
@@ -267,6 +284,7 @@ public class Cha_Weapon : MonoBehaviour
 		}
 	}
 
+	/// <summary>驱动临时武器延迟渐显缩放动画及持续时间到期后的自动还原主刀剑。</summary>
 	private void Update()
 	{
 		if (changestart)

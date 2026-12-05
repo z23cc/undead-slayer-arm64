@@ -2,6 +2,10 @@ using UnityEngine.Networking;
 using System.Collections;
 using UnityEngine;
 
+/// <summary>
+/// 技能学习、强化与战斗快捷槽配置界面控制器（基于 OnGUI 绘制）。
+/// 管理 20 个技能的横向滚动列表、详情弹窗、在线预览图加载、消耗解锁/升级及新手引导。
+/// </summary>
 public class UI_skill : MonoBehaviour
 {
 	private const int MAXSKILL = 20;
@@ -126,6 +130,9 @@ public class UI_skill : MonoBehaviour
 
 	private UnityWebRequest www;
 
+	/// <summary>
+	/// 初始化 20 个技能的远程预览截图地址。
+	/// </summary>
 	private void Awake()
 	{
 		ss_url[0] = "http://ozd.dn.hangame.com/smart/ozd/udi/01_Skill_1.jpg";
@@ -150,12 +157,18 @@ public class UI_skill : MonoBehaviour
 		ss_url[19] = "http://ozd.dn.hangame.com/smart/ozd/udi/20_Skill_2.jpg";
 	}
 
+	/// <summary>
+	/// 界面激活时同步最新的金币与玉余额。
+	/// </summary>
 	private void OnEnable()
 	{
-		coin = Crypto.Load_int_key("n17");
-		jade = Crypto.Load_int_key("n24");
+		coin = Crypto.Load_int_key(SaveKeys.Coin);
+		jade = Crypto.Load_int_key(SaveKeys.Jade);
 	}
 
+	/// <summary>
+	/// 异步下载指定索引技能的在线预览截图。
+	/// </summary>
 	private IEnumerator ShotLoading(int _index)
 	{
 		www = UnityWebRequestTexture.GetTexture(ss_url[_index]);
@@ -167,10 +180,13 @@ public class UI_skill : MonoBehaviour
 		imageloading = true;
 	}
 
+	/// <summary>
+	/// 加载技能存档、快捷槽配置与数据库，并自动开放达到等级需求的技能。
+	/// </summary>
 	private void Start()
 	{
 		skill_slot = PlayerPrefsX.GetIntArray("skill_slot");
-		chalevel = Crypto.Load_int_key("n47");
+		chalevel = Crypto.Load_int_key(SaveKeys.HeroLevel);
 		dragrange = (float)Screen.height * 0.375f;
 		language = PlayerPrefs.GetInt("language");
 		bg_posX_l = -380f;
@@ -178,7 +194,7 @@ public class UI_skill : MonoBehaviour
 		icon_posY = 340f;
 		ss = GetComponent<DB_Skill>().ss;
 		tutorial = Crypto.Load_int_key("tutorial");
-		cur_skill_grade = PlayerPrefsX.GetIntArray("n22");
+		cur_skill_grade = PlayerPrefsX.GetIntArray(SaveKeys.SkillGrades);
 		if (GameObject.FindWithTag("sound") == null)
 		{
 			sound_UI = (Transform)Object.Instantiate(sound_dummy, Vector3.zero, Quaternion.identity);
@@ -191,6 +207,7 @@ public class UI_skill : MonoBehaviour
 		{
 			script_soundUI = sound_UI.GetComponent<SoundEf_UI>();
 		}
+		// 技能等级状态：-2=未达解锁等级，-1=已达等级可学习，0~3=已学习可升级，>=4=满级
 		for (int i = 0; i < 20; i++)
 		{
 			if (cur_skill_grade[i] == -2 && chalevel >= ss[i, 0]._requireLV)
@@ -198,15 +215,19 @@ public class UI_skill : MonoBehaviour
 				cur_skill_grade[i] = -1;
 			}
 		}
-		PlayerPrefsX.SetIntArray("n22", cur_skill_grade);
+		PlayerPrefsX.SetIntArray(SaveKeys.SkillGrades, cur_skill_grade);
 		InvokeRepeating("Warning_iconsize", 0.1f, 0.34f);
 	}
 
+	/// <summary>
+	/// 根据技能属性类型（持续时间、即死几率或威力百分比）刷新强化面板中的说明标题。
+	/// </summary>
 	public void UpdateSkillStat(int _skillindex)
 	{
 		short txtkind = ss[_skillindex, 0]._txtkind;
 		if (cur_skill_grade[_skillindex] < 4)
 		{
+			// 1=持续时间(秒)，2=即死几率，其余默认显示威力(%)
 			switch (txtkind)
 			{
 			case 1:
@@ -222,17 +243,26 @@ public class UI_skill : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 定时在 0 与 1 之间翻转闪烁标记，用于驱动高亮槽位与引导图标闪烁。
+	/// </summary>
 	public void Warning_iconsize()
 	{
 		icon_size = (icon_size + 1) % 2;
 	}
 
+	/// <summary>
+	/// 启动短时提示弹窗的倒计时。
+	/// </summary>
 	public void Delay(float t)
 	{
 		b_delay = true;
 		f_delay = t;
 	}
 
+	/// <summary>
+	/// 查找首个空闲的技能快捷槽索引，若 5 个槽位均已占满则返回 -1。
+	/// </summary>
 	public int FindEmptySlot()
 	{
 		emptyslot = -1;
@@ -247,11 +277,15 @@ public class UI_skill : MonoBehaviour
 		return emptyslot;
 	}
 
+	/// <summary>
+	/// 将当前选中技能装备至指定快捷槽（若已在该槽位则卸下），并同步保存教学进度。
+	/// </summary>
 	public void ShortCut(int _index)
 	{
 		if (selectskill == skill_slot[_index])
 		{
 			skill_slot[_index] = -1;
+			// 新手引导阶段若玩家又卸下了技能，则回退引导状态
 			if (tutorial == -2)
 			{
 				tutorial = 0;
@@ -260,6 +294,7 @@ public class UI_skill : MonoBehaviour
 		}
 		else
 		{
+			// 确保同一技能不会重复占据多个快捷槽
 			for (int i = 0; i < 5; i++)
 			{
 				if (skill_slot[i] == selectskill)
@@ -268,6 +303,7 @@ public class UI_skill : MonoBehaviour
 				}
 			}
 			skill_slot[_index] = selectskill;
+			// 首次完成引导装备，推进教学状态至 -2 并弹出完成提示
 			if (tutorial == 0)
 			{
 				tutorial = -2;
@@ -279,6 +315,9 @@ public class UI_skill : MonoBehaviour
 		PlayerPrefsX.SetIntArray("skill_slot", skill_slot);
 	}
 
+	/// <summary>
+	/// 更新提示倒计时、入场滑入动画以及底部技能栏的横向拖拽滚动。
+	/// </summary>
 	private void Update()
 	{
 		if (b_delay)
@@ -328,6 +367,7 @@ public class UI_skill : MonoBehaviour
 		}
 		if (dragOn)
 		{
+			// 水平位移超过 8 像素视为滚动拖拽，防止松手时误触技能图标
 			if (Mathf.Abs(Input.mousePosition.x - prevposX) > 8f)
 			{
 				scrollOn = true;
@@ -338,9 +378,13 @@ public class UI_skill : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 绘制技能界面、横向技能栏、技能详情与快捷槽面板、在线预览图、确认弹窗及新手引导手指。
+	/// </summary>
 	private void OnGUI()
 	{
 		GUI.skin = basicSkin;
+		// 统一按 960x640 基准分辨率缩放（配合 Crypto.Rect2 的 480x320 逻辑坐标）
 		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
 		if (confirm > 0 || showimg)
 		{
@@ -366,6 +410,7 @@ public class UI_skill : MonoBehaviour
 			}
 			Object.Instantiate(cashshop.transform, Vector3.zero, Quaternion.identity);
 		}
+		// 绘制底部可横向滚动的 20 个技能图标（仅绘制落在可见区间内的项）
 		for (int i = 0; i < 20; i++)
 		{
 			if (!((float)(i * 152) + dragposX * 2f > -152f) || !((float)(i * 152) + dragposX * 2f < 1100f))
@@ -450,11 +495,11 @@ public class UI_skill : MonoBehaviour
 					GUI.DrawTexture(Crypto.Rect2(196f, 169f, 16f, 16f), cost_icon);
 					GUI.Label(Crypto.Rect2(206f, 169f, 58f, 14f), string.Empty + ss[selectskill, cur_skill_grade[selectskill] + 1]._price, "txt12_0");
 				}
-				string text = ((cur_skill_grade[selectskill] < 0) ? Language.intxt[language, 209] : Language.intxt[language, 7]);
+				string actionButtonLabel = ((cur_skill_grade[selectskill] < 0) ? Language.intxt[language, 209] : Language.intxt[language, 7]);
 				if (cur_skill_grade[selectskill] < 4)
 				{
 					GUI.Label(Crypto.Rect2(280f, 140f, 128f, 16f), Language.intxt[language, 95] + "   " + (cur_skill_grade[selectskill] + 1), "txt12_b");
-					if (GUI.Button(Crypto.Rect2(280f, 158f, 64f, 32f), text, bt_yesno))
+					if (GUI.Button(Crypto.Rect2(280f, 158f, 64f, 32f), actionButtonLabel, bt_yesno))
 					{
 						if (sound_UI != null)
 						{
@@ -486,6 +531,7 @@ public class UI_skill : MonoBehaviour
 				showimg = true;
 				StartCoroutine(ShotLoading(selectskill));
 			}
+			// 通过将 X 坐标偏移 +1000 移出屏幕实现“预览”标签的闪烁效果
 			GUI.Box(Crypto.Rect2(198 + icon_size * 1000, 104f, 60f, 20f), Language.intxt[language, 393]);
 			for (int j = 0; j < 5; j++)
 			{
@@ -562,6 +608,7 @@ public class UI_skill : MonoBehaviour
 				Application.LoadLevel("Map");
 			}
 		}
+		// confirm 弹窗状态机：1=学习/升级确认，2=金币不足，3=玉不足，4=未学习不可装备，5=询问装备空槽，6=引导限制，7=引导完成
 		if (confirm > 0)
 		{
 			GUI.enabled = true;
@@ -623,7 +670,7 @@ public class UI_skill : MonoBehaviour
 						}
 						jade -= ss[selectskill, cur_skill_grade[selectskill] + 1]._price;
 						cur_skill_grade[selectskill]++;
-						PlayerPrefsX.SetIntArray("n22", cur_skill_grade);
+						PlayerPrefsX.SetIntArray(SaveKeys.SkillGrades, cur_skill_grade);
 						PurchaseLog.LogOn(Language.intxt[language, 234] + " (" + ss[selectskill, cur_skill_grade[selectskill]]._price + ")\t" + Language.intxt[language, ss[selectskill, 0]._name]);
 					}
 					else
@@ -635,7 +682,7 @@ public class UI_skill : MonoBehaviour
 						}
 						coin -= ss[selectskill, cur_skill_grade[selectskill] + 1]._price;
 						cur_skill_grade[selectskill]++;
-						PlayerPrefsX.SetIntArray("n22", cur_skill_grade);
+						PlayerPrefsX.SetIntArray(SaveKeys.SkillGrades, cur_skill_grade);
 					}
 					if (tutorial == 0)
 					{
@@ -768,6 +815,7 @@ public class UI_skill : MonoBehaviour
 				}
 			}
 		}
+		// 新手技能引导高亮覆盖（tutorial == 0 时强制引导学习并装备 0 号技能“剑气波”）
 		if (tutorial != 0)
 		{
 			return;

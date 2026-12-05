@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 追踪型魔法飞弹控制器：每 0.1 秒在水平面重新朝玩家计算朝向并平滑转向追踪，超过存活时间 closetime 后逐步缩小直至回收。
+/// </summary>
 public class Bullet_magicmissile : MonoBehaviour
 {
 	public float closetime = 3f;
@@ -41,6 +44,7 @@ public class Bullet_magicmissile : MonoBehaviour
 		mytransform.localScale = originscale;
 	}
 
+	/// <summary>忽略高度差，重新计算指向玩家的水平目标朝向四元数。</summary>
 	public void SetDir()
 	{
 		directionVector = cha1.position - mytransform.position;

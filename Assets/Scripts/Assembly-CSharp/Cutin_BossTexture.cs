@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// Boss 登场特写（Cut-in）贴图与名称条控制器：按 Boss 编号动态加载立绘与名称贴图、切换 Boss 战 BGM，并在 OnGUI 中用真实时间驱动名称横幅从左侧滑入。
+/// </summary>
 public class Cutin_BossTexture : MonoBehaviour
 {
 	private float starttime;
@@ -23,12 +26,13 @@ public class Cutin_BossTexture : MonoBehaviour
 		language = PlayerPrefs.GetInt("language");
 	}
 
+	/// <summary>设置指定 Boss 编号的登场立绘与名称贴图，开启滑入动画并在首次触发时切换 Boss 战 BGM。</summary>
 	public void SetCutinTexture(int _index)
 	{
 		cutindex = _index;
-		string text = cutindex.ToString();
-		base.GetComponent<Renderer>().material.mainTexture = Resources.Load("portrait_boss" + text) as Texture;
-		nameimg = Resources.Load("name_boss" + text) as Texture2D;
+		string bossIndexText = cutindex.ToString();
+		base.GetComponent<Renderer>().material.mainTexture = Resources.Load("portrait_boss" + bossIndexText) as Texture;
+		nameimg = Resources.Load("name_boss" + bossIndexText) as Texture2D;
 		starttime = Time.realtimeSinceStartup;
 		nameon = true;
 		if (!bgmon)
@@ -40,6 +44,7 @@ public class Cutin_BossTexture : MonoBehaviour
 
 	private void Update()
 	{
+		// 使用 realtimeSinceStartup 以在特写慢动作/暂停期间保持横幅平滑滑入
 		namepos = Mathf.MoveTowards(-100f, 10f, (Time.realtimeSinceStartup - starttime) * 1000f);
 	}
 

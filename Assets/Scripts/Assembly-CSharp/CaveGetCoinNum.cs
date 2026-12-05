@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 洞穴/关卡获得金币数量滚动展示组件：激活后高速旋转子物体金币模型，并将 TextMesh 数值以 50/秒递增至目标金币数，停留 2 秒后自动隐藏。
+/// </summary>
 public class CaveGetCoinNum : MonoBehaviour
 {
 	private Transform mytransform;
@@ -26,6 +29,7 @@ public class CaveGetCoinNum : MonoBehaviour
 		mytransform.GetChild(0).gameObject.SetActive(false);
 	}
 
+	/// <summary>激活金币获得提示并设定目标滚动数值。</summary>
 	public void GetOn(int _getcoin)
 	{
 		base.gameObject.SetActive(true);

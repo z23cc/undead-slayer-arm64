@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 怪物死亡地面血迹贴花的生命周期控制器：在地面保留 3 秒，随后在 1 秒内通过更新网格顶点色渐隐并归位对象池待命。
+/// </summary>
 public class Ef_split1 : MonoBehaviour
 {
 	private float destroydelay;
@@ -25,6 +28,7 @@ public class Ef_split1 : MonoBehaviour
 		base.gameObject.SetActive(false);
 	}
 
+	/// <summary>累计停留时间：0~3 秒保持显示，3~4 秒按 0.1 秒间隔刷新顶点透明度渐隐，超过 4 秒重置并回收。</summary>
 	private void Update()
 	{
 		destroydelay += Time.deltaTime;

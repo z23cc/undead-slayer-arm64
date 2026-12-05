@@ -1,6 +1,10 @@
 using System.Collections;
 using UnityEngine;
 
+/// <summary>
+/// 常规关卡敌方小怪核心 AI 控制器，负责怪物属性初始化与等级成长、各属性攻击受击与异常状态、
+/// 抓取处决连段、追击/攻击状态机以及最后一只敌人的屏幕外方位指引。
+/// </summary>
 public class AI_Enemy01 : MonoBehaviour
 {
 	public int enemykind;
@@ -157,6 +161,9 @@ public class AI_Enemy01 : MonoBehaviour
 
 	private monster enemy;
 
+	/// <summary>
+	/// 缓存自身常用组件及场景中的怪物特效管理器引用。
+	/// </summary>
 	private void Awake()
 	{
 		mytransform = base.transform;
@@ -165,6 +172,9 @@ public class AI_Enemy01 : MonoBehaviour
 		script_monEf = GameObject.FindWithTag("efs_mon").GetComponent<Monster_efs>();
 	}
 
+	/// <summary>
+	/// 从怪物数据库加载基础数值、配置动画层级与播放速度，并绑定血条与脚底阴影。
+	/// </summary>
 	private void Start()
 	{
 		enemy = GameObject.FindWithTag("Respawn").GetComponent<DB_Monster>().enemy[enemykind];
@@ -212,17 +222,22 @@ public class AI_Enemy01 : MonoBehaviour
 		shadow_index = script_monEf.CreatShadow(mytransform.GetChild(0), 1f);
 	}
 
+	/// <summary>
+	/// 响应玩家、副将或技能碰撞体的受击触发，按碰撞 Layer 分发伤害、击退、格挡及属性异常效果。
+	/// </summary>
 	private void OnTriggerEnter(Collider other)
 	{
-		int layer = other.gameObject.layer;
-		if (grabed || !life || layer < 18)
+		int hitLayer = other.gameObject.layer;
+		// 被抓取、已死亡或非攻击碰撞层（Layer < 18）直接忽略
+		if (grabed || !life || hitLayer < 18)
 		{
 			return;
 		}
 		accuracy = script_cha.hitrate;
 		downhigh = script_cha.attack_rising;
-		if (layer == 28)
+		if (hitLayer == 28)
 		{
+			// 击退类攻击（Layer 28）以玩家位置为基准计算水平击飞方向
 			attackdir = mytransform.position - cha1.position;
 			attackdir[1] = 0f;
 			attackdir = Vector3.Normalize(attackdir);
@@ -232,6 +247,7 @@ public class AI_Enemy01 : MonoBehaviour
 			attackdir = mytransform.position - other.transform.position;
 			attackdir[1] = 0f;
 			magnitude_behitdir = attackdir.magnitude;
+			// 距离极近时放大击退向量（1.6 倍），避免贴身受击击退不足
 			if (magnitude_behitdir < 0.08f)
 			{
 				attackdir = attackdir / magnitude_behitdir * 1.6f;
@@ -241,13 +257,14 @@ public class AI_Enemy01 : MonoBehaviour
 				attackdir /= magnitude_behitdir;
 			}
 		}
-		switch (layer)
+		switch (hitLayer)
 		{
 		case 20:
 		{
+			// Layer 20：普通攻击（支持格挡判定）
 			attackforce = 40f;
-			int num = Random.Range(0, 100);
-			if (num < block - accuracy && monmovestat >= 0)
+			int blockRoll = Random.Range(0, 100);
+			if (blockRoll < block - accuracy && monmovestat >= 0)
 			{
 				script_cha.Blocked(mytransform.position);
 				base.GetComponent<Rigidbody>().AddForce(attackdir * 10f);
@@ -260,6 +277,7 @@ public class AI_Enemy01 : MonoBehaviour
 			break;
 		}
 		case 21:
+			// Layer 21：重击/强攻（强制高浮空倒地与强震屏）
 			attackforce = 30f;
 			damage = script_cha.atk;
 			script_cam.Hitcam2(1f);
@@ -268,6 +286,7 @@ public class AI_Enemy01 : MonoBehaviour
 			script_monEf.CreatBlood_Only(mytransform.position, attackdir);
 			break;
 		case 22:
+			// Layer 22：技能攻击（伤害值编码在攻击碰撞体的 Rigidbody.mass 中）
 			attackforce = 10f;
 			damage = other.GetComponent<Rigidbody>().mass;
 			script_cam.Hitcam();
@@ -276,6 +295,7 @@ public class AI_Enemy01 : MonoBehaviour
 			script_monEf.CreatBlood_Only(mytransform.position, attackdir);
 			break;
 		case 23:
+			// Layer 23：毒属性攻击（mass 为每秒毒伤，瞬时伤害为 50 倍，持续 5 秒）
 			attackforce = 10f;
 			poison_damage = other.GetComponent<Rigidbody>().mass;
 			damage = poison_damage * 50f;
@@ -287,6 +307,7 @@ public class AI_Enemy01 : MonoBehaviour
 			script_monEf.CreatBlood_Only(mytransform.position, attackdir);
 			break;
 		case 24:
+			// Layer 24：石化/即死攻击（切换至 Layer 10 屏蔽后续受击，2.5 秒后按 mass 概率即死）
 			attackforce = 0f;
 			script_cam.Hitcam();
 			life = false;
@@ -298,6 +319,7 @@ public class AI_Enemy01 : MonoBehaviour
 			script_hpbar.Damaged(maxhp, hp, mytransform, hpbar_height, 2);
 			break;
 		case 25:
+			// Layer 25：副将/友军武将攻击（高击退，不挑空）
 			attackforce = 60f;
 			damage = script_cha.atk;
 			target = cha1;
@@ -305,6 +327,7 @@ public class AI_Enemy01 : MonoBehaviour
 			downhigh = false;
 			break;
 		case 26:
+			// Layer 26：穿刺攻击（禁碰撞并播放 4 秒穿刺硬直）
 			myanimation.AddClip(script_monEf.pierce, "pierced");
 			myanimation["pierced"].speed = 0.3f;
 			StartCoroutine(Pierced());
@@ -319,6 +342,7 @@ public class AI_Enemy01 : MonoBehaviour
 			script_monEf.CreatBlood_Only(mytransform.position, attackdir);
 			break;
 		case 27:
+			// Layer 27：嘲讽/聚怪攻击（临时将仇恨目标切向碰撞体，一次攻击后复位为玩家）
 			attackforce = 10f;
 			damage = other.GetComponent<Rigidbody>().mass;
 			target = other.transform;
@@ -327,6 +351,7 @@ public class AI_Enemy01 : MonoBehaviour
 			downhigh = false;
 			break;
 		case 28:
+			// Layer 28：击退攻击
 			attackforce = 40f;
 			damage = script_cha.atk;
 			script_cam.Hitcam();
@@ -334,6 +359,7 @@ public class AI_Enemy01 : MonoBehaviour
 			script_monEf.CreatBlood(mytransform.position, attackdir);
 			break;
 		case 29:
+			// Layer 29：挑空浮空攻击（首次挑空赋予 3.4 升力并随机旋转，空中追击重置为 0.6）
 			attackforce = 0f;
 			damage = (float)script_cha.atk * 0.4f;
 			downhigh = false;
@@ -351,6 +377,7 @@ public class AI_Enemy01 : MonoBehaviour
 			script_monEf.CreatBlood_Only(mytransform.position, attackdir);
 			break;
 		case 30:
+			// Layer 30：火属性攻击（非冰冻状态时施加灼烧 att_status = 1）
 			attackforce = 40f;
 			damage = script_cha.atk;
 			script_cam.Hitcam();
@@ -365,6 +392,7 @@ public class AI_Enemy01 : MonoBehaviour
 			}
 			break;
 		case 31:
+			// Layer 31：冰属性攻击（非灼烧且非高浮空倒地时施加冰冻 att_status = 2）
 			attackforce = 40f;
 			downhigh = false;
 			damage = script_cha.atk;
@@ -380,6 +408,7 @@ public class AI_Enemy01 : MonoBehaviour
 			}
 			break;
 		case 18:
+			// Layer 18：雷属性攻击（施加感电 att_status = 3，高频打断僵直）
 			attackforce = 40f;
 			damage = script_cha.atk;
 			script_cam.Hitcam();
@@ -394,6 +423,7 @@ public class AI_Enemy01 : MonoBehaviour
 			}
 			break;
 		case 19:
+			// Layer 19：暗属性攻击（施加致盲/恐惧 att_status = 4，迫使背离目标逃跑）
 			attackforce = 40f;
 			damage = script_cha.atk;
 			script_cam.Hitcam();
@@ -464,6 +494,9 @@ public class AI_Enemy01 : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 播放召唤出场动画，期间切换至 Layer 10 免疫受击并在 1.5 秒后激活战斗状态。
+	/// </summary>
 	public void SummonStart()
 	{
 		base.gameObject.layer = 10;
@@ -483,15 +516,22 @@ public class AI_Enemy01 : MonoBehaviour
 		Invoke("SummonFinish", 1.5f);
 	}
 
+	/// <summary>
+	/// 召唤出场结束回调，恢复敌方单位层（Layer 8）并标记为存活。
+	/// </summary>
 	public void SummonFinish()
 	{
 		base.gameObject.layer = 8;
 		life = true;
 	}
 
+	/// <summary>
+	/// 按关卡等级计算怪物成长属性（生命、攻击、格挡、经验），并依据玩法模式锁定初始仇恨目标。
+	/// </summary>
 	public void SetLevel(short _level, int _playkind, bool _issummon)
 	{
 		level = (short)(_level + 1);
+		// 按等级二次曲线累加生命值与攻击力成长
 		maxhp += (short)(0.1445f * (float)level * (float)level + 6.3873f * (float)level - 5f);
 		power += (short)(0.0058f * (float)level * (float)level + 1.008f * (float)level - 5f);
 		block += (short)((float)level * 0.4f);
@@ -500,6 +540,7 @@ public class AI_Enemy01 : MonoBehaviour
 		playkind = _playkind;
 		if (playkind == 6)
 		{
+			// 玩法 6（护送粮车关卡）：始终固定优先追击标签为 "general" 的粮车单位
 			target_fix = true;
 			target_onlyone = GameObject.FindWithTag("general").transform;
 			target = target_onlyone;
@@ -518,15 +559,18 @@ public class AI_Enemy01 : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 灼烧持续伤害周期回调（每 1 秒扣除玩家攻击力的 10%，保底 1 点）。
+	/// </summary>
 	private void BurnDamage()
 	{
-		short num = (short)(script_cha.atk / 10);
-		if (num < 1)
+		short burnDamage = (short)(script_cha.atk / 10);
+		if (burnDamage < 1)
 		{
-			num = 1;
+			burnDamage = 1;
 		}
-		hp -= num;
-		script_monEf.SetDamageNum(mytransform.position, num, attackdir);
+		hp -= burnDamage;
+		script_monEf.SetDamageNum(mytransform.position, burnDamage, attackdir);
 		script_hpbar.Damaged(maxhp, hp, mytransform, hpbar_height, -1);
 		if (hp <= 0)
 		{
@@ -534,12 +578,18 @@ public class AI_Enemy01 : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 感电状态周期性强制触发倒地硬直动画。
+	/// </summary>
 	private void ShockDamage()
 	{
 		myanimation.Stop();
 		myanimation.Play("down");
 	}
 
+	/// <summary>
+	/// 冰冻状态协程：定身 2 秒后恢复动画播放与原始贴图。
+	/// </summary>
 	public IEnumerator Freeze(short _damage)
 	{
 		yield return new WaitForSeconds(2f);
@@ -548,6 +598,9 @@ public class AI_Enemy01 : MonoBehaviour
 		monrender.material.mainTexture = originTex;
 	}
 
+	/// <summary>
+	/// 灼烧状态协程：持续 3 秒后还原贴图并停止灼烧伤害定时器。
+	/// </summary>
 	public IEnumerator Burn()
 	{
 		yield return new WaitForSeconds(3f);
@@ -556,6 +609,9 @@ public class AI_Enemy01 : MonoBehaviour
 		CancelInvoke("BurnDamage");
 	}
 
+	/// <summary>
+	/// 感电状态协程：持续 2 秒后还原贴图并停止硬直触发定时器。
+	/// </summary>
 	public IEnumerator Shock(short _damage)
 	{
 		yield return new WaitForSeconds(2f);
@@ -564,6 +620,9 @@ public class AI_Enemy01 : MonoBehaviour
 		CancelInvoke("ShockDamage");
 	}
 
+	/// <summary>
+	/// 致盲/暗属性状态协程：持续 2 秒后解除异常并恢复贴图。
+	/// </summary>
 	public IEnumerator Darken()
 	{
 		yield return new WaitForSeconds(2f);
@@ -571,11 +630,14 @@ public class AI_Enemy01 : MonoBehaviour
 		monrender.material.mainTexture = originTex;
 	}
 
+	/// <summary>
+	/// 石化即死协程：2.5 秒后按 petrify_rate 概率直接处决，否则解除石化恢复单位层与存活状态。
+	/// </summary>
 	public IEnumerator Petrify()
 	{
-		int _rate = Random.Range(0, 100);
+		int petrifyRoll = Random.Range(0, 100);
 		yield return new WaitForSeconds(2.5f);
-		if (petrify_rate > _rate)
+		if (petrify_rate > petrifyRoll)
 		{
 			Dead(0);
 			yield break;
@@ -586,6 +648,9 @@ public class AI_Enemy01 : MonoBehaviour
 		script_hpbar.Damaged(maxhp, hp, mytransform, hpbar_height, 0);
 	}
 
+	/// <summary>
+	/// 穿刺定身协程：4 秒后结算生命值，未死则恢复碰撞体与受击倒地状态。
+	/// </summary>
 	public IEnumerator Pierced()
 	{
 		yield return new WaitForSeconds(4f);
@@ -607,6 +672,9 @@ public class AI_Enemy01 : MonoBehaviour
 		life = true;
 	}
 
+	/// <summary>
+	/// 执行怪物死亡结算：按死亡方式触发碎尸/处决表现、发放经验与掉落箱并清理关联特效对象。
+	/// </summary>
 	public void Dead(int _kind)
 	{
 		monmovestat = -4;
@@ -614,30 +682,34 @@ public class AI_Enemy01 : MonoBehaviour
 		script_hpbar.FreeSelect();
 		lastmon = false;
 		hp = 0;
-		Vector3 position = mytransform.position;
+		Vector3 deathPosition = mytransform.position;
 		attackdir[1] = 0f;
 		switch (_kind)
 		{
 		case 2:
+			// 普通击杀：按怪物种类（人形/兽形）播放碎裂尸体特效并立即销毁
 			script_sound.SoundOn(4);
 			Object.Destroy(base.gameObject);
-			script_monEf.EnemyDead(kind, position, monrender.material.mainTexture, mytransform.localScale, attackdir);
+			script_monEf.EnemyDead(kind, deathPosition, monrender.material.mainTexture, mytransform.localScale, attackdir);
 			break;
 		case 1:
+			// 抓取处决击杀：定格踢飞动画并延迟 2 秒销毁，同时回收阴影
 			Object.Destroy(base.gameObject, 2f);
 			bekicked.wrapMode = WrapMode.ClampForever;
-			script_monEf.EnemyDead(0, position, null, Vector3.zero, Vector3.zero);
+			script_monEf.EnemyDead(0, deathPosition, null, Vector3.zero, Vector3.zero);
 			script_monEf.DestroyShadow(shadow_index);
 			break;
 		case 0:
+			// 异常状态（灼烧/中毒/石化/穿刺）致死：通用碎裂退场
 			script_sound.SoundOn(4);
 			Object.Destroy(base.gameObject);
-			script_monEf.EnemyDead(1, position, null, Vector3.zero, Vector3.zero);
+			script_monEf.EnemyDead(1, deathPosition, null, Vector3.zero, Vector3.zero);
 			break;
 		case 3:
+			// 浮空坠地致死：播放空中碎裂特效并销毁
 			script_sound.SoundOn(4);
 			Object.Destroy(base.gameObject);
-			script_monEf.EnemyDead(3, position, monrender.material.mainTexture, mytransform.localScale, Vector3.zero);
+			script_monEf.EnemyDead(3, deathPosition, monrender.material.mainTexture, mytransform.localScale, Vector3.zero);
 			break;
 		}
 		script_cha.GainExp(haveExp);
@@ -654,6 +726,9 @@ public class AI_Enemy01 : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 响应玩家抓取处决技能，按体型与类型选择处决动作组并依次排队播放压制、刺穿与踢飞动画。
+	/// </summary>
 	public void Grabed()
 	{
 		if (att_status <= 0 && !grabed)
@@ -661,6 +736,7 @@ public class AI_Enemy01 : MonoBehaviour
 			attackdir = Vector3.Normalize(mytransform.position - Vector3.right * cha1.position.x - Vector3.forward * cha1.position.z);
 			mytransform.forward = -attackdir;
 			myanimation.Stop();
+			// 0~2 为标准人形处决动作，3~5 为大体型（sizekind == 20），6 为非人形怪物专用
 			grabstyle = Random.Range(0, 3);
 			if (sizekind == 20)
 			{
@@ -694,6 +770,9 @@ public class AI_Enemy01 : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 波次剩余最后少量敌人时由刷怪器调用，生成玩家脚下的屏幕外方位指引箭头。
+	/// </summary>
 	public void CountDown()
 	{
 		if (life)
@@ -704,6 +783,9 @@ public class AI_Enemy01 : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 周期性（每 0.5 秒）刷新移动方向、异常状态位移倾向、攻击触发判定及屏幕外箭头显隐。
+	/// </summary>
 	public void SetDir()
 	{
 		if (!life)
@@ -718,16 +800,19 @@ public class AI_Enemy01 : MonoBehaviour
 		switch (att_status)
 		{
 		case 4:
+			// 致盲/暗属性：背离目标逃跑且屏蔽近战攻击
 			attackrange = 2f;
 			directionVector = mytransform.position - target.position;
 			directionVector[1] = 0f;
 			directionVector = Vector3.Normalize(directionVector);
 			break;
 		case 3:
+			// 感电状态：保持反向朝向并屏蔽攻击
 			directionVector = -mytransform.forward;
 			attackrange = 2f;
 			break;
 		case 2:
+			// 冰冻状态：原地定身并屏蔽攻击
 			directionVector = Vector3.zero;
 			attackrange = 2f;
 			break;
@@ -818,12 +903,16 @@ public class AI_Enemy01 : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 逐帧更新浮空坠落物理、抓取处决阶段、动画驱动状态机、位移旋转、指引箭头与中毒持续伤害。
+	/// </summary>
 	private void Update()
 	{
 		if (!life)
 		{
 			return;
 		}
+		// 浮空抛起与重力坠落结算：落地瞬间造成一次坠地伤害
 		if (risedrop)
 		{
 			mytransform.position += Vector3.up * f_risefactor * Time.deltaTime;
@@ -852,6 +941,7 @@ public class AI_Enemy01 : MonoBehaviour
 			}
 		}
 		behaviour_delay -= Time.deltaTime;
+		// monmovestat 状态值：-4 踢飞/死亡，-3 处决刺穿，-2 抓取压制，-1 受击倒地，0 起身，1 移动/待机，11 攻击前摇，12 攻击判定
 		if (grabed)
 		{
 			if (myanimation.IsPlaying("downforever"))
@@ -867,9 +957,9 @@ public class AI_Enemy01 : MonoBehaviour
 				{
 					hp = 0;
 					script_hpbar.Damaged(maxhp, hp, mytransform, hpbar_height, 0);
-					Transform transform = GameObject.Find("weapon_dummy").transform;
-					Quaternion dir = Quaternion.LookRotation(-transform.forward, new Vector3(0f, -1.3f, 1f));
-					script_monEf.CreatGrabBlood(transform.position + transform.forward * 0.01f, dir);
+					Transform weaponDummy = GameObject.Find("weapon_dummy").transform;
+					Quaternion bloodSprayRotation = Quaternion.LookRotation(-weaponDummy.forward, new Vector3(0f, -1.3f, 1f));
+					script_monEf.CreatGrabBlood(weaponDummy.position + weaponDummy.forward * 0.01f, bloodSprayRotation);
 					script_cam.Hitcam2(1f);
 					script_sound.SoundOn(3);
 				}
@@ -926,11 +1016,11 @@ public class AI_Enemy01 : MonoBehaviour
 			if (!impact)
 			{
 				impact = true;
-				Vector3 position = mytransform.position + Vector3.up * ef_weapon.localPosition.y;
+				Vector3 weaponEffectPos = mytransform.position + Vector3.up * ef_weapon.localPosition.y;
 				base.GetComponent<Rigidbody>().AddForce(mytransform.forward * dash);
 				if (clone_weapon == null)
 				{
-					clone_weapon = (Transform)Object.Instantiate(ef_weapon, position, mytransform.rotation);
+					clone_weapon = (Transform)Object.Instantiate(ef_weapon, weaponEffectPos, mytransform.rotation);
 					clone_weapon.GetComponent<WeaponDamage>().PressDamage(power);
 					if (attach_weaponEf)
 					{
@@ -939,7 +1029,7 @@ public class AI_Enemy01 : MonoBehaviour
 				}
 				else
 				{
-					clone_weapon.position = position;
+					clone_weapon.position = weaponEffectPos;
 					clone_weapon.rotation = mytransform.rotation;
 					clone_weapon.gameObject.SetActive(true);
 				}
@@ -966,20 +1056,22 @@ public class AI_Enemy01 : MonoBehaviour
 				mytransform.rotation = Quaternion.Lerp(mytransform.rotation, lookrotation, Time.deltaTime * 3f);
 			}
 		}
+		// 处于屏幕外且为波次残余怪物时，让指引箭头环绕玩家脚下指向怪物方位
 		if (lastmon && showme)
 		{
-			Vector3 vector = Vector3.Normalize(mytransform.position - cha1.position);
-			if (vector != Vector3.zero)
+			Vector3 arrowVector = Vector3.Normalize(mytransform.position - cha1.position);
+			if (arrowVector != Vector3.zero)
 			{
-				clone_arrow.rotation = Quaternion.LookRotation(vector);
+				clone_arrow.rotation = Quaternion.LookRotation(arrowVector);
 			}
-			vector = cha1.position + Vector3.up * 0.02f + vector * 0.3f;
-			clone_arrow.position = Vector3.Lerp(clone_arrow.position, vector, Time.deltaTime * 4f);
+			arrowVector = cha1.position + Vector3.up * 0.02f + arrowVector * 0.3f;
+			clone_arrow.position = Vector3.Lerp(clone_arrow.position, arrowVector, Time.deltaTime * 4f);
 		}
 		if (!poison)
 		{
 			return;
 		}
+		// 中毒持续扣血：通过比较剩余秒数的整数部分实现每秒结算一次毒伤
 		poison_delay -= Time.deltaTime;
 		if (poison_delay < 0f)
 		{

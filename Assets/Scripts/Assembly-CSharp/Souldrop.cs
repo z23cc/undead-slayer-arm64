@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 怪物击杀后掉落的灵魂球特效：激活后先向上弹出，1 秒后开启拾取碰撞并持续转向追向玩家，碰触玩家层（Layer 15）或超时后回收到对象池外。
+/// </summary>
 public class Souldrop : MonoBehaviour
 {
 	private Transform cha1;
@@ -37,6 +40,7 @@ public class Souldrop : MonoBehaviour
 
 	private void OnTriggerEnter(Collider other)
 	{
+		// Layer 15 为玩家受击/拾取碰撞层：吸附到玩家位置并延迟 0.5 秒回收
 		if (other.gameObject.layer == 15)
 		{
 			mytransform.position = cha1.position;
@@ -46,6 +50,7 @@ public class Souldrop : MonoBehaviour
 		}
 	}
 
+	/// <summary>失活灵魂球并将其移至场景外暂存坐标等待复用。</summary>
 	public void Finish()
 	{
 		base.gameObject.SetActive(false);

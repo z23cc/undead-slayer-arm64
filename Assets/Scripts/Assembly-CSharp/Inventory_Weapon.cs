@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 关卡结算后的装备奖励（武器/防具）领取、背包槽位对比、出售及曲玉扩格界面控制器。
+/// </summary>
 public class Inventory_Weapon : MonoBehaviour
 {
 	private bool popupOn;
@@ -160,50 +163,68 @@ public class Inventory_Weapon : MonoBehaviour
 
 	private int[] weapon_plusup = new int[26];
 
+	/// <summary>
+	/// 初始化当前关卡、难度、语言与结算界面引用。
+	/// </summary>
 	private void Awake()
 	{
 		cur_stage_index = Crypto.Load_int_key("cur_stage_index");
 		script_ui = GameObject.FindWithTag("ui").GetComponent<UI_result>();
 		language = PlayerPrefs.GetInt("language");
 		script_name = GetComponent<Language_Costume>();
-		cur_difficulty = Crypto.Load_int_key("n14");
+		cur_difficulty = Crypto.Load_int_key(SaveKeys.CurrentDifficulty);
 	}
 
+	/// <summary>
+	/// 加载武器背包存档、已开启槽位数及底部槽位图标缓存。
+	/// </summary>
 	private void Start_Weapon()
 	{
 		script_weaponstat = GetComponent<WeaponStat>();
-		cur_item = Crypto.Load_int_key("n44");
-		slot_item = Crypto.Load_int_key("n03");
-		item_seed = PlayerPrefsX.GetIntArray("n41");
-		weapon_plusup = PlayerPrefsX.GetIntArray("n19");
+		cur_item = Crypto.Load_int_key(SaveKeys.EquippedWeaponSlotIndex);
+		slot_item = Crypto.Load_int_key(SaveKeys.WeaponSlotCount);
+		item_seed = PlayerPrefsX.GetIntArray(SaveKeys.WeaponSeeds);
+		weapon_plusup = PlayerPrefsX.GetIntArray(SaveKeys.WeaponEnhanceLevels);
 		for (int i = 0; i < slot_item; i++)
 		{
 			bottom_icon[i] = script_weaponstat.IconImage_Only(item_seed[i]);
 		}
 	}
 
+	/// <summary>
+	/// 加载防具背包存档、已开启槽位数及底部槽位图标缓存。
+	/// </summary>
 	private void Start_Armor()
 	{
-		cur_item = Crypto.Load_int_key("n05");
-		slot_item = Crypto.Load_int_key("n42");
-		item_seed = PlayerPrefsX.GetIntArray("n45");
+		cur_item = Crypto.Load_int_key(SaveKeys.EquippedArmorSlotIndex);
+		slot_item = Crypto.Load_int_key(SaveKeys.ArmorSlotCount);
+		item_seed = PlayerPrefsX.GetIntArray(SaveKeys.ArmorSeeds);
 		for (int i = 0; i < slot_item; i++)
 		{
 			bottom_icon[i] = item_seed[i] % 100;
 		}
 	}
 
+	/// <summary>
+	/// 恢复结算装备界面的 OnGUI 绘制（如从充值商店返回后调用）。
+	/// </summary>
 	public void EnableGUI()
 	{
 		stopgui = false;
 	}
 
+	/// <summary>
+	/// 启动定时提示倒计时，倒计时归零后自动关闭短提示弹窗。
+	/// </summary>
 	public void Delay(float t)
 	{
 		b_delay = true;
 		f_delay = t;
 	}
 
+	/// <summary>
+	/// 驱动底部背包栏入场/离场位移动画、新装备图标闪烁及提示延迟计时。
+	/// </summary>
 	private void Update()
 	{
 		if (b_delay)
@@ -266,21 +287,28 @@ public class Inventory_Weapon : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 解析防具编码种子并填充选中槽位防具的属性与出售价格。
+	/// </summary>
 	public void SetUpArmor(int _index)
 	{
+		// 防具种子十进制位编码：[万位+: 防御加成][千位: 特殊词条][百位: 占位标志 1][十/个位: 外观索引]
 		selequip_index = _index % 100;
 		_index /= 100;
-		int[] array = new int[2];
+		int[] seedDigits = new int[2];
 		for (int i = 0; i < 2; i++)
 		{
-			array[i] = _index % 10;
+			seedDigits[i] = _index % 10;
 			_index /= 10;
 		}
-		selequip_special = array[1];
+		selequip_special = seedDigits[1];
 		selequip_hp = _index;
 		sellcost_sel = selequip_hp * 5;
 	}
 
+	/// <summary>
+	/// 解析武器编码种子并叠加选中槽位的强化攻击加成，计算出售价格。
+	/// </summary>
 	public void SetUpWeapon(int _index)
 	{
 		script_weaponstat.SetStat(_index);
@@ -295,24 +323,34 @@ public class Inventory_Weapon : MonoBehaviour
 		sellcost_sel = (int)(((float)selweapon_index + (float)selweapon_grade * 0.1f) * 10f);
 	}
 
+	/// <summary>
+	/// 生成通关防具奖励并编码写入待领取种子，打开结算领取界面。
+	/// </summary>
 	public void GetArmor(int _index)
 	{
+		// rewardkind = 2 表示防具奖励
 		rewardkind = 2;
 		Start_Armor();
 		getequip_hp = (int)((float)(cur_stage_index + 1) * 0.4f + (float)Random.Range(0, 2) + (float)getitem_grade);
 		getequip_index = Random.Range(1, 7);
+		// 按防具种子十进制格式组装：防御*10000 + 词条*1000 + 占位100 + 外观索引
 		getitem_seed = getequip_index + 100 + getequip_special * 1000 + getequip_hp * 10000;
 		getitem = true;
 		script_ui.OpenShop();
 		sellcost_get = getequip_hp * 5;
 	}
 
+	/// <summary>
+	/// 按当前关卡难度抽取武器星级并组装随机属性种子，打开结算领取界面。
+	/// </summary>
 	public void GetWeapon(int _index)
 	{
+		// rewardkind = 1 表示武器奖励
 		rewardkind = 1;
 		Start_Weapon();
 		getweapon_index = _index;
 		getitem_grade = Random.Range(0, 1000);
+		// 按关卡难度（0=普通，1=困难，2=最高难度）将 0~999 随机值映射为 1~4 星品级
 		switch (cur_difficulty)
 		{
 		case 0:
@@ -370,8 +408,9 @@ public class Inventory_Weapon : MonoBehaviour
 			}
 			break;
 		}
-		int num = Random.Range(10, 9987) + (getitem_grade - 1) * 3 + Random.Range(0, 4);
-		getitem_seed = getweapon_index * 1000000 + getitem_grade * 10000 + num;
+		// 武器种子编码：[百万位+: 武器表索引][十万位: 强化次数(新掉落为0)][万位: 星级][低4位: 攻/速/词条随机因子]
+		int statSeedDigits = Random.Range(10, 9987) + (getitem_grade - 1) * 3 + Random.Range(0, 4);
+		getitem_seed = getweapon_index * 1000000 + getitem_grade * 10000 + statSeedDigits;
 		script_weaponstat.SetStat(getitem_seed);
 		getweapon_meshkind = script_weaponstat.weapon_meshkind;
 		getitem_grade = script_weaponstat.weapon_grade;
@@ -387,6 +426,9 @@ public class Inventory_Weapon : MonoBehaviour
 		script_ui.OpenShop();
 	}
 
+	/// <summary>
+	/// 绘制新装备奖励卡、背包对比详情卡、底部 6 格背包栏及出售/扩格/立刻装备等确认弹窗。
+	/// </summary>
 	private void OnGUI()
 	{
 		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));
@@ -442,12 +484,13 @@ public class Inventory_Weapon : MonoBehaviour
 			}
 			else if (GUI.Button(Crypto.Rect2(posX + 174f, posY + 90, 64f, 32f), Language.intxt[language, 45], bt_yesno))
 			{
+				// 查找首个空闲背包槽位
 				_getslot = -1;
-				for (int l = 0; l < slot_item; l++)
+				for (int searchSlotIndex = 0; searchSlotIndex < slot_item; searchSlotIndex++)
 				{
-					if (item_seed[l] == 0)
+					if (item_seed[searchSlotIndex] == 0)
 					{
-						_getslot = l;
+						_getslot = searchSlotIndex;
 						break;
 					}
 				}
@@ -456,12 +499,12 @@ public class Inventory_Weapon : MonoBehaviour
 					item_seed[_getslot] = getitem_seed;
 					if (rewardkind == 1)
 					{
-						PlayerPrefsX.SetIntArray("n41", item_seed);
+						PlayerPrefsX.SetIntArray(SaveKeys.WeaponSeeds, item_seed);
 						bottom_icon[_getslot] = script_weaponstat.IconImage_Only(item_seed[_getslot]);
 					}
 					else
 					{
-						PlayerPrefsX.SetIntArray("n45", item_seed);
+						PlayerPrefsX.SetIntArray(SaveKeys.ArmorSeeds, item_seed);
 						bottom_icon[_getslot] = item_seed[_getslot] % 100;
 					}
 					confirm = 7;
@@ -501,9 +544,9 @@ public class Inventory_Weapon : MonoBehaviour
 				{
 					GUI.DrawTexture(Crypto.Rect2(posX2 + 24, posY2 + 33 + m * 20, 140f, 16f), titlebase);
 				}
-				for (int n = 0; n < selweapon_grade; n++)
+				for (int starIndex = 0; starIndex < selweapon_grade; starIndex++)
 				{
-					GUI.DrawTexture(Crypto.Rect2(posX2 - selweapon_grade * 7 + 36 + n * 14, posY2 + 99, 16f, 16f), star_grade);
+					GUI.DrawTexture(Crypto.Rect2(posX2 - selweapon_grade * 7 + 36 + starIndex * 14, posY2 + 99, 16f, 16f), star_grade);
 				}
 				GUI.Label(Crypto.Rect2(posX2 + 30, posY2 + 33, 128f, 16f), Language.intxt[language, 141] + "   " + selweapon_minatk + " - " + selweapon_maxatk, "txt12_0");
 				GUI.Label(Crypto.Rect2(posX2 + 30, posY2 + 53, 128f, 16f), Language.intxt[language, 153] + "   " + (selweapon_spd * 100f).ToString("F1"), "txt12_0");
@@ -512,9 +555,9 @@ public class Inventory_Weapon : MonoBehaviour
 			else
 			{
 				GUI.Label(Crypto.Rect2(posX2 + 26, posY2 + 10, 128f, 16f), script_name.txt_cos[language, selequip_index + 1], "txt12_w");
-				for (int num = 0; num < 2; num++)
+				for (int armorRowIndex = 0; armorRowIndex < 2; armorRowIndex++)
 				{
-					GUI.DrawTexture(Crypto.Rect2(posX2 + 24, posY2 + 33 + num * 20, 140f, 16f), titlebase);
+					GUI.DrawTexture(Crypto.Rect2(posX2 + 24, posY2 + 33 + armorRowIndex * 20, 140f, 16f), titlebase);
 				}
 				GUI.Label(Crypto.Rect2(posX2 + 30, posY2 + 33, 128f, 16f), Language.intxt[language, 142] + " + " + selequip_hp, "txt12_0");
 				GUI.Label(Crypto.Rect2(posX2 + 30, posY2 + 53, 128f, 16f), script_name.txt_cos[language, selequip_special + 21], "txt12_0");
@@ -537,17 +580,17 @@ public class Inventory_Weapon : MonoBehaviour
 				selectslot = -1;
 			}
 		}
-		for (int num2 = 0; num2 < 6; num2++)
+		for (int slotIndex = 0; slotIndex < 6; slotIndex++)
 		{
-			if (GUI.Button(Crypto.Rect2(num2 * 76 + 18, icon_posY, 64f, 64f), string.Empty, bt_equip))
+			if (GUI.Button(Crypto.Rect2(slotIndex * 76 + 18, icon_posY, 64f, 64f), string.Empty, bt_equip))
 			{
-				if (num2 >= slot_item)
+				if (slotIndex >= slot_item)
 				{
 					confirm = 3;
 				}
-				else if (item_seed[num2] > 0 && selectslot != num2)
+				else if (item_seed[slotIndex] > 0 && selectslot != slotIndex)
 				{
-					selectslot = num2;
+					selectslot = slotIndex;
 					if (rewardkind == 1)
 					{
 						SetUpWeapon(item_seed[selectslot]);
@@ -559,24 +602,24 @@ public class Inventory_Weapon : MonoBehaviour
 					popupOn = true;
 				}
 			}
-			if (item_seed[num2] > 0)
+			if (item_seed[slotIndex] > 0)
 			{
 				if (rewardkind == 1)
 				{
-					GUI.DrawTexture(Crypto.Rect2(num2 * 76 + 18, icon_posY, 64f, 64f), weaponicon[bottom_icon[num2]]);
+					GUI.DrawTexture(Crypto.Rect2(slotIndex * 76 + 18, icon_posY, 64f, 64f), weaponicon[bottom_icon[slotIndex]]);
 				}
 				else
 				{
-					GUI.DrawTexture(Crypto.Rect2(num2 * 76 + 18, icon_posY, 64f, 64f), armoricon[bottom_icon[num2]]);
+					GUI.DrawTexture(Crypto.Rect2(slotIndex * 76 + 18, icon_posY, 64f, 64f), armoricon[bottom_icon[slotIndex]]);
 				}
 			}
-			else if (num2 >= slot_item)
+			else if (slotIndex >= slot_item)
 			{
-				GUI.DrawTexture(Crypto.Rect2(num2 * 76 + 18, icon_posY, 64f, 64f), icon_lock);
+				GUI.DrawTexture(Crypto.Rect2(slotIndex * 76 + 18, icon_posY, 64f, 64f), icon_lock);
 			}
-			if (num2 == cur_item && nextdelay > 0f)
+			if (slotIndex == cur_item && nextdelay > 0f)
 			{
-				GUI.Label(Crypto.Rect2(num2 * 76 + 18, icon_posY - 16f, 64f, 16f), Language.intxt[language, 89], "txt12_w");
+				GUI.Label(Crypto.Rect2(slotIndex * 76 + 18, icon_posY - 16f, 64f, 16f), Language.intxt[language, 89], "txt12_w");
 			}
 		}
 		if (selectslot != -1)
@@ -588,6 +631,7 @@ public class Inventory_Weapon : MonoBehaviour
 			return;
 		}
 		GUI.enabled = true;
+		// 弹窗状态机：1=出售确认，2=背包满提示扩格，3=消耗3曲玉解锁槽位，4=曲玉不足，5=不可出售已装备，6=背包满且达上限，7=是否立即装备
 		if (confirm == 1)
 		{
 			GUI.DrawTexture(Crypto.Rect2(112f, 90f, 256f, 128f), pop_blank2);
@@ -603,7 +647,7 @@ public class Inventory_Weapon : MonoBehaviour
 			}
 			if (GUI.Button(Crypto.Rect2(170f, 180f, 64f, 32f), Language.intxt[language, 1], bt_yesno))
 			{
-				int num3 = Crypto.Load_int_key("n17");
+				int coinBalance = Crypto.Load_int_key(SaveKeys.Coin);
 				if (selectslot == -1)
 				{
 					nextstart = true;
@@ -612,12 +656,12 @@ public class Inventory_Weapon : MonoBehaviour
 					if (rewardkind == 1)
 					{
 						Crypto.Property_change((int)(((float)getweapon_index + (float)getitem_grade * 0.1f) * 10f), false);
-						num3 += (int)(((float)getweapon_index + (float)getitem_grade * 0.1f) * 10f);
+						coinBalance += (int)(((float)getweapon_index + (float)getitem_grade * 0.1f) * 10f);
 					}
 					else
 					{
 						Crypto.Property_change(getequip_hp * 5, false);
-						num3 += getequip_hp * 5;
+						coinBalance += getequip_hp * 5;
 					}
 				}
 				else
@@ -626,21 +670,21 @@ public class Inventory_Weapon : MonoBehaviour
 					if (rewardkind == 1)
 					{
 						Crypto.Property_change((int)(((float)selweapon_index + (float)selweapon_grade * 0.1f) * 10f), false);
-						num3 += (int)(((float)selweapon_index + (float)selweapon_grade * 0.1f) * 10f);
+						coinBalance += (int)(((float)selweapon_index + (float)selweapon_grade * 0.1f) * 10f);
 						weapon_plusup[selectslot] = 0;
-						PlayerPrefsX.SetIntArray("n41", item_seed);
-						PlayerPrefsX.SetIntArray("n19", weapon_plusup);
+						PlayerPrefsX.SetIntArray(SaveKeys.WeaponSeeds, item_seed);
+						PlayerPrefsX.SetIntArray(SaveKeys.WeaponEnhanceLevels, weapon_plusup);
 					}
 					else
 					{
 						Crypto.Property_change(selequip_hp * 5, false);
-						num3 += selequip_hp * 5;
-						PlayerPrefsX.SetIntArray("n45", item_seed);
+						coinBalance += selequip_hp * 5;
+						PlayerPrefsX.SetIntArray(SaveKeys.ArmorSeeds, item_seed);
 					}
 					popupOn = false;
 				}
 				confirm = 0;
-				script_ui.AmountCoin(num3);
+				script_ui.AmountCoin(coinBalance);
 			}
 			else if (GUI.Button(Crypto.Rect2(240f, 180f, 64f, 32f), Language.intxt[language, 2], bt_yesno))
 			{
@@ -679,25 +723,25 @@ public class Inventory_Weapon : MonoBehaviour
 			}
 			if (GUI.Button(Crypto.Rect2(170f, 180f, 64f, 32f), Language.intxt[language, 1], bt_yesno))
 			{
-				int num4 = Crypto.Load_int_key("n24");
+				int jadeBalance = Crypto.Load_int_key(SaveKeys.Jade);
 				confirm = 0;
-				if (num4 >= 3)
+				if (jadeBalance >= 3)
 				{
 					if (Crypto.Property_change(-3, true))
 					{
-						num4 -= 3;
+						jadeBalance -= 3;
 						slot_item = Mathf.Min(6, slot_item + 1);
 						if (rewardkind == 1)
 						{
-							Crypto.Save_int_key("n03", slot_item);
+							Crypto.Save_int_key(SaveKeys.WeaponSlotCount, slot_item);
 							PurchaseLog.LogOn(Language.intxt[language, 234] + " (3)\t" + Language.intxt[language, 235]);
 						}
 						else
 						{
-							Crypto.Save_int_key("n42", slot_item);
+							Crypto.Save_int_key(SaveKeys.ArmorSlotCount, slot_item);
 							PurchaseLog.LogOn(Language.intxt[language, 234] + " (3)\t" + Language.intxt[language, 198]);
 						}
-						script_ui.AmountJade(num4);
+						script_ui.AmountJade(jadeBalance);
 					}
 				}
 				else
@@ -756,19 +800,20 @@ public class Inventory_Weapon : MonoBehaviour
 				cur_item = _getslot;
 				if (rewardkind == 1)
 				{
-					Crypto.Save_int_key("n44", cur_item);
-					Crypto.Save_int_key("n34", getweapon_meshkind + getweapon_kind * 100);
-					Crypto.Save_int_key("n31", getweapon_maxatk);
-					Crypto.Save_int_key("n04", getweapon_minatk);
-					Crypto.Save_int_key("n35", (int)(getweapon_spd * 100f));
-					int num5 = Mathf.Min(getitem_grade, 3);
-					Crypto.Save_int_key("n38", num5 * 10 + getweapon_special);
+					Crypto.Save_int_key(SaveKeys.EquippedWeaponSlotIndex, cur_item);
+					Crypto.Save_int_key(SaveKeys.EquippedWeaponKindAndMesh, getweapon_meshkind + getweapon_kind * 100);
+					Crypto.Save_int_key(SaveKeys.EquippedWeaponMaxAtk, getweapon_maxatk);
+					Crypto.Save_int_key(SaveKeys.EquippedWeaponMinAtk, getweapon_minatk);
+					Crypto.Save_int_key(SaveKeys.EquippedWeaponAtkSpeedX100, (int)(getweapon_spd * 100f));
+					// 装备品级写入战斗存档时普通武器上限截断为 3（十位为品级，个位为特效编号）
+					int cappedGrade = Mathf.Min(getitem_grade, 3);
+					Crypto.Save_int_key(SaveKeys.EquippedWeaponGradeAndSpecial, cappedGrade * 10 + getweapon_special);
 					GameObject.Find("dummy_weapon").GetComponent<Cha_Weapon>().SetStageWeapon();
 				}
 				else
 				{
-					Crypto.Save_int_key("n05", cur_item);
-					Crypto.Save_int_key("n43", getequip_index);
+					Crypto.Save_int_key(SaveKeys.EquippedArmorSlotIndex, cur_item);
+					Crypto.Save_int_key(SaveKeys.EquippedArmorAppearanceIndex, getequip_index);
 					GameObject.FindWithTag("Player").GetComponent<Cha_Costume>().Costume(getequip_index);
 				}
 				confirm = 0;

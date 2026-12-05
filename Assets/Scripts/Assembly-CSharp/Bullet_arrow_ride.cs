@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 骑乘关卡敌方箭矢投射物组件，沿正前方直线飞行并在命中玩家子碰撞体时隐藏回池并触发受击逻辑。
+/// </summary>
 public class Bullet_arrow_ride : MonoBehaviour
 {
 	public float bullet_speed;
@@ -21,6 +24,9 @@ public class Bullet_arrow_ride : MonoBehaviour
 		script_cha = cha1.GetComponent<Cha_Control_ride_cha>();
 	}
 
+	/// <summary>
+	/// 命中玩家节点或其子节点时回收箭矢并通知骑乘角色控制器受击。
+	/// </summary>
 	private void OnTriggerEnter(Collider other)
 	{
 		if (other.transform.IsChildOf(cha1))

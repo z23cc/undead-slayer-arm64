@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 通用 UV 序列帧动画特效组件：支持循环或单次播完自动隐藏，并可在到达指定命中帧（<c>impact</c>）后自动开启触发碰撞体。
+/// </summary>
 public class Ef_ani_loop : MonoBehaviour
 {
 	public int uvAnimationTileX = 4;
@@ -62,6 +65,7 @@ public class Ef_ani_loop : MonoBehaviour
 		}
 	}
 
+	/// <summary>逐帧推进 UV 序列帧并在命中帧开启触发碰撞体，非循环模式下播完后失活回收。</summary>
 	private void Update()
 	{
 		if (!myrenderer.enabled)

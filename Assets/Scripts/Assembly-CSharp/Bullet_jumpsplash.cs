@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 跳跃落地冲击波/水花特效与判定控制器：启用时前移 postune，随后横向扩张、纵向压扁并淡出 _TintColor；Y 缩放低于 4 关闭碰撞，低于 1 直接失活。
+/// </summary>
 public class Bullet_jumpsplash : MonoBehaviour
 {
 	private Transform mytransform;
@@ -37,6 +40,7 @@ public class Bullet_jumpsplash : MonoBehaviour
 
 	private void Update()
 	{
+		// 按 growVector=(0.8, -2, 0.8) 横向扩散并纵向压扁，同时淡出颜色透明度
 		mytransform.localScale += growVector * Time.deltaTime * 7f;
 		if (mytransform.localScale.y < 1f)
 		{

@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 攻城战车单位控制器，负责沿前方推进、受击硬直与损毁回收，以及抵达城门后持续撞击主城。
+/// </summary>
 public class Tank : MonoBehaviour
 {
 	private Hp_bar script_hpbar;
@@ -44,6 +47,9 @@ public class Tank : MonoBehaviour
 
 	private Cam_Move script_cam;
 
+	/// <summary>
+	/// 按当前关卡索引初始化攻城车生命值、起始位置与头顶血条。
+	/// </summary>
 	private void Awake()
 	{
 		cur_stage_index = (short)Crypto.Load_int_key("cur_stage_index");
@@ -74,6 +80,9 @@ public class Tank : MonoBehaviour
 		script_cam = Camera.main.GetComponent<Cam_Move>();
 	}
 
+	/// <summary>
+	/// 处理受击伤害（通过 _damageVector.y 传入伤害值），血量归零时生成损毁特效并隐藏复位以供复用。
+	/// </summary>
 	public void Damaged(Vector3 _damageVector)
 	{
 		if (!life || super)
@@ -110,12 +119,18 @@ public class Tank : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 加速推进（用于全清障碍后快速冲向城门）。
+	/// </summary>
 	public void HurryUp()
 	{
 		movespeed = 0.5f;
 		myanimation["tank_run"].speed = 2f;
 	}
 
+	/// <summary>
+	/// 攻城动画事件回调：对主城造成撞击伤害并触发震屏与撞击音效。
+	/// </summary>
 	public void AttakCastle()
 	{
 		if (!script_castle.TankDamage())
@@ -126,6 +141,9 @@ public class Tank : MonoBehaviour
 		base.GetComponent<AudioSource>().PlayOneShot(snd_hit);
 	}
 
+	/// <summary>
+	/// 每帧更新受击硬直恢复、向前推进与抵达城门（z &gt; 9.25）后的攻城状态切换。
+	/// </summary>
 	private void Update()
 	{
 		if (!life)
@@ -147,6 +165,7 @@ public class Tank : MonoBehaviour
 		}
 		else if (!stophit)
 		{
+			// 到达城门坐标阈值后切换为撞城攻击动画
 			if (mytransform.position.z > 9.25f)
 			{
 				myanimation.Play("tank_attack");

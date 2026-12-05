@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 召唤武将“典韦”技能实体控制器，负责围绕玩家随机巡游、发现敌人触发范围攻击并在累计 12 次攻击后退场。
+/// </summary>
 public class Junwui : MonoBehaviour
 {
 	private Transform mytransform;
@@ -32,6 +35,9 @@ public class Junwui : MonoBehaviour
 
 	public AudioClip snd_attack;
 
+	/// <summary>
+	/// 缓存组件并配置出场、攻击、待机与退场动画的播放速率和分层。
+	/// </summary>
 	private void Awake()
 	{
 		mytransform = base.transform;
@@ -63,12 +69,18 @@ public class Junwui : MonoBehaviour
 		attack_count = 0;
 	}
 
+	/// <summary>
+	/// 定时在玩家周围随机选取地面巡游目标点。
+	/// </summary>
 	public void SetRndPosition()
 	{
 		rndpos = Random.onUnitSphere * 0.4f + cha1.position;
 		rndpos[1] = 0f;
 	}
 
+	/// <summary>
+	/// 检测到敌人（layer 8）进入触发范围时，转向敌人并播放攻击动画。
+	/// </summary>
 	private void OnTriggerEnter(Collider other)
 	{
 		if (!attack_start && other.gameObject.layer == 8)
@@ -79,11 +91,17 @@ public class Junwui : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 设置典韦范围攻击的伤害值。
+	/// </summary>
 	public void SetDamage(float _damage)
 	{
 		power = _damage;
 	}
 
+	/// <summary>
+	/// 攻击动画事件回调：释放溅射冲击特效并累计攻击次数，满 12 次后排队播放退场动画。
+	/// </summary>
 	private void Attack()
 	{
 		base.GetComponent<AudioSource>().clip = snd_attack;
@@ -91,6 +109,7 @@ public class Junwui : MonoBehaviour
 		if (c_splash == null)
 		{
 			c_splash = (Transform)Object.Instantiate(ef_splash, mytransform.position, mytransform.rotation);
+			// 通过刚体 mass 字段向受击方传递技能伤害
 			c_splash.GetComponent<Rigidbody>().mass = power;
 		}
 		else
@@ -109,6 +128,9 @@ public class Junwui : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 按当前播放的动画阶段驱动退场缩放消失、出场锁定、攻击转向或待机巡游逻辑。
+	/// </summary>
 	private void Update()
 	{
 		if (myanimation.IsPlaying("junwui_finish"))

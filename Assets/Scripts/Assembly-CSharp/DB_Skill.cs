@@ -1,11 +1,20 @@
 using UnityEngine;
 
+/// <summary>
+/// 主角主动技能静态数值表，包含 20 个技能在 5 个强化等级（0~4 级）下的解锁等级、伤害/持续数值、冷却时间、学习/升级费用、灵魂石消耗与施法动作类型。
+/// </summary>
 public class DB_Skill : MonoBehaviour
 {
+	/// <summary>
+	/// 技能配置二维数组：[技能编号 0~19, 技能等级 0~4]。
+	/// 字段约定：_txtkind（0=伤害倍率%，1=增益持续秒数，2=即死概率%）；_pricekind（0=金币，1=曲玉）；_kind（施法前摇动作类型 1~4）。
+	/// </summary>
 	public skillset[,] ss = new skillset[20, 5];
 
+	/// <summary>初始化全部 20 个主角技能 × 5 个强化等级的静态配置数据。</summary>
 	private void Awake()
 	{
+		// 技能 0：闪钢剑（Sword Wave）— Lv1 解锁，金币强化，1 灵魂石，动作 1
 		ss[0, 0]._requireLV = 1;
 		ss[0, 0]._txtkind = 0;
 		ss[0, 0]._attackpoint = 120;
@@ -56,6 +65,7 @@ public class DB_Skill : MonoBehaviour
 		ss[0, 4]._name = 101;
 		ss[0, 4]._info = 121;
 		ss[0, 4]._kind = 1;
+		// 技能 1：破裂剑（Shockwave）— Lv3 解锁，金币强化，1 灵魂石，动作 1
 		ss[1, 0]._requireLV = 3;
 		ss[1, 0]._txtkind = 0;
 		ss[1, 0]._attackpoint = 140;
@@ -106,6 +116,7 @@ public class DB_Skill : MonoBehaviour
 		ss[1, 4]._name = 105;
 		ss[1, 4]._info = 125;
 		ss[1, 4]._kind = 1;
+		// 技能 2：回转斩（Spinning Slash）— Lv5 解锁，金币强化，2 灵魂石，动作 1
 		ss[2, 0]._requireLV = 5;
 		ss[2, 0]._txtkind = 0;
 		ss[2, 0]._attackpoint = 65;
@@ -156,6 +167,7 @@ public class DB_Skill : MonoBehaviour
 		ss[2, 4]._name = 103;
 		ss[2, 4]._info = 123;
 		ss[2, 4]._kind = 1;
+		// 技能 3：金刚护体（Defensive Stance）— Lv1 解锁，曲玉强化，2 灵魂石，动作 2，持续秒数型
 		ss[3, 0]._requireLV = 1;
 		ss[3, 0]._txtkind = 1;
 		ss[3, 0]._attackpoint = 8;
@@ -206,6 +218,7 @@ public class DB_Skill : MonoBehaviour
 		ss[3, 4]._name = 110;
 		ss[3, 4]._info = 130;
 		ss[3, 4]._kind = 2;
+		// 技能 4：无影岛（Shadow Blade）— Lv7 解锁，金币强化，2 灵魂石，动作 1
 		ss[4, 0]._requireLV = 7;
 		ss[4, 0]._txtkind = 0;
 		ss[4, 0]._attackpoint = 70;
@@ -256,6 +269,7 @@ public class DB_Skill : MonoBehaviour
 		ss[4, 4]._name = 102;
 		ss[4, 4]._info = 122;
 		ss[4, 4]._kind = 1;
+		// 技能 5：转魂斩（Charging Slash）— Lv9 解锁，金币强化，2 灵魂石，动作 1
 		ss[5, 0]._requireLV = 9;
 		ss[5, 0]._txtkind = 0;
 		ss[5, 0]._attackpoint = 160;
@@ -306,6 +320,7 @@ public class DB_Skill : MonoBehaviour
 		ss[5, 4]._name = 108;
 		ss[5, 4]._info = 128;
 		ss[5, 4]._kind = 1;
+		// 技能 6：冰雅七巧（Icicle Shards）— Lv11 解锁，金币强化，2 灵魂石，动作 2
 		ss[6, 0]._requireLV = 11;
 		ss[6, 0]._txtkind = 0;
 		ss[6, 0]._attackpoint = 110;
@@ -356,6 +371,7 @@ public class DB_Skill : MonoBehaviour
 		ss[6, 4]._name = 104;
 		ss[6, 4]._info = 124;
 		ss[6, 4]._kind = 2;
+		// 技能 7：贵人花（Aggression）— Lv1 解锁，曲玉强化，2 灵魂石，动作 2，持续秒数型
 		ss[7, 0]._requireLV = 1;
 		ss[7, 0]._txtkind = 1;
 		ss[7, 0]._attackpoint = 6;
@@ -406,6 +422,7 @@ public class DB_Skill : MonoBehaviour
 		ss[7, 4]._name = 109;
 		ss[7, 4]._info = 129;
 		ss[7, 4]._kind = 2;
+		// 技能 8：毒雾剑（Poison Cloud）— Lv13 解锁，金币强化，3 灵魂石，动作 3
 		ss[8, 0]._requireLV = 13;
 		ss[8, 0]._txtkind = 0;
 		ss[8, 0]._attackpoint = 5;
@@ -456,6 +473,7 @@ public class DB_Skill : MonoBehaviour
 		ss[8, 4]._name = 112;
 		ss[8, 4]._info = 132;
 		ss[8, 4]._kind = 3;
+		// 技能 9：冰白镜匠（Quivering Palm）— Lv15 解锁，金币强化，3 灵魂石，动作 3，即死概率型
 		ss[9, 0]._requireLV = 15;
 		ss[9, 0]._txtkind = 2;
 		ss[9, 0]._attackpoint = 50;
@@ -506,6 +524,7 @@ public class DB_Skill : MonoBehaviour
 		ss[9, 4]._name = 113;
 		ss[9, 4]._info = 133;
 		ss[9, 4]._kind = 3;
+		// 技能 10：魔刀斩（Vacuum Sword）— Lv17 解锁，金币强化，3 灵魂石，动作 1
 		ss[10, 0]._requireLV = 17;
 		ss[10, 0]._txtkind = 0;
 		ss[10, 0]._attackpoint = 230;
@@ -556,6 +575,7 @@ public class DB_Skill : MonoBehaviour
 		ss[10, 4]._name = 106;
 		ss[10, 4]._info = 126;
 		ss[10, 4]._kind = 1;
+		// 技能 11：超裂地狱（Hellfire）— Lv19 解锁，金币强化，3 灵魂石，动作 4
 		ss[11, 0]._requireLV = 19;
 		ss[11, 0]._txtkind = 0;
 		ss[11, 0]._attackpoint = 190;
@@ -606,6 +626,7 @@ public class DB_Skill : MonoBehaviour
 		ss[11, 4]._name = 107;
 		ss[11, 4]._info = 127;
 		ss[11, 4]._kind = 4;
+		// 技能 12：神奇之剑（Teleport Attack）— Lv1 解锁，曲玉强化，4 灵魂石，动作 1
 		ss[12, 0]._requireLV = 1;
 		ss[12, 0]._txtkind = 0;
 		ss[12, 0]._attackpoint = 110;
@@ -656,6 +677,7 @@ public class DB_Skill : MonoBehaviour
 		ss[12, 4]._name = 111;
 		ss[12, 4]._info = 131;
 		ss[12, 4]._kind = 1;
+		// 技能 13：贵将典韦（Summon Dian Wei）— Lv1 解锁，曲玉强化，4 灵魂石，动作 2
 		ss[13, 0]._requireLV = 1;
 		ss[13, 0]._txtkind = 0;
 		ss[13, 0]._attackpoint = 110;
@@ -706,6 +728,7 @@ public class DB_Skill : MonoBehaviour
 		ss[13, 4]._name = 115;
 		ss[13, 4]._info = 135;
 		ss[13, 4]._kind = 2;
+		// 技能 14：水龙周瑜（Summon Zhou Yu）— Lv1 解锁，曲玉强化，4 灵魂石，动作 3
 		ss[14, 0]._requireLV = 1;
 		ss[14, 0]._txtkind = 0;
 		ss[14, 0]._attackpoint = 140;
@@ -756,6 +779,7 @@ public class DB_Skill : MonoBehaviour
 		ss[14, 4]._name = 116;
 		ss[14, 4]._info = 136;
 		ss[14, 4]._kind = 3;
+		// 技能 15：极影貂蝉（Summon Diaochan）— Lv1 解锁，曲玉强化，4 灵魂石，动作 2
 		ss[15, 0]._requireLV = 1;
 		ss[15, 0]._txtkind = 0;
 		ss[15, 0]._attackpoint = 120;
@@ -806,6 +830,7 @@ public class DB_Skill : MonoBehaviour
 		ss[15, 4]._name = 114;
 		ss[15, 4]._info = 134;
 		ss[15, 4]._kind = 2;
+		// 技能 16：太平妖术（Tranquility）— Lv1 解锁，曲玉强化，5 灵魂石，动作 4
 		ss[16, 0]._requireLV = 1;
 		ss[16, 0]._txtkind = 0;
 		ss[16, 0]._attackpoint = 80;
@@ -856,6 +881,7 @@ public class DB_Skill : MonoBehaviour
 		ss[16, 4]._name = 117;
 		ss[16, 4]._info = 137;
 		ss[16, 4]._kind = 4;
+		// 技能 17：竹天枪（Bamboo Spears）— Lv1 解锁，曲玉强化，5 灵魂石，动作 4
 		ss[17, 0]._requireLV = 1;
 		ss[17, 0]._txtkind = 0;
 		ss[17, 0]._attackpoint = 400;
@@ -906,6 +932,7 @@ public class DB_Skill : MonoBehaviour
 		ss[17, 4]._name = 118;
 		ss[17, 4]._info = 138;
 		ss[17, 4]._kind = 4;
+		// 技能 18：天空雨剑（Rain of Swords）— Lv1 解锁，曲玉强化，5 灵魂石，动作 4
 		ss[18, 0]._requireLV = 1;
 		ss[18, 0]._txtkind = 0;
 		ss[18, 0]._attackpoint = 110;
@@ -956,6 +983,7 @@ public class DB_Skill : MonoBehaviour
 		ss[18, 4]._name = 119;
 		ss[18, 4]._info = 139;
 		ss[18, 4]._kind = 4;
+		// 技能 19：赤土之翼（Red Hare's Wings）— Lv1 解锁，曲玉强化，5 灵魂石，动作 2
 		ss[19, 0]._requireLV = 1;
 		ss[19, 0]._txtkind = 0;
 		ss[19, 0]._attackpoint = 420;

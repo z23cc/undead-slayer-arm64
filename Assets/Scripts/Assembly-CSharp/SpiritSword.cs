@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 灵剑（御剑）技能 1 阶控制器，在玩家周围逐一生成 7 把灵剑并按间隔自动锁定周围敌人依次齐射。
+/// </summary>
 public class SpiritSword : MonoBehaviour
 {
 	public Transform sword;
@@ -48,6 +51,9 @@ public class SpiritSword : MonoBehaviour
 		homing = false;
 	}
 
+	/// <summary>
+	/// 重置灵剑生成与发射计数状态。
+	/// </summary>
 	public void Init()
 	{
 		mycollider.enabled = false;
@@ -58,6 +64,9 @@ public class SpiritSword : MonoBehaviour
 		homing = false;
 	}
 
+	/// <summary>
+	/// 当新敌人（layer 8）进入索敌范围时发射下一把灵剑，7 把全部射出后隐藏自身。
+	/// </summary>
 	private void OnTriggerEnter(Collider other)
 	{
 		if (other.gameObject.layer == 8 && !homing && !(oldtarget == other.transform))
@@ -76,6 +85,9 @@ public class SpiritSword : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 每帧跟随玩家位置与朝向：先依次按 30° 扇形生成 7 把灵剑，再周期性开启索敌触发器发射。
+	/// </summary>
 	private void Update()
 	{
 		if (!creatfinish)
@@ -85,6 +97,7 @@ public class SpiritSword : MonoBehaviour
 				start_delay = 0f;
 				if (c_sword[creatindex] == null)
 				{
+					// 以 30° 间隔围绕玩家排列灵剑，并通过刚体 mass 传递攻击力
 					c_sword[creatindex] = (Transform)Object.Instantiate(sword, mytransform.position, Quaternion.Euler(0f, (float)(30 * creatindex) + mytransform.eulerAngles.y - 270f, 0f));
 					c_sword[creatindex].GetComponent<Rigidbody>().mass = power;
 					c_sword[creatindex].position += c_sword[creatindex].forward * 0.1f;
@@ -125,6 +138,7 @@ public class SpiritSword : MonoBehaviour
 		}
 		else
 		{
+			// 持续超过 1 秒未触发索敌时清空 oldtarget 并刷新碰撞体，允许再次锁定同一目标
 			start_delay -= Time.deltaTime;
 			if (start_delay < -2f)
 			{

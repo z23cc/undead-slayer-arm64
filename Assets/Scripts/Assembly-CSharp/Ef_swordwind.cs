@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 剑气波特效控制器：启用时同步激活前两个子特效，延迟 0.8 秒后显现并沿前方推进同时收缩 Z 轴缩放直至归位隐藏。
+/// </summary>
 public class Ef_swordwind : MonoBehaviour
 {
 	private bool movestart;
@@ -24,6 +27,7 @@ public class Ef_swordwind : MonoBehaviour
 		myrenderer.enabled = false;
 	}
 
+	/// <summary>激活时同步开启前两个子特效节点。</summary>
 	private void OnEnable()
 	{
 		for (int i = 0; i < 2; i++)
@@ -32,6 +36,7 @@ public class Ef_swordwind : MonoBehaviour
 		}
 	}
 
+	/// <summary>等待 0.8 秒蓄力延迟后显现前冲并持续压扁 Z 轴长度，缩至 1 以下后重置缩放并回收。</summary>
 	private void Update()
 	{
 		if (!movestart)

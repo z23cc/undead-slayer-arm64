@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// 剧情过场镜头垂直推进控制器（用于 Story_5 终幕及其他纵向推镜场景）。
+/// 驱动相机沿 Y 轴加速上移并在越过阈值时触发转场；在 Story_5 中额外以正交投影渲染角色立绘与对白气泡。
+/// </summary>
 public class Cam_Move_story : MonoBehaviour
 {
 	public Texture2D cha_cutin;
@@ -31,6 +35,9 @@ public class Cam_Move_story : MonoBehaviour
 		mytransform = base.transform;
 	}
 
+	/// <summary>
+	/// 在 Story_5 中配置正交矩阵并根据通关进度加载对应角色立绘与对白（新档为曹操 34 岁，尾声为夏侯渊 36 岁）；其余场景配置子相机透视投影。
+	/// </summary>
 	private void Start()
 	{
 		if (Application.loadedLevelName == "Story_5")
@@ -38,8 +45,8 @@ public class Cam_Move_story : MonoBehaviour
 			base.GetComponent<Camera>().projectionMatrix = Matrix4x4.Ortho(-1.5f, 1.5f, -1f, 1f, 0.01f, 10f);
 			story_final = true;
 			language = PlayerPrefs.GetInt("language");
-			int num = Crypto.Load_int_key("n06");
-			if (num != -1)
+			int maxStageIndex = Crypto.Load_int_key(SaveKeys.MaxStageIndex);
+			if (maxStageIndex != -1)
 			{
 				cha_cutin = Resources.Load("cc_yun0") as Texture2D;
 				chaname = Language.intxt[language, 372] + " , 36 " + Language.intxt[language, 361];
@@ -57,11 +64,17 @@ public class Cam_Move_story : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 立即将终幕角色立绘透明度清零，供切场前隐藏立绘使用。
+	/// </summary>
 	public void ShowOff()
 	{
 		color_alpha = 0f;
 	}
 
+	/// <summary>
+	/// 持续加速上移相机并在 y &gt; 0.5f 时触发 2 秒转场，同时驱动终幕立绘的淡入淡出。
+	/// </summary>
 	private void Update()
 	{
 		updelay += Time.deltaTime * 0.04f;
@@ -96,6 +109,9 @@ public class Cam_Move_story : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 在 Story_5 镜头行进至 y ∈ (-0.9f, 0.3f] 区间时绘制角色立绘、姓名年龄及对白气泡。
+	/// </summary>
 	private void OnGUI()
 	{
 		GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3((float)Screen.width / 960f, (float)Screen.height / 640f, 1f));

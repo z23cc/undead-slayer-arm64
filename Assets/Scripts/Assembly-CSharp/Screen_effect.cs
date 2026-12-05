@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 屏幕扩散/冲击波特效组件，激活时以 6.5 倍缩放起步，匀速扩大至 10 倍后自动隐藏。
+/// </summary>
 public class Screen_effect : MonoBehaviour
 {
 	private Transform mytransform;

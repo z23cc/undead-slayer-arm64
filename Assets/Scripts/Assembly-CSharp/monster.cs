@@ -1,3 +1,6 @@
+/// <summary>
+/// 怪物属性与动作速率静态配置结构体，保存等级、血量、攻击力、经验、移动/攻击/待机速度及 AI 行为参数。
+/// </summary>
 public struct monster
 {
 	public short _level;

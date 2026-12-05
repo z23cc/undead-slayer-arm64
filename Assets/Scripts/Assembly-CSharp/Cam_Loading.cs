@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// 战斗加载过渡场景摄像机控制器。
+/// 以 50° 透视投影持续注视奔跑中的战马，并在屏幕上渲染上下黑边、Loading 图标与随机多语言提示语。
+/// </summary>
 public class Cam_Loading : MonoBehaviour
 {
 	public Texture2D txt_loading;
@@ -16,6 +20,9 @@ public class Cam_Loading : MonoBehaviour
 
 	private int language;
 
+	/// <summary>
+	/// 固定 3:2 透视投影矩阵，定位战马目标并从提示表（索引 311~330）随机抽取一条加载提示。
+	/// </summary>
 	private void Start()
 	{
 		base.GetComponent<Camera>().projectionMatrix = Matrix4x4.Perspective(50f, 1.5f, 0.01f, 20f);
@@ -24,6 +31,9 @@ public class Cam_Loading : MonoBehaviour
 		tip_idx = Random.Range(311, 331);
 	}
 
+	/// <summary>
+	/// 停止追踪战马，用于加载动画退场阶段。
+	/// </summary>
 	public void DisappearCam()
 	{
 		stopCam = true;

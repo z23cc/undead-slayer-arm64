@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 阵法/光柱特效控制器：使用抵消 Time.timeScale 减速的时间步长驱动光柱纹理向上滚动，前 3 秒展开至 1.1 倍、3~4 秒收缩至零并在 4 秒后失活。
+/// </summary>
 public class Jin : MonoBehaviour
 {
 	private float finish_delay;
@@ -28,6 +31,7 @@ public class Jin : MonoBehaviour
 
 	private void Update()
 	{
+		// 除以 Time.timeScale 以在技能慢动作期间保持正常播放速度
 		if (Time.timeScale != 0f)
 		{
 			tune_time = Time.deltaTime / Time.timeScale;

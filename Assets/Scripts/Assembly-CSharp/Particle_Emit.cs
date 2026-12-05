@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 旧版粒子发射器（<see cref="LegacyParticleEmitter"/>）生命周期与位移控制器：启用后按时间表自动启停发射、沿前方或上方移动并周期性开关伤害碰撞体。
+/// </summary>
 public class Particle_Emit : MonoBehaviour
 {
 	public float emitfinish_time;
@@ -30,6 +33,7 @@ public class Particle_Emit : MonoBehaviour
 		}
 	}
 
+	/// <summary>激活时预约发射启动、停止及隐藏回收三个定时回调。</summary>
 	private void OnEnable()
 	{
 		Invoke("EmitStart", show_time);
@@ -38,6 +42,7 @@ public class Particle_Emit : MonoBehaviour
 		move = false;
 	}
 
+	/// <summary>定时回调：开始发射粒子与位移，若存在碰撞体则每 0.3 秒脉冲式触发一次伤害判定。</summary>
 	public void EmitStart()
 	{
 		base.GetComponent<LegacyParticleEmitter>().emit = true;
@@ -48,6 +53,7 @@ public class Particle_Emit : MonoBehaviour
 		}
 	}
 
+	/// <summary>定时回调：停止发射粒子并关闭持续伤害碰撞体。</summary>
 	public void EmitFinish()
 	{
 		base.GetComponent<LegacyParticleEmitter>().emit = false;
@@ -58,17 +64,20 @@ public class Particle_Emit : MonoBehaviour
 		}
 	}
 
+	/// <summary>定时回调：隐藏当前粒子特效对象以供复用。</summary>
 	public void DestroyEmitter()
 	{
 		base.gameObject.SetActive(false);
 	}
 
+	/// <summary>通过瞬时关闭再启用碰撞体强制重触发 OnTriggerEnter，实现多段持续伤害。</summary>
 	private void RepeatDamage()
 	{
 		mycollider.enabled = false;
 		mycollider.enabled = true;
 	}
 
+	/// <summary>在运动阶段按配置速度向前或向上平移特效节点。</summary>
 	private void Update()
 	{
 		if (move)

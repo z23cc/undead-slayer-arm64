@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 箭塔与城门/主城建筑基类，负责按关卡公式初始化生命值、处理玩家攻击与攻城车撞击伤害，以及击毁特效与通关触发。
+/// </summary>
 public class Tower_base : MonoBehaviour
 {
 	private Hp_bar_fixed script_hpbar;
@@ -39,15 +42,20 @@ public class Tower_base : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 根据当前关卡索引计算最大生命值并创建固定血条。
+	/// </summary>
 	private void Start()
 	{
 		cur_stage_index = (short)Crypto.Load_int_key("cur_stage_index");
 		if (iscastle)
 		{
+			// 主城血量随关卡二次曲线增长（系数 20）
 			maxhp += (short)((0.1445f * (float)cur_stage_index * (float)cur_stage_index + 6.3873f * (float)cur_stage_index - 5f) * 20f);
 		}
 		else
 		{
+			// 普通箭塔血量随关卡二次曲线增长（系数 3）
 			maxhp += (short)((0.1445f * (float)cur_stage_index * (float)cur_stage_index + 6.3873f * (float)cur_stage_index - 5f) * 3f);
 		}
 		hp = maxhp;
@@ -60,10 +68,16 @@ public class Tower_base : MonoBehaviour
 		script_hpbar.Damaged(maxhp, hp, mytransform, 0.2f, -1);
 	}
 
+	/// <summary>
+	/// 抓取技能占位回调（建筑不可被抓取）。
+	/// </summary>
 	public void Grabed()
 	{
 	}
 
+	/// <summary>
+	/// 城门被击破时的清理逻辑；若是主城则触发波次 100（关卡通关）。
+	/// </summary>
 	public void CastleBreak()
 	{
 		life = false;
@@ -76,6 +90,9 @@ public class Tower_base : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// 响应攻城车撞击，每次固定扣除 10% 最大生命值，返回建筑是否仍存活。
+	/// </summary>
 	public bool TankDamage()
 	{
 		hp = (short)((float)hp - (float)maxhp * 0.1f);
@@ -88,12 +105,16 @@ public class Tower_base : MonoBehaviour
 		return life;
 	}
 
+	/// <summary>
+	/// 处理来自玩家普攻与各类技能碰撞体（layer &gt;= 20）的触发伤害及击毁流程。
+	/// </summary>
 	private void OnTriggerEnter(Collider other)
 	{
 		if (other.gameObject.layer < 20)
 		{
 			return;
 		}
+		// 根据碰撞体所属攻击层计算对应伤害（部分技能以 Rigidbody.mass 传递伤害值）
 		switch (other.gameObject.layer)
 		{
 		case 20:
@@ -124,6 +145,7 @@ public class Tower_base : MonoBehaviour
 			damage = script_cha.atk;
 			break;
 		case 26:
+			// 此攻击层在 switch 内额外扣一次血，与末尾扣血叠加
 			damage = other.GetComponent<Rigidbody>().mass;
 			hp -= (short)damage;
 			break;
@@ -162,9 +184,9 @@ public class Tower_base : MonoBehaviour
 				return;
 			}
 			GameObject.FindWithTag("Respawn").GetComponent<Spawn>().TowerBreak(istower);
-			Transform transform = (Transform)Object.Instantiate(mydestroy, mytransform.position, mytransform.rotation);
-			transform.GetComponent<Animation>()["destroy_tower"].speed = 0.3f;
-			Object.Destroy(transform.gameObject, 3f);
+			Transform destroyEffect = (Transform)Object.Instantiate(mydestroy, mytransform.position, mytransform.rotation);
+			destroyEffect.GetComponent<Animation>()["destroy_tower"].speed = 0.3f;
+			Object.Destroy(destroyEffect.gameObject, 3f);
 			Object.Destroy(hpbar.gameObject);
 			Object.Destroy(base.gameObject);
 		}

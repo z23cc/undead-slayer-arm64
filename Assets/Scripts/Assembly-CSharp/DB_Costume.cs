@@ -1,9 +1,15 @@
 using UnityEngine;
 
+/// <summary>
+/// 角色时装/外观配置数据库，存储全部 17 套时装的玉石价格、Boss 解锁索引、额外生命加成及名称/描述文本编号。
+/// </summary>
 public class DB_Costume : MonoBehaviour
 {
 	public coustume[] ci = new coustume[17];
 
+	/// <summary>
+	/// 初始化 17 套时装的静态数值表。
+	/// </summary>
 	private void Awake()
 	{
 		ci[0]._jadecost = 0;

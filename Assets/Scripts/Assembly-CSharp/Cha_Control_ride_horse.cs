@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 骑乘奖励关（马战）战马控制器，负责入场/终点过场演出、触屏拖拽转向、上滑或双击跳跃及动作状态同步。
+/// </summary>
 public class Cha_Control_ride_horse : MonoBehaviour
 {
 	public GameObject map;
@@ -54,12 +57,14 @@ public class Cha_Control_ride_horse : MonoBehaviour
 
 	private Cha_Control_ride_cha script_cha;
 
+	/// <summary>保持战马跨场景存活以衔接结算场景演出，并缓存 Transform。</summary>
 	private void Awake()
 	{
 		Object.DontDestroyOnLoad(base.gameObject);
 		mytransform = base.transform;
 	}
 
+	/// <summary>绑定骑手组件、初始化战马动画层级，并按当前地形类型切换马蹄扬尘贴图。</summary>
 	private void Start()
 	{
 		script_cha = cha1.GetComponent<Cha_Control_ride_cha>();
@@ -70,10 +75,11 @@ public class Cha_Control_ride_horse : MonoBehaviour
 		base.GetComponent<Animation>()["horse_jump"].layer = 1;
 		base.GetComponent<Animation>()["horse_cry"].layer = 2;
 		base.GetComponent<Animation>().Play("horse_run");
-		int num = Crypto.Load_int_key("cur_stage_kind");
-		pt_stepfog.GetComponent<Renderer>().sharedMaterial.mainTexture = tex_stepfog[num - 1];
+		int stageKind = Crypto.Load_int_key("cur_stage_kind");
+		pt_stepfog.GetComponent<Renderer>().sharedMaterial.mainTexture = tex_stepfog[stageKind - 1];
 	}
 
+	/// <summary>骑乘到达终点时进入过场冲线状态并通知骑手结束战斗。</summary>
 	public void RidingFinish()
 	{
 		base.GetComponent<AudioSource>().clip = run;
@@ -84,6 +90,7 @@ public class Cha_Control_ride_horse : MonoBehaviour
 		script_cha.Finish();
 	}
 
+	/// <summary>受撞击时向后施加冲击力并播放战马受惊嘶鸣动画。</summary>
 	public void FallDown()
 	{
 		if (!finish)
@@ -93,6 +100,7 @@ public class Cha_Control_ride_horse : MonoBehaviour
 		}
 	}
 
+	/// <summary>播放跳跃音效与战马跳跃动画。</summary>
 	public void HorseJump()
 	{
 		base.GetComponent<AudioSource>().clip = jump;
@@ -100,12 +108,14 @@ public class Cha_Control_ride_horse : MonoBehaviour
 		base.GetComponent<Animation>().Play("horse_jump");
 	}
 
+	/// <summary>驱动入场/冲线结算过场、触屏射线寻路、上滑与双击跳跃，以及战马状态机（monmovestat）。</summary>
 	private void Update()
 	{
 		if (isintro)
 		{
 			if (finish)
 			{
+				// 结算切场状态机：0=向前冲线并切 Result_ride，1=结算场景复位勒马嘶鸣，2=演出完成
 				if (changeScene != 2)
 				{
 					if (changeScene == 1)
@@ -117,9 +127,9 @@ public class Cha_Control_ride_horse : MonoBehaviour
 						base.GetComponent<Animation>()["horse_cry"].speed = 0.25f;
 						base.GetComponent<Animation>().Play("horse_cry");
 						base.GetComponent<AudioSource>().PlayOneShot(behit);
-						AnimationState animationState = base.GetComponent<Animation>().PlayQueued("horse_stand");
-						animationState.layer = 2;
-						animationState.speed = 0.1f;
+						AnimationState standAnimState = base.GetComponent<Animation>().PlayQueued("horse_stand");
+						standAnimState.layer = 2;
+						standAnimState.speed = 0.1f;
 						changeScene = 2;
 					}
 					else if (changeScene == 0)
@@ -150,6 +160,7 @@ public class Cha_Control_ride_horse : MonoBehaviour
 			startdelay += Time.deltaTime;
 			return;
 		}
+		// 超出赛道可控边界时平滑拉回原点
 		if (Mathf.Abs(mytransform.position.x) > 0.7f || mytransform.position.z > 1f || mytransform.position.z < -0.4f)
 		{
 			mytransform.position = Vector3.Lerp(mytransform.position, Vector3.zero, Time.deltaTime * 1f);
@@ -163,6 +174,7 @@ public class Cha_Control_ride_horse : MonoBehaviour
 		{
 			keydown = true;
 			dragdistanceY = (Input.mousePosition.y - dragStartpos.y) * Time.deltaTime;
+			// 累计向上滑动量，用于判定上滑跳跃手势
 			if ((double)dragdistanceY > 0.001 * (double)Screen.height)
 			{
 				dragSumposY += dragdistanceY;
@@ -172,7 +184,8 @@ public class Cha_Control_ride_horse : MonoBehaviour
 				dragSumposY = 0f;
 			}
 			dragStartpos = Input.mousePosition;
-			Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+			Ray inputRay = Camera.main.ScreenPointToRay(Input.mousePosition);
+			// 仅在正常奔跑状态（monmovestat == 1）下响应上滑或短距离双击跳跃
 			if (dragSumposY > 0.003f * (float)Screen.height && monmovestat == 1)
 			{
 				HorseJump();
@@ -180,13 +193,13 @@ public class Cha_Control_ride_horse : MonoBehaviour
 			}
 			else if (dubbleclick < 0.25f && monmovestat == 1)
 			{
-				float num = Vector3.Distance(Input.mousePosition, prevPoint);
-				if (num < 50f)
+				float doubleTapDistance = Vector3.Distance(Input.mousePosition, prevPoint);
+				if (doubleTapDistance < 50f)
 				{
 					HorseJump();
 				}
 			}
-			if (map.GetComponent<Collider>().Raycast(ray, out casthit, 4f))
+			if (map.GetComponent<Collider>().Raycast(inputRay, out casthit, 4f))
 			{
 				pickPoint = casthit.point;
 				base.GetComponent<Animation>().CrossFade("horse_run");
@@ -226,6 +239,7 @@ public class Cha_Control_ride_horse : MonoBehaviour
 			mytransform.rotation = Quaternion.Lerp(mytransform.rotation, Quaternion.LookRotation(Vector3.forward), Time.deltaTime * 3f);
 		}
 		mytransform.position = Vector3.MoveTowards(mytransform.position, pickPoint, Time.deltaTime * movespeed);
+		// 同步动作状态机：1=奔跑，2=跳跃，3=受击嘶鸣，4=动作硬直
 		if (base.GetComponent<Animation>().IsPlaying("horse_cry"))
 		{
 			if (monmovestat != 3)

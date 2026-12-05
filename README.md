@@ -26,7 +26,8 @@ undead-slayer-arm64/
 ├── Assets/
 │   ├── Editor/BuildAndroid64.cs             # 无头 Android arm64-v8a IL2CPP 构建脚本
 │   ├── Plugins/Assembly-CSharp-firstpass/   # 离线计费桩 (CmBillingAndroid.cs)
-│   ├── Scripts/Assembly-CSharp/             # 迁移后的游戏 C# 脚本 (239 个)
+│   ├── Scripts/Assembly-CSharp/             # 可读性重构后的游戏 C# 脚本 (240 个，含中文注释与语义化命名)
+│   │   ├── SaveKeys.cs                      # 45 个 n03~n47 存档键语义常量表
 │   │   ├── LegacyParticleEmitter.cs         # Unity 3.5 -> Shuriken 粒子运行时桥接
 │   │   ├── Scenario.cs / ScenarioData.cs    # 已修复大小写冲突的大地图剧情组件
 │   │   └── ...
@@ -46,6 +47,8 @@ undead-slayer-arm64/
 │   ├── migrate_project.py                   # 归档：Unity 3.5 -> 2022.3 自动化迁移脚本
 │   └── fix_argb4444_pngs.py                 # 归档：AssetRipper ARGB4444 贴图通道修复脚本
 ├── docs/
+│   ├── CODE_ARCHITECTURE.md                 # 全工程 244 个脚本模块架构与索引
+│   ├── SAVE_KEYS.md                         # n03~n47 存档键名完整对照表
 │   └── PORTING_NOTES.md                     # 详细移植改造与排错记录
 ├── .argb4444_fixed                          # 贴图修复完成防重入标记（勿删）
 └── .gitignore                               # 屏蔽 Builds/*.apk、.so/.dll、Library 缓存
