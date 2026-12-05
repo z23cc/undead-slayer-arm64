@@ -316,11 +316,15 @@ public class UI_intro : MonoBehaviour
 			GUI.DrawTexture(Crypto.Rect2(112f, 85f, 256f, 256f), bg_option);
 			GUI.Label(Crypto.Rect2(128f, 108f, 70f, 16f), Language.intxt[language, 302], "txt12_w");
 			GUI.Label(Crypto.Rect2(128f, 143f, 70f, 16f), Language.intxt[language, 244], "txt12_w");
-			GUI.Label(Crypto.Rect2(128f, 180f, 70f, 16f), Language.intxt[language, 245], "txt12_w");
-			if (GUI.Button(Crypto.Rect2(212f, 172f, 128f, 32f), Language.intxt[language, 246], sel_lang))
+			GUI.Label(Crypto.Rect2(122f, 180f, 58f, 16f), Language.intxt[language, 245], "txt12_w");
+			if (GUI.Button(Crypto.Rect2(182f, 174f, 62f, 28f), Language.intxt[language, 246], bt_yesno))
 			{
 				language = (language + 1) % 2;
 				PlayerPrefs.SetInt("language", language);
+			}
+			if (GUI.Button(Crypto.Rect2(248f, 174f, 106f, 28f), GraphicsRemaster.GetToggleLabel(language), bt_yesno))
+			{
+				GraphicsRemaster.Toggle();
 			}
 			if (GUI.RepeatButton(Crypto.Rect2(200f, 101f, 152f, 32f), string.Empty, bar_slide))
 			{

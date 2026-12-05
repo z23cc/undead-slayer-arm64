@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Android;
@@ -8,19 +9,54 @@ using UnityEngine;
 
 /// <summary>
 /// 一次性/幂等 Android 资产优化工具（供 `-executeMethod OptimizeAndroidAssets.RunAll` 调用）：
-/// 1. 为全工程 750+ 张非可读贴图配置 Android 硬件压缩（UI/立绘 ASTC 4x4，3D/特效 ASTC 6x6，图标保持 RGBA32），
-///    不修改任何 .png 像素文件（严格保留 .argb4444_fixed 修复成果），将纹理显存压缩 ~75% 并大幅减小 APK；
-/// 2. 为 58 段音频配置 Android 导入参数（BGM 使用 Streaming+Vorbis，短音效使用 DecompressOnLoad+Vorbis+Mono）；
+/// 1. 为全工程 750+ 张非可读贴图配置 Android 硬件压缩（UI/立绘/3D角色与武器 ASTC 4x4，大尺寸场景与特效 ASTC 6x6，图标保持 RGBA32），
+///    并为全部 3D 角色/武器/场景/光照贴图启用 Kaiser Mipmap + Trilinear 三线性过滤 + Aniso 8 各向异性采样（不动 UI/2D 贴图），
+///    不修改任何 .png 像素文件（严格保留 .argb4444_fixed 修复成果）；
+/// 2. 为 83 段音频配置 Android 导入参数（BGM 使用 Streaming+Vorbis，短音效使用 DecompressOnLoad+Vorbis+Mono）；
 /// 3. 绑定高清应用图标（传统图标 + Android 自适应前景/背景图标）与纯黑启动底色。
 /// </summary>
 public static class OptimizeAndroidAssets
 {
+    private static readonly HashSet<string> Shaded3DShaderNames = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "Mobile/VertexLit (Only Directional Lights)",
+        "Mobile/Diffuse",
+        "Mobile/VertexLit",
+        "Mobile/Bumped Specular",
+        "Mobile/Legacy/Lightmap/Lightmap Only"
+    };
+
     private static readonly string[] UiPrefixes = new string[]
     {
         "pop_", "bg_", "bt_", "txt_", "icon_", "ico_", "img_", "ui_", "prt_",
         "face", "cc_", "portrait", "skill", "weapon", "armor", "acce", "gem",
         "treasure", "num", "logo", "ci_", "bi", "intro", "cutin", "title", "ingame_pack"
     };
+
+    private static HashSet<string> Collect3DShadedTexturePaths()
+    {
+        HashSet<string> result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string[] matGuids = AssetDatabase.FindAssets("t:Material", new string[] { "Assets/Material" });
+        for (int i = 0; i < matGuids.Length; i++)
+        {
+            string matPath = AssetDatabase.GUIDToAssetPath(matGuids[i]);
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null || mat.shader == null || !Shaded3DShaderNames.Contains(mat.shader.name))
+            {
+                continue;
+            }
+            string[] deps = AssetDatabase.GetDependencies(matPath, false);
+            for (int d = 0; d < deps.Length; d++)
+            {
+                if (deps[d].EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                    && !deps[d].StartsWith("Assets/Resources/", StringComparison.OrdinalIgnoreCase))
+                {
+                    result.Add(deps[d]);
+                }
+            }
+        }
+        return result;
+    }
 
     private static bool IsHighQualityUiTexture(string assetPath, string fileNameLower)
     {
@@ -50,6 +86,9 @@ public static class OptimizeAndroidAssets
 
     private static int OptimizeTextures()
     {
+        HashSet<string> shaded3DTextures = Collect3DShadedTexturePaths();
+        Debug.Log("[OptimizeAndroidAssets] Detected 3D shaded textures for Mipmap+Trilinear+Aniso8: " + shaded3DTextures.Count);
+
         string[] guids = AssetDatabase.FindAssets("t:Texture2D", new string[] { "Assets/Texture2D", "Assets/Resources" });
         int updated = 0;
         AssetDatabase.StartAssetEditing();
@@ -71,13 +110,19 @@ public static class OptimizeAndroidAssets
                 string fileName = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
                 TextureImporterPlatformSettings androidSettings = importer.GetPlatformTextureSettings("Android");
                 bool isAppIcon = fileName.StartsWith("app_icon_", StringComparison.Ordinal);
+                bool is3DShaded = !isAppIcon && shaded3DTextures.Contains(path);
+
+                importer.GetSourceTextureWidthAndHeight(out int srcW, out int srcH);
+                bool isSmall3DModelTex = is3DShaded && Mathf.Max(srcW, srcH) <= 256;
 
                 TextureImporterFormat targetFormat;
                 if (isAppIcon)
                 {
                     targetFormat = TextureImporterFormat.RGBA32;
                 }
-                else if (importer.textureType == TextureImporterType.NormalMap || IsHighQualityUiTexture(path, fileName))
+                else if (importer.textureType == TextureImporterType.NormalMap
+                    || isSmall3DModelTex
+                    || IsHighQualityUiTexture(path, fileName))
                 {
                     targetFormat = TextureImporterFormat.ASTC_4x4;
                 }
@@ -92,7 +137,21 @@ public static class OptimizeAndroidAssets
                     || androidSettings.maxTextureSize != targetMaxSize
                     || androidSettings.compressionQuality != 50;
 
-                if (isAppIcon && importer.mipmapEnabled)
+                if (is3DShaded)
+                {
+                    if (!importer.mipmapEnabled
+                        || importer.mipmapFilter != TextureImporterMipFilter.KaiserFilter
+                        || importer.filterMode != FilterMode.Trilinear
+                        || importer.anisoLevel != 8)
+                    {
+                        importer.mipmapEnabled = true;
+                        importer.mipmapFilter = TextureImporterMipFilter.KaiserFilter;
+                        importer.filterMode = FilterMode.Trilinear;
+                        importer.anisoLevel = 8;
+                        needUpdate = true;
+                    }
+                }
+                else if (isAppIcon && importer.mipmapEnabled)
                 {
                     importer.mipmapEnabled = false;
                     needUpdate = true;

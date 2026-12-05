@@ -99,3 +99,18 @@
    - 合成 512×512 高清桌面图标及 Android 自适应前景/背景图标（`app_icon_512.png` / `app_icon_bg.png` / `app_icon_fg.png`），启动背景设为纯黑。
    - 最终 `Builds/UndeadSlayer-arm64.apk` 由最初 Unity 6 版本的 **57.7 MB 压至 39.85 MB（38.0 MiB，累计瘦身 17.9 MB / -31.0%）**，全工程 0 Error / 0 Warning，全部 `.so` 原生保持 16KB（`0x4000`）页对齐，并在 OnePlus Ace 2 Pro（Android 16）真机实测通过。
 
+---
+
+## 8. 引擎级实时高清画质重制记录（方案 A）
+1. **主力 3D Shader 光影重制（112 个 3D 材质）**：
+   - 新增统一光照头 `Assets/Shader/UndeadRemasterLighting.cginc`，升级 `Mobile-VertexLit-OnlyDirectionalLights.shader`、`Mobile-Diffuse.shader`、`Mobile-VertexLit.shader`、`Mobile-BumpSpec.shader` 与 `Mobile Lightmap Only.shader`：
+     - 保留原版明亮通透的日照/月光基调，用明亮冷暖半球环境光替代 `{1,1,1}` 死平纯白环境光，增加纹理引导金属高光（Blinn-Phong）与菲涅尔轮廓边缘光（Rim Light）；无方向光的养成/战宠场景自动提供影棚主光。
+     - 通过全局 Shader 参数 `_RemasterStrength` 支持零变体开销的实时原版/高清切换。
+2. **轻量 3D 后处理管线与实时开关**：
+   - 新增 `Assets/Resources/Shaders/RemasterPostFX.shader`（Dual-Filter Kawase Bloom 辉光 + CAS 对比度自适应锐化 + 保亮柔和高光肩部 + 智能自然饱和度，零暗角/零压暗）与全局控制器 `Assets/Scripts/Assembly-CSharp/GraphicsRemaster.cs`，仅作用于 3D 主相机，严格跳过 `Cam_UI` 与纯 2D 菜单。
+   - 在标题页设置（`UI_intro.cs`）、战斗暂停菜单与战斗设置（`UI_Ingame_GUI.cs`）加入一键实时切换按钮「高清画质：开 / 关」。
+3. **3D 贴图抗闪烁与高精压缩**：
+   - 升级 `Assets/Editor/OptimizeAndroidAssets.cs`，自动识别全部 114 张 3D 材质贴图（严格不碰 UI/2D）启用 **Kaiser Mipmap + Trilinear 三线性过滤 + Aniso 8**，并将 102 张 `≤256×256` 角色/武器/Boss 贴图提升为近无损 **ASTC 4×4**。
+   - 最终 `Builds/UndeadSlayer-arm64.apk` 为 **41.75 MiB（43,779,598 B）**，全工程 0 Error / 0 Warning（C# 与 Shader 全零警告），全部 `.so` 原生保持 16KB（`0x4000`）页对齐，真机实测通过。
+
+

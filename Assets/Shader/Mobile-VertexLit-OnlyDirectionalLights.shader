@@ -1,25 +1,60 @@
 Shader "Mobile/VertexLit (Only Directional Lights)" {
 Properties {
- _MainTex ("Base (RGB)", 2D) = "white" {}
+	_MainTex ("Base (RGB)", 2D) = "white" {}
 }
-	//DummyShaderTextExporter
-	
-	SubShader{
-		Tags { "RenderType" = "Opaque" }
-		LOD 200
+SubShader {
+	Tags { "RenderType" = "Opaque" }
+	LOD 200
+
+	Pass {
+		Tags { "LightMode" = "ForwardBase" }
 		CGPROGRAM
-#pragma surface surf Lambert
-#pragma target 3.0
+		#pragma vertex vert
+		#pragma fragment frag
+		#pragma multi_compile_fog
+		#pragma target 3.0
+
+		#include "UndeadRemasterLighting.cginc"
+
 		sampler2D _MainTex;
-		struct Input
+		float4 _MainTex_ST;
+
+		struct appdata
 		{
-			float2 uv_MainTex;
+			float4 vertex : POSITION;
+			float3 normal : NORMAL;
+			float2 uv : TEXCOORD0;
 		};
-		void surf(Input IN, inout SurfaceOutput o)
+
+		struct v2f
 		{
-			float4 c = tex2D(_MainTex, IN.uv_MainTex);
-			o.Albedo = c.rgb;
+			float4 pos : SV_POSITION;
+			float2 uv : TEXCOORD0;
+			half3 worldNormal : TEXCOORD1;
+			float3 worldPos : TEXCOORD2;
+			UNITY_FOG_COORDS(3)
+		};
+
+		v2f vert(appdata v)
+		{
+			v2f o;
+			o.pos = UnityObjectToClipPos(v.vertex);
+			o.uv = TRANSFORM_TEX(v.uv, _MainTex);
+			o.worldNormal = UnityObjectToWorldNormal(v.normal);
+			o.worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
+			UNITY_TRANSFER_FOG(o, o.pos);
+			return o;
+		}
+
+		fixed4 frag(v2f i) : SV_Target
+		{
+			half3 albedo = tex2D(_MainTex, i.uv).rgb;
+			half3 viewDir = _WorldSpaceCameraPos.xyz - i.worldPos;
+			half3 col = ComputeRemasterCharacterLighting(albedo, i.worldNormal, viewDir, 0.0h, 0.0h);
+			UNITY_APPLY_FOG(i.fogCoord, col);
+			return fixed4(col, 1.0);
 		}
 		ENDCG
 	}
+}
 }
