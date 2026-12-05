@@ -1,5 +1,6 @@
 # ==============================================================================
-# Code & lightweight Unity text project ONLY (no binaries / heavy game assets)
+# Complete Unity 2022.3 project (clone & build directly)
+# Excludes compiled build artifacts, native binaries, Unity caches & IDE files
 # ==============================================================================
 
 # Unity generated directories & local caches
@@ -12,57 +13,8 @@
 /[Uu]ser[Ss]ettings/
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
-.argb4444_fixed
 
-# Binary & heavy extracted game asset directories (keep locally, do not commit)
-/Assets/Texture2D/
-/Assets/Texture2D.meta
-/Assets/AudioClip/
-/Assets/AudioClip.meta
-/Assets/Mesh/
-/Assets/Mesh.meta
-/Assets/AnimationClip/
-/Assets/AnimationClip.meta
-/Assets/Font/
-/Assets/Font.meta
-
-# Binary assets inside Assets/Resources/ (keep .prefab/.txt/.json, exclude media)
-/Assets/Resources/*.png
-/Assets/Resources/*.png.meta
-/Assets/Resources/*.mp3
-/Assets/Resources/*.mp3.meta
-/Assets/Resources/*.wav
-/Assets/Resources/*.wav.meta
-/Assets/Resources/*.ogg
-/Assets/Resources/*.ogg.meta
-
-# Global binary safeguards
-*.png
-*.png.meta
-*.jpg
-*.jpg.meta
-*.jpeg
-*.jpeg.meta
-*.tga
-*.tga.meta
-*.psd
-*.psd.meta
-*.texture2d
-*.texture2d.meta
-*.mp3
-*.mp3.meta
-*.wav
-*.wav.meta
-*.ogg
-*.ogg.meta
-*.ttf
-*.ttf.meta
-*.otf
-*.otf.meta
-*.fbx
-*.fbx.meta
-*.obj
-*.obj.meta
+# Compiled outputs & native binaries (never commit built packages / libraries)
 *.apk
 *.aab
 *.so
@@ -71,7 +23,7 @@
 *.a
 *.jar
 *.dex
-*.zip
+*.exe
 *.unitypackage
 *.app
 

@@ -1,8 +1,8 @@
 # 亡灵杀手 64 位原生重建工程（Undead Slayer ARM64）
 
-将经典动作手游《亡灵杀手》（原包 `com.nhncorp.skundeadgr` v3.1.7，Unity 3.5.6f4 32 位 Mono）清理加壳/广告/计费层，迁移重构为 **Unity 2022.3 LTS 原生 64 位（`arm64-v8a` / IL2CPP）** 的离线开发工程。
+将经典动作手游《亡灵杀手》（原包 `com.nhncorp.skundeadgr` v3.1.7，Unity 3.5.6f4 32 位 Mono）完整迁移重构为 **Unity 2022.3 LTS 原生 64 位（`arm64-v8a` / IL2CPP）** 离线可开发工程，剥离加壳、计费与广告 SDK，并已修复贴图通道与场景脚本兼容性。
 
-> **仓库说明**：本仓库**仅包含 Unity C# 代码、Shader、场景/预制体/材质 YAML、工程配置、构建脚本与移植文档**（约 5 MB，零二进制文件），不包含任何原版贴图、音频、网格、动画、字体或 APK 构建产物。
+> **开箱即用**：本仓库包含完整 Unity 工程（脚本、场景、预制体、已修复贴图、音频、网格、动画、材质、Shader、工程配置与构建脚本），**不含** `.apk` / `.so` / `.dll` 等编译产物及 `Library/` 本地缓存。`git clone` 后即可直接用 Unity 2022.3 打开开发或一键出包。
 
 ---
 
@@ -15,7 +15,7 @@
 | CPU 架构 | 仅 `armeabi-v7a`（32 位） | 仅 `arm64-v8a`（原生 64 位） |
 | Android SDK | `minSdk 7` / `targetSdk 17` | `minSdk 24` / `targetSdk 34`（已实测 Android 16 / API 36） |
 | 壳 / 广告 / 计费 | 腾讯乐固 + 移动咪咕计费 + 广告 SDK | 已剥离，纯本地 C# 离线桩 |
-| 画面与场景 | 20 场景 / 旧版粒子系统 | 20 场景完整迁移 / Shuriken 粒子桥接 / 修复 523 张 ARGB4444 贴图通道 |
+| 画面与场景 | 20 场景 / 旧版粒子系统 | 20 场景完整迁移 / Shuriken 粒子桥接 / 523 张 ARGB4444 贴图通道已修复 |
 
 ---
 
@@ -30,23 +30,25 @@ undead-slayer-arm64/
 │   │   ├── LegacyParticleEmitter.cs         # Unity 3.5 -> Shuriken 粒子运行时桥接
 │   │   ├── Scenario.cs / ScenarioData.cs    # 已修复大小写冲突的大地图剧情组件
 │   │   └── ...
-│   ├── Scene/                               # 全部 20 个游戏场景 YAML (Ready ~ Ending)
-│   ├── GameObject/                          # 152 个预制体 YAML
-│   ├── Material/                            # 318 个材质 YAML
-│   ├── MonoBehaviour/                       # GUISkin 配置
-│   ├── Resources/                           # 弹窗预制体与轻量文本配置（不含媒体二进制）
-│   ├── Shader/                              # 11 个 Shader（含升级后的 Mobile-BumpSpec.shader）
+│   ├── Scene/                               # 全部 20 个游戏场景 (Ready ~ Ending)
+│   ├── GameObject/                          # 152 个预制体
+│   ├── Resources/                           # 剧情立绘、技能图标、音效、弹窗预制体
+│   ├── Texture2D/                           # 已修复通道的全部游戏贴图 (596 张)
+│   ├── AudioClip/                           # 游戏音效与 BGM (58 段)
+│   ├── AnimationClip/                       # 动画剪辑 (421 段)
+│   ├── Mesh/ Material/ Font/ Shader/        # 3D 网格、材质、字体与升级后 Shader
 │   └── link.xml                             # IL2CPP 防裁剪配置
 ├── Packages/                                # Unity 包清单
 ├── ProjectSettings/                         # Unity 2022.3 项目与构建配置
 ├── tools/
 │   ├── build_android64.sh                   # 一键自检 + 无头编译 + ADB 安装启动脚本
 │   ├── audit_scripts.py                     # 193 个场景/预制体脚本 GUID 与完整性自检
-│   ├── migrate_project.py                   # Unity 3.5 -> 2022.3 自动化迁移脚本（归档参考）
-│   └── fix_argb4444_pngs.py                 # AssetRipper 2.0.0 ARGB4444 贴图通道修复脚本
+│   ├── migrate_project.py                   # 归档：Unity 3.5 -> 2022.3 自动化迁移脚本
+│   └── fix_argb4444_pngs.py                 # 归档：AssetRipper ARGB4444 贴图通道修复脚本
 ├── docs/
 │   └── PORTING_NOTES.md                     # 详细移植改造与排错记录
-└── .gitignore                               # 屏蔽全部二进制媒体、重资产与 Unity 缓存
+├── .argb4444_fixed                          # 贴图修复完成防重入标记（勿删）
+└── .gitignore                               # 屏蔽 Builds/*.apk、.so/.dll、Library 缓存
 ```
 
 ---
@@ -55,38 +57,36 @@ undead-slayer-arm64/
 
 - **Unity Editor**：`2022.3.62f3` LTS（推荐 Apple Silicon `arm64`）
   - 必装模块：Android Build Support（OpenJDK 11 + Android NDK r23b + Android SDK Build Tools 34）
-- **Python 3**（修复贴图通道时需 `Pillow`）
+- **Python 3**（用于构建前自检）
 - **ADB**（`android-platform-tools`）
 
 ---
 
-## 本地开发与编译流程
+## 快速开始（Clone 即开发/构建）
 
-### 1. 准备本地游戏资产（仅首次在全新机器 clone 时需要）
-由于本仓库不含二进制媒体与原始重资产，若在全新环境编译完整 APK，请先使用 `AssetRipper 2.0.0` 从您自有的原版 APK 导出以下目录并放回本地对应路径（均已被 `.gitignore` 忽略，不会污染 Git）：
-- `Assets/Texture2D/`、`Assets/AudioClip/`、`Assets/Mesh/`、`Assets/AnimationClip/`、`Assets/Font/`
-- `Assets/Resources/` 中的 `.png` 与 `.mp3` 文件及其 `.meta`
-
-然后执行一次 ARGB4444 贴图通道修复（脚本自带 `.argb4444_fixed` 防重入保护）：
+### 1. 克隆仓库
 ```bash
-python3 tools/fix_argb4444_pngs.py
+git clone git@github.com:z23cc/undead-slayer-arm64.git
+cd undead-slayer-arm64
 ```
 
-### 2. 构建前代码与场景引用自检
+### 2. 构建前完整性自检
 ```bash
 python3 tools/audit_scripts.py
 ```
 
-### 3. 一键无头构建 64 位 APK
+### 3. 一键无头构建原生 64 位 APK
 ```bash
 ./tools/build_android64.sh
 ```
-构建产物输出至 `Builds/UndeadSlayer-arm64.apk`，构建日志在 `Logs/build-android64.log`。
+首次在新机器上会由 Unity 自动生成本地 `Library/` 缓存，构建产物输出至 `Builds/UndeadSlayer-arm64.apk`，构建日志在 `Logs/build-android64.log`。
 
 ### 4. 构建并安装到模拟器或真机
 ```bash
 ./tools/build_android64.sh --install --launch --serial emulator-5554
 ```
 
-### 5. 在 Unity Editor 中继续开发
-使用 **Unity `2022.3.62f3`** 打开本目录即可直接修改 C# 脚本、Shader、场景与数值。详细迁移细节与已知说明见 [docs/PORTING_NOTES.md](docs/PORTING_NOTES.md)。
+### 5. 在 Unity Editor 中打开二次开发
+直接使用 **Unity `2022.3.62f3`** 打开仓库根目录即可编辑全部 20 个场景、脚本、材质、动画与数值。
+
+> **注意**：仓库内的贴图已全部完成 ARGB4444 通道修复并带有 `.argb4444_fixed` 标记，**切勿删除该标记后重复执行 `tools/fix_argb4444_pngs.py`**。详细迁移记录与已知项见 [docs/PORTING_NOTES.md](docs/PORTING_NOTES.md)。
